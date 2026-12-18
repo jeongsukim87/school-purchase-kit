@@ -849,7 +849,7 @@
     <section class="card" aria-labelledby="sec-common">
       <h2 id="sec-common">2. 공통 규칙 안내 (따로 붙일 필요 없음)</h2>
       <div class="common-rule-box">
-        아래 <strong>[공통]</strong> 규칙은 <strong>K-1부터 K-8까지 모든 프롬프트 맨 앞에 이미 들어 있습니다.</strong>
+        아래 <strong>[공통]</strong> 규칙은 <strong>K-1부터 K-9까지 모든 프롬프트 맨 앞에 이미 들어 있습니다.</strong>
         선생님께서는 따로 앞부분을 붙이실 필요 없이, 각 장의 <strong>[복사]</strong> 버튼을 한 번만 눌러 그대로 붙여넣으시면 됩니다.
         <div class="common-rule-preview">[공통]
 너는 지금 어느 학교 선생님의 윈도우 컴퓨터에서 켜졌어. 이 선생님은 개발자가 아니야. 전부 한국어 존댓말로 쉬운 말로, 한 번에 한 단계씩, 끝나면 «다음 갈까요?» 하고 물어봐. 명령은 네가 직접 실행하고, 선생님께는 붙여넣기·[허용] 누르기·로그인·앱 껐다 켜기만 부탁해. 일하는 폴더는 바탕화면의 「품의결제」 폴더이고, 키트는 그 안의 「키트」 폴더야(없으면 이 장의 내용대로 만들어). 파이썬은 `.\.venv\Scripts\python.exe -X utf8 파일.py` 꼴로 돌려. 빨간 글씨가 나오면 먼저 «잘못하신 게 아닙니다» 라고 말해. 개인정보·접수 코드·열쇠·비밀번호·확인코드·카드 정보를 대화에 적거나 파일에 남기지 마. 비밀번호·열쇠는 선생님이 직접 입력창(CMD)에 넣게 하고 너는 값을 보지 마. [결제하기]·[결제진행] 은 누르지 말고 카드·인증서 비밀번호는 입력하지 마. 쿨메신저 보내기는 항상 초안(send=false) 먼저. 커밋·푸시·삭제 버튼 금지. 됐다고 말하기 전에 실제로 돌려 보고, 확인 못 한 건 «확인 못 했다» 고 말해.</div>
@@ -858,7 +858,7 @@
 
     <!-- 장별 제어 바 -->
     <div class="toolbar" role="region" aria-label="단계별 안내 펼치기 및 접기">
-      <div class="toolbar-title">단계별 설치·운영 안내 (K-1 ~ K-8)</div>
+      <div class="toolbar-title">단계별 설치·운영 안내 (K-0 ~ K-9)</div>
       <div class="toolbar-actions">
         <button type="button" class="btn btn-primary" id="btn-expand-all">모두 펼치기</button>
         <button type="button" class="btn" id="btn-collapse-all">모두 접기</button>
@@ -1288,6 +1288,82 @@
       </div>
     </details>
 
+    <!-- K-9 -->
+    <details class="chapter">
+      <summary>
+        <div class="summary-left">
+          <span class="chapter-code">K-9</span>
+          <span class="chapter-title">옥션에서도 사기 (11번가와 나눠 사기)</span>
+        </div>
+        <div class="summary-right">
+          <span class="time-badge">약 20분</span>
+          <span class="chevron" aria-hidden="true">▼</span>
+        </div>
+      </summary>
+      <div class="chapter-body">
+        <div class="todo-box">
+          <div class="label">선생님이 할 일</div>
+          <p>이 장은 <strong>K-1~K-8이 모두 끝난 뒤</strong>에 진행합니다. 한 품의(예: 물품 5개)를 11번가와 옥션에 나눠 살 수 있습니다(예: 3개는 11번가, 2개는 옥션).</p>
+          <ol>
+            <li><strong>(가) 옥션 견적서 받기:</strong> 옥션 장바구니에서 살 물품을 고른 뒤 <strong>«견적서 출력» → [견적서 저장]</strong>을 누르면 <code class="inline">Estimation.xls</code> 파일이 받아집니다. <strong>엑셀로 열어 다시 저장하면 안 되고 받은 그대로</strong> 써야 합니다(이름만 엑셀 파일이고 속은 표 모양 글자 파일이라 다시 저장하면 읽을 수 없습니다).</li>
+            <li><strong>(나) 접수 화면에 올리기:</strong> 결제 담당 선생님이 알려 준 주소의 접수 화면에서 <strong>«옥션 견적서 엑셀»</strong> 칸에 방금 받은 파일을 올립니다. 11번가에서도 함께 샀다면 <strong>«11번가 견적서 PDF»</strong> 칸에도 올립니다. 견적서는 한 칸 이상만 올리면 접수됩니다.</li>
+            <li><strong>(다) 프롬프트 붙여넣기:</strong> 준비가 끝나면 아래 프롬프트를 복사해 AI에게 붙여넣고, 한 단계씩 안내를 따라가세요.</li>
+          </ol>
+        </div>
+
+        <div class="prompt-wrap">
+          <div class="prompt-header">
+            <span class="prompt-label">K-9 한방 프롬프트 ([공통] 포함)</span>
+            <button type="button" class="copy-btn" data-target="prompt-k9" aria-label="K-9 프롬프트 복사">복사</button>
+          </div>
+          <pre id="prompt-k9">[공통]
+너는 지금 어느 학교 선생님의 윈도우 컴퓨터에서 켜졌어. 이 선생님은 개발자가 아니야. 전부 한국어 존댓말로 쉬운 말로, 한 번에 한 단계씩, 끝나면 «다음 갈까요?» 하고 물어봐. 명령은 네가 직접 실행하고, 선생님께는 붙여넣기·[허용] 누르기·로그인·앱 껐다 켜기만 부탁해. 일하는 폴더는 바탕화면의 「품의결제」 폴더이고, 키트는 그 안의 「키트」 폴더야(없으면 이 장의 내용대로 만들어). 파이썬은 `.\.venv\Scripts\python.exe -X utf8 파일.py` 꼴로 돌려. 빨간 글씨가 나오면 먼저 «잘못하신 게 아닙니다» 라고 말해. 개인정보·접수 코드·열쇠·비밀번호·확인코드·카드 정보를 대화에 적거나 파일에 남기지 마. 비밀번호·열쇠는 선생님이 직접 입력창(CMD)에 넣게 하고 너는 값을 보지 마. [결제하기]·[결제진행] 은 누르지 말고 카드·인증서 비밀번호는 입력하지 마. 쿨메신저 보내기는 항상 초안(send=false) 먼저. 커밋·푸시·삭제 버튼 금지. 됐다고 말하기 전에 실제로 돌려 보고, 확인 못 한 건 «확인 못 했다» 고 말해.
+
+다음 순서대로 한 단계씩 진행해 줘.
+1) 키트 폴더의 `안내/07_옥션_추가.md` 를 먼저 읽어.
+2) 시험 삼아 `.\.venv\Scripts\python.exe -X utf8 order_verify.py &lt;품의서.pdf&gt; &lt;11번가견적서.pdf&gt; &lt;옥션견적서.xls&gt;` 로 두 견적서를 합쳐 검증해 봐(견적서 인자는 하나 또는 둘을 넣어). 결과 판정(통과/확인필요/반려)과 이유를 쉬운 말로 설명해 줘(한 곳 견적서만 올리면 품의서의 나머지 물품이 없어 «확인필요» 가 나오는 게 정상이야).
+3) `.\.venv\Scripts\python.exe -X utf8 order_collect.py --list` 로 접수함 대기 건수를 확인해 줘.
+4) 옥션 결제 준비 연습으로 `.\.venv\Scripts\python.exe -X utf8 order_pay_auction.py --견적서 &lt;옥션견적서.xls&gt; --연습` 을 돌려 줘. 새 크롬 창이 뜨면 선생님이 옥션에 직접 로그인할 거야(너는 아이디·비밀번호를 모르고 넣지 마). 이 연습은 옥션 장바구니에서 견적서에 적힌 물품만 골라 주문서까지만 열고 결제수단은 고르지 않아. 끝나면 마지막 줄 `RESULT_JSON` 과 «✓ 연습: 주문서까지 열었습니다» 를 확인해서 알려 줘.
+5) 너는 [결제하기] 를 누르지 말고, 카드·인증서 비밀번호를 입력하지 않으며, 이름·휴대폰 등 본인인증 값도 넣지 마.</pre>
+        </div>
+
+        <div class="info-box">
+          <div class="box-title">실제 결제할 때 흐름 (참고 — 이 장에서는 연습만 합니다)</div>
+          <ul>
+            <li>결제 담당자가 쿨메신저로 <code class="inline">진행 &lt;접수번호&gt; &lt;확인코드&gt; &lt;금액&gt;</code> 승인을 보냅니다. 승인은 <strong>파는 곳마다 한 번씩</strong> 받습니다(금액은 그곳 주문서의 «최종 결제금액»입니다).</li>
+            <li>승인을 받은 뒤 <code class="inline">order_pay_auction.py &lt;접수번호&gt;</code> 를 돌리면 주문서에서 <strong>«신용/체크카드 → 비씨카드»</strong> 까지 맞춥니다.</li>
+            <li>비씨카드를 고르면 <strong>«본인인증» 창이 뜰 수 있는데, 이름·휴대폰은 선생님이 직접 입력</strong>하셔야 합니다.</li>
+            <li>마지막 <strong>[결제하기]</strong> 버튼도 선생님이 직접 누르세요.</li>
+          </ul>
+        </div>
+
+        <div class="info-box">
+          <div class="box-title">아직 안 된 것 (미리 알아 두세요)</div>
+          <ul>
+            <li>옥션 결제영수증 PDF 저장과 «서류 3종 발송» 에 옥션 영수증을 넣는 기능은 아직 없습니다.</li>
+            <li>비씨카드를 고른 뒤 본인인증 창이 매번 뜨는지, 카드 결제 창이 어떻게 이어지는지는 실제 결제용 카드로 해 보고 확인해야 합니다.</li>
+            <li>옥션 화면 구성이 바뀌면 코드를 고쳐야 할 수 있습니다.</li>
+          </ul>
+        </div>
+
+        <div class="feedback-grid">
+          <div class="success-box">
+            <div class="box-title">✓ 이렇게 보이면 성공</div>
+            <p>연습 실행 마지막에 <strong>«✓ 연습: 주문서까지 열었습니다 — 물품 N건, 결제 금액 …원»</strong> 이 보이고, 크롬 창이 <strong>옥션 주문서</strong> 화면에 멈춰 있습니다.</p>
+          </div>
+          <div class="warn-box">
+            <div class="box-title">! 막혔을 때 (잘못하신 게 아닙니다)</div>
+            <ul>
+              <li><strong>«장바구니와 견적서가 맞지 않아 멈춥니다» 라고 나올 때:</strong> 옥션 장바구니에 견적서의 물품이 그대로 있고 수량이 같은지 확인해 주세요. 없거나 다르면 장바구니에 다시 담아 주세요.</li>
+              <li><strong>옥션 견적서가 읽히지 않는다고 할 때:</strong> 엑셀로 열어 다시 저장하지 않은 원본 파일인지 확인해 주세요. 다시 저장했다면 옥션 장바구니에서 견적서를 새로 받아 그대로 써 주세요.</li>
+              <li><strong>로그인 창이 계속 뜰 때:</strong> 새로 뜬 옥션 전용 크롬 창에서 선생님이 직접 로그인해 주세요.</li>
+              <li><strong>본인인증 창이 뜰 때:</strong> 이름·휴대폰 번호는 선생님이 직접 입력해 주세요. AI에게 본인인증 값을 알려주지 마세요.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </details>
+
     <!-- 부록: 평소 하루 흐름 -->
     <section class="card" aria-labelledby="sec-daily">
       <h2 id="sec-daily">부록. 설치 후 평소 하루 운영 흐름</h2>
@@ -1372,7 +1448,7 @@
     <section class="card" aria-labelledby="sec-check">
       <div class="checklist-header">
         <h2 id="sec-check">마지막 확인 체크리스트</h2>
-        <span class="checklist-progress" id="checklist-progress" aria-live="polite">0 / 8 완료</span>
+        <span class="checklist-progress" id="checklist-progress" aria-live="polite">0 / 9 완료</span>
       </div>
       <ul class="checklist" id="final-checklist">
         <li><label><input type="checkbox"> <span><strong>설치 끝:</strong> K-2 한방 설치에서 초록색 «✅ 설치 끝»을 확인했습니다.</span></label></li>
@@ -1382,6 +1458,7 @@
         <li><label><input type="checkbox"> <span><strong>11번가 로그인:</strong> K-6에서 전용 크롬 창으로 학교 공용 11번가 계정 로그인과 주문서 준비를 확인했습니다.</span></label></li>
         <li><label><input type="checkbox"> <span><strong>연습 완료:</strong> K-7 인증서 PC 점검에서 실결제 없이 «연습 완료»를 확인했습니다.</span></label></li>
         <li><label><input type="checkbox"> <span><strong>초안 발송:</strong> K-8에서 서류 3종(품의서·견적서·결제영수증)이 붙은 쿨메신저 초안을 확인했습니다.</span></label></li>
+        <li><label><input type="checkbox"> <span><strong>옥션(옥션에서도 살 때만):</strong> K-9에서 옥션 견적서 연습(주문서까지)이 «✓ 연습: 주문서까지 열었습니다» 로 끝났습니다.</span></label></li>
         <li><label><input type="checkbox"> <span><strong>실결제는 사람이:</strong> [결제하기]·카드번호·인증서 비밀번호 입력은 항상 사람이 직접 한다는 원칙을 확인했습니다.</span></label></li>
       </ul>
     </section>
