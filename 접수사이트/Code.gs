@@ -17,8 +17,8 @@ var MAX_BYTES = 10 * 1024 * 1024;
 var KEEP_DAYS = 7;          // 결제완료·반려 후 보관 일수
 var STALE_DAYS = 30;        // 처리 안 된 접수 보관 일수
 var DAILY_LIMIT = 60;       // 하루 전체 접수 상한 (장난·과다 업로드 방지)
-var HEADERS = ['접수번호', '접수시각', '이름', '전화번호', '품의서파일ID', '견적서파일ID', '상태', '사유', '처리시각'];
-var COL = { NO: 1, TIME: 2, NAME: 3, PHONE: 4, PUNUI: 5, QUOTE: 6, STATUS: 7, NOTE: 8, DONE: 9 };
+var HEADERS = ['접수번호', '접수시각', '이름', '전화번호', '품의서파일ID', '견적서파일ID', '상태', '사유', '처리시각', '옥션견적서파일ID'];
+var COL = { NO: 1, TIME: 2, NAME: 3, PHONE: 4, PUNUI: 5, QUOTE: 6, STATUS: 7, NOTE: 8, DONE: 9, QUOTE2: 10 };
 
 /** «설정» 탭: 접수 코드. 결제 담당 선생님이 시트에서 B1 칸을 직접 고치면 바로 바뀐다 (편집기를 열 필요 없음) */
 function _makeSettings(ss) {
@@ -89,7 +89,16 @@ function _savePdf(folder, part, label, no) {
   return folder.createFile(blob).getId();
 }
 
-/** 접수 화면에서 부른다. form = {name, phone, punui:{data}, quote:{data}} */
+/** 옥션 견적서: 옥션이 «엑셀 저장» 으로 내려주는 파일은 이름만 .xls 이고 속은 표 모양 글자(HTML)다. 원본 그대로만 받는다 */
+function _saveExcel(folder, part, label, no) {
+  var bytes = Utilities.base64Decode(part.data);
+  if (bytes.length > MAX_BYTES) throw new Error(label + ' 파일이 10MB 를 넘습니다.');
+  if (!((bytes[0] & 255) === 0x3c)) throw new Error(label + ' 는 옥션에서 저장한 원본 파일 그대로 올려 주세요. (엑셀로 열어 다시 저장하면 안 됩니다)');
+  var blob = Utilities.newBlob(bytes, 'application/vnd.ms-excel', no + '_' + label + '.xls');
+  return folder.createFile(blob).getId();
+}
+
+/** 접수 화면에서 부른다. form = {name, phone, punui:{data}, quote:{data}(11번가 PDF), quote2:{data}(옥션 엑셀)} — 견적서는 둘 중 하나 이상 */
 function submitOrder(form) {
   var name = String((form && form.name) || '').trim();
   if (name.length < 2 || name.length > 20) throw new Error('이름을 2~20자로 적어 주세요.');
@@ -118,11 +127,16 @@ function submitOrder(form) {
 
     var folder = DriveApp.getFolderById(props.getProperty('FOLDER_ID'));
     var f1 = _savePdf(folder, form.punui, '품의서', no);
-    var f2;
-    try { f2 = _savePdf(folder, form.quote, '견적서', no); }
-    catch (e) { _purge(f1); throw e; }   // 한쪽이 잘못이면 올라간 파일도 치운다
+    var hasQ1 = !!(form.quote && form.quote.data), hasQ2 = !!(form.quote2 && form.quote2.data);
+    if (!hasQ1 && !hasQ2) { _purge(f1); throw new Error('견적서를 하나 이상 올려 주세요. (11번가 PDF 또는 옥션 엑셀)'); }
+    var f2 = '', f3 = '';
+    try {
+      if (hasQ1) f2 = _savePdf(folder, form.quote, '견적서', no);
+      if (hasQ2) f3 = _saveExcel(folder, form.quote2, '옥션견적서', no);
+    } catch (e) { _purge(f1); _purge(f2); _purge(f3); throw e; }   // 한쪽이 잘못이면 올라간 파일도 치운다
 
-    sh.appendRow([no, new Date(), _safe(name), "'" + phone, f1, f2, '접수', '', '']);
+    if (sh.getRange(1, COL.QUOTE2).getValue() !== HEADERS[COL.QUOTE2 - 1]) sh.getRange(1, COL.QUOTE2).setValue(HEADERS[COL.QUOTE2 - 1]).setFontWeight('bold');
+    sh.appendRow([no, new Date(), _safe(name), "'" + phone, f1, f2, '접수', '', '', f3]);
     return { no: no };
   } finally {
     lock.releaseLock();
@@ -142,16 +156,17 @@ function cleanup() {
   var sh = SpreadsheetApp.openById(id).getSheetByName('접수');
   if (sh.getLastRow() < 2) return;
   var now = new Date().getTime(), day = 86400000;
-  var rows = sh.getRange(2, 1, sh.getLastRow() - 1, COL.DONE).getValues();
+  var rows = sh.getRange(2, 1, sh.getLastRow() - 1, COL.QUOTE2).getValues();
   rows.forEach(function (r, i) {
-    if (!r[COL.PUNUI - 1] && !r[COL.QUOTE - 1] && !r[COL.PHONE - 1]) return;   // 이미 지움
+    if (!r[COL.PUNUI - 1] && !r[COL.QUOTE - 1] && !r[COL.QUOTE2 - 1] && !r[COL.PHONE - 1]) return;   // 이미 지움
     var st = r[COL.STATUS - 1], done = r[COL.DONE - 1];
     var old = (st === '결제완료' || st === '반려') && done && now - new Date(done).getTime() > KEEP_DAYS * day;
     var stale = now - new Date(r[COL.TIME - 1]).getTime() > STALE_DAYS * day;
     if (old || stale) {
-      _purge(r[COL.PUNUI - 1]); _purge(r[COL.QUOTE - 1]);
+      _purge(r[COL.PUNUI - 1]); _purge(r[COL.QUOTE - 1]); _purge(r[COL.QUOTE2 - 1]);
       var row = i + 2;
       sh.getRange(row, COL.NAME, 1, 4).setValues([['(삭제됨)', '', '', '']]);
+      sh.getRange(row, COL.QUOTE2).setValue('');
       if (stale && !old) sh.getRange(row, COL.NOTE).setValue('기간 경과로 삭제');
     }
   });

@@ -2,7 +2,7 @@
  * 결제용 컴퓨터 전용 창구 (POST). 접수 화면과 달리 «읽기»가 된다 → 열쇠(시트 «설정» B2)가 없으면 아무것도 주지 않는다.
  * 요청: JSON {key, action, ...}
  *   list                      → 상태가 «접수»·«검증통과»·«확인필요» 인 건 목록 (접수번호·시각·이름·전화번호·상태)
- *   file  {no, kind}          → kind = 'punui' | 'quote' : PDF 를 base64 로
+ *   file  {no, kind}          → kind = 'punui' | 'quote'(11번가 PDF) | 'quote2'(옥션 엑셀) : 파일을 base64 로 (없으면 ok:false)
  *   status{no, status, note}  → 상태(접수·검증통과·확인필요·반려·결제완료)·사유를 적는다
  */
 /** «설정» B2: 결제용 컴퓨터가 접수함을 읽을 때 쓰는 열쇠 (선생님들께 알리지 않는다) */
@@ -32,7 +32,7 @@ function doPost(e) {
     }
     var sh = ss.getSheetByName('접수');
     var n = sh.getLastRow() - 1;
-    var rows = n > 0 ? sh.getRange(2, 1, n, COL.DONE).getValues() : [];
+    var rows = n > 0 ? sh.getRange(2, 1, n, COL.QUOTE2).getValues() : [];
     var find = function (no) { for (var i = 0; i < rows.length; i++) if (String(rows[i][0]) === String(no)) return i; return -1; };
     var tz = 'Asia/Seoul';
 
@@ -50,8 +50,9 @@ function doPost(e) {
     if (req.action === 'file') {
       var i = find(req.no);
       if (i < 0) return out({ ok: false, error: '그런 접수번호가 없습니다.' });
-      var id = rows[i][(req.kind === 'quote' ? COL.QUOTE : COL.PUNUI) - 1];
-      if (!id) return out({ ok: false, error: '파일이 이미 지워졌습니다.' });
+      var col = req.kind === 'quote' ? COL.QUOTE : (req.kind === 'quote2' ? COL.QUOTE2 : COL.PUNUI);
+      var id = rows[i][col - 1];
+      if (!id) return out({ ok: false, error: '파일이 없습니다.', none: true });
       return out({ ok: true, data: Utilities.base64Encode(DriveApp.getFileById(id).getBlob().getBytes()) });
     }
     if (req.action === 'status') {

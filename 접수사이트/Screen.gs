@@ -126,7 +126,7 @@ var INDEX_HTML = String.raw`<!DOCTYPE html>
       <ol class="steps" role="list">
         <li>
           <span class="step-number" aria-hidden="true">1</span>
-          <div><strong>견적서 PDF 저장</strong><p>11번가 장바구니에서 견적서를 PDF로 저장하세요.</p></div>
+          <div><strong>견적서 저장</strong><p>11번가는 견적서를 PDF로, 옥션은 견적서를 엑셀(.xls)로 저장하세요. 품의를 두 곳에 나눠 샀다면 둘 다 올립니다.</p></div>
         </li>
         <li>
           <span class="step-number" aria-hidden="true">2</span>
@@ -172,11 +172,19 @@ var INDEX_HTML = String.raw`<!DOCTYPE html>
           </div>
         </div>
         <div class="field">
-          <label for="quote">11번가 견적서 PDF <small class="limit">(10MB 이하)</small></label>
+          <label for="quote">11번가 견적서 PDF <small class="limit">(11번가에서 샀다면 · 10MB 이하)</small></label>
           <div class="picker">
             <span class="picker-action" aria-hidden="true">파일 선택</span>
             <span class="file-name" id="quote-filename" aria-hidden="true">선택한 파일 없음</span>
             <input type="file" id="quote" accept="application/pdf,.pdf">
+          </div>
+        </div>
+        <div class="field">
+          <label for="quote2">옥션 견적서 엑셀 <small class="limit">(옥션에서 샀다면 · 10MB 이하)</small></label>
+          <div class="picker">
+            <span class="picker-action" aria-hidden="true">파일 선택</span>
+            <span class="file-name" id="quote2-filename" aria-hidden="true">선택한 파일 없음</span>
+            <input type="file" id="quote2" accept=".xls,application/vnd.ms-excel">
           </div>
         </div>
       </div>
@@ -203,13 +211,17 @@ function check(f, label) {
   if (f.size > MAX) throw new Error(label + ' 파일이 10MB 를 넘습니다.');
   if (!/\.pdf$/i.test(f.name)) throw new Error(label + ' 는 PDF 파일이어야 합니다.');
 }
+function checkXls(f, label) {
+  if (f.size > MAX) throw new Error(label + ' 파일이 10MB 를 넘습니다.');
+  if (!/\.xls$/i.test(f.name)) throw new Error(label + ' 는 옥션에서 저장한 엑셀(.xls) 파일이어야 합니다.');
+}
 function updateFileName(input) {
   var file = input.files[0];
   var name = document.getElementById(input.id + '-filename');
   name.textContent = file ? file.name : '선택한 파일 없음';
   name.classList.toggle('selected', Boolean(file));
 }
-['punui', 'quote'].forEach(function (id) {
+['punui', 'quote', 'quote2'].forEach(function (id) {
   var input = document.getElementById(id);
   input.addEventListener('change', function () { updateFileName(input); });
   updateFileName(input);
@@ -218,20 +230,22 @@ async function send() {
   var btn = document.getElementById('go');
   try {
     var code = document.getElementById('code').value.trim(), name = document.getElementById('name').value.trim(), phone = document.getElementById('phone').value.trim();
-    var f1 = document.getElementById('punui').files[0], f2 = document.getElementById('quote').files[0];
+    var f1 = document.getElementById('punui').files[0], f2 = document.getElementById('quote').files[0], f3 = document.getElementById('quote2').files[0];
     if (!code) throw new Error('접수 코드를 넣어 주세요.');
     if (name.length < 2) throw new Error('이름을 적어 주세요.');
     if (!/^01[016789][-\s]?\d{3,4}[-\s]?\d{4}$/.test(phone)) throw new Error('전화번호를 확인해 주세요. (예: 010-1234-5678)');
-    check(f1, '지출품의서'); check(f2, '견적서');
+    check(f1, '지출품의서');
+    if (!f2 && !f3) throw new Error('견적서를 하나 이상 골라 주세요. (11번가 PDF 또는 옥션 엑셀)');
+    if (f2) check(f2, '11번가 견적서'); if (f3) checkXls(f3, '옥션 견적서');
     btn.disabled = true; btn.textContent = '올리는 중…';
-    var data = { code: code, name: name, phone: phone, punui: { data: await readB64(f1) }, quote: { data: await readB64(f2) } };
+    var data = { code: code, name: name, phone: phone, punui: { data: await readB64(f1) }, quote: f2 ? { data: await readB64(f2) } : null, quote2: f3 ? { data: await readB64(f3) } : null };
     google.script.run
       .withSuccessHandler(function (r) {
         try { localStorage.setItem('orderCode', code); localStorage.setItem('orderName', name); localStorage.setItem('orderPhone', phone); } catch (e) {}
         show('접수되었습니다. 접수번호 ' + r.no + ' — 결제 담당 선생님이 확인 후 결제합니다.', true);
-        document.getElementById('punui').value = ''; document.getElementById('quote').value = '';
+        document.getElementById('punui').value = ''; document.getElementById('quote').value = ''; document.getElementById('quote2').value = '';
         updateFileName(document.getElementById('punui'));
-        updateFileName(document.getElementById('quote'));
+        updateFileName(document.getElementById('quote')); updateFileName(document.getElementById('quote2'));
         btn.disabled = false; btn.textContent = '접수';
       })
       .withFailureHandler(function (e) { show(e.message || String(e), false); btn.disabled = false; btn.textContent = '접수'; })

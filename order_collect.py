@@ -77,12 +77,19 @@ def main(argv):
     try:
         for x in todo:
             files = {}
-            for kind in ("punui", "quote"):
-                p = tmp / f"{x['no']}_{kind}.pdf"
-                p.write_bytes(base64.b64decode(call(action="file", no=x["no"], kind=kind)["data"]))
+            for kind, ext in (("punui", "pdf"), ("quote", "pdf"), ("quote2", "xls")):
+                try:
+                    data = call(action="file", no=x["no"], kind=kind)["data"]
+                except RuntimeError:
+                    if kind == "punui":
+                        raise
+                    continue                                   # 견적서는 11번가·옥션 중 한쪽만 올릴 수도 있다
+                p = tmp / f"{x['no']}_{kind}.{ext}"
+                p.write_bytes(base64.b64decode(data))
                 files[kind] = str(p)
+            quotes = [files[k] for k in ("quote", "quote2") if k in files]
             try:
-                r, _, _ = order_verify.verify(files["punui"], files["quote"], use_ai="--ai" in argv)
+                r, _, _ = order_verify.verify(files["punui"], quotes, use_ai="--ai" in argv)
                 ok = r["판정"] != order_verify.ROW_BAD
                 note = "; ".join(r["반려사유"]) if not ok else ("확인: " + "; ".join(r["주의"])[:400] if r["주의"] else "")
             except Exception as e:                               # 읽을 수 없는 PDF 등

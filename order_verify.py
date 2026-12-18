@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """지출품의서 PDF ↔ 11번가 견적서 PDF 대조 (읽기 전용. 11번가에 접속하지 않는다).
 
-  .\\.venv\\Scripts\\python.exe -X utf8 order_verify.py <품의서.pdf> <견적서.pdf> [--ai]
+  .\\.venv\\Scripts\\python.exe -X utf8 order_verify.py <품의서.pdf> <견적서> [<견적서2>] [--ai]   (견적서: 11번가 PDF·옥션 .xls)
   .\\.venv\\Scripts\\python.exe -X utf8 order_verify.py --selftest
 
 통과 조건 (숫자는 전부 코드가 비교한다. AI 는 «같은 물품인지 짝짓기» 에만 쓴다):
@@ -20,6 +20,7 @@
 import difflib
 import json
 import re
+from html.parser import HTMLParser
 import sys
 from pathlib import Path
 
@@ -106,6 +107,123 @@ def parse_quote(pdf):
                     res["총합계"] = _num(r[i + 1])
     # '배송비(선결제)' 와 '착불배송비' 가 한 줄에 같이 있으면 위 루프가 둘 다 더한다 (의도대로)
     return res
+
+
+class _TableReader(HTMLParser):
+    """옥션 견적서(표 모양 HTML) → 행마다 셀 글자 목록 (+ 견적 아래 «배송비 / 총 구매금액» 줄)"""
+    def __init__(self):
+        super().__init__()
+        self.rows, self.row, self.cell, self.in_cell, self.labels = [], None, None, False, []
+        self.label, self.in_label, self.last_label = None, False, None
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "tr":
+            self.row = []
+        elif tag in ("td", "th") and self.row is not None:
+            self.cell, self.in_cell = [], True
+            self.row.append({"t": "", "cs": int(a.get("colspan", 1) or 1), "rs": int(a.get("rowspan", 1) or 1)})
+        elif tag == "span" and "text__label" in (a.get("class") or ""):
+            self.in_label, self.label = True, []
+        elif tag == "br" and self.in_cell:
+            self.cell.append("\n")
+
+    def handle_endtag(self, tag):
+        if tag in ("td", "th") and self.in_cell:
+            self.row[-1]["t"] = "".join(self.cell).strip()
+            self.in_cell = False
+        elif tag == "tr" and self.row is not None:
+            self.rows.append(self.row)
+            self.row = None
+        elif tag == "span" and self.in_label:
+            self.in_label = False
+            self.last_label = "".join(self.label).strip()
+
+    def handle_data(self, data):
+        if self.in_cell:
+            self.cell.append(data)
+        if self.in_label:
+            self.label.append(data)
+        elif self.last_label and data.strip() and re.fullmatch(r"[\d,]+", data.strip()):
+            self.labels.append((self.last_label, _num(data)))
+            self.last_label = None
+
+
+def parse_quote_auction(path):
+    """옥션 견적서(.xls = 표 모양 HTML) → parse_quote 와 같은 모양. 옵션이 여럿이면 한 줄로 합친다(수량 합, 금액=공급합계)."""
+    raw = Path(path).read_bytes()
+    for enc in ("utf-8-sig", "cp949"):
+        try:
+            text = raw.decode(enc)
+            break
+        except UnicodeDecodeError:
+            continue
+    else:
+        raise ValueError("옥션 견적서 글자 모양을 읽지 못했습니다")
+    if "<table" not in text.lower():
+        raise ValueError("옥션 견적서(표 모양 파일)가 아닙니다")
+    tr = _TableReader()
+    tr.feed(text)
+    res = {"줄": [], "배송비": 0, "총합계": None, "합계": None}
+    cur = None
+    for row in tr.rows:
+        t = [c["t"] for c in row]
+        if row and row[0]["rs"] >= 1 and t[0].isdigit() and len(row) == 2 and row[1]["cs"] >= 5:   # «NO | 상품명» 줄
+            cur = {"번호": int(t[0]), "상품번호": "", "이름": _clean(t[1]), "수량": 0, "금액": 0, "옵션": []}
+            res["줄"].append(cur)
+        elif cur is not None and len(t) in (3, 6):                                                    # 옵션 줄
+            opt = _clean(t[0])
+            if len(t) == 6:      # 옵션 | 공급자 | 수량 | 공급가격 | 할인 | 공급합계
+                q, tot = _num(t[2]) or 1, _num(t[5]) or 0
+            else:                # 옵션 | 수량 | 공급가격  (공급자·할인·합계는 위 줄과 합쳐져 있다)
+                q, tot = _num(t[1]) or 1, 0
+            cur["수량"] += q
+            cur["금액"] += tot
+            if opt:
+                cur["옵션"].append(opt)
+    for ln in res["줄"]:
+        if ln["옵션"]:
+            ln["이름"] = ln["이름"] + " / " + " / ".join(ln["옵션"])
+        del ln["옵션"]
+        ln["단가"] = round(ln["금액"] / ln["수량"]) if ln["수량"] else ln["금액"]
+    res["합계"] = sum(x["금액"] for x in res["줄"]) if res["줄"] else None
+    for k, v in tr.labels:
+        if k.startswith("배송비"):
+            res["배송비"] += v or 0
+        elif "총 구매금액" in k or k.replace(" ", "") == "총구매금액":
+            res["총합계"] = v
+    if res["총합계"] is None and res["합계"] is not None:
+        res["총합계"] = res["합계"] + res["배송비"]
+    for ln in res["줄"]:
+        ln["몰"] = "옥션"
+    return res
+
+
+def parse_quote_any(path):
+    """파일 맨 앞을 보고 11번가(PDF) / 옥션(표 모양 HTML) 을 가려 읽는다"""
+    head = Path(path).read_bytes()[:8].lstrip()
+    if head.startswith(b"%PDF"):
+        q = parse_quote(path)
+        for ln in q["줄"]:
+            ln["몰"] = "11번가"
+        return q
+    return parse_quote_auction(path)
+
+
+def merge_quotes(quotes):
+    """견적서가 여러 장(11번가 + 옥션)이면 한 장처럼 합친다. 줄 번호는 이어서 다시 매긴다."""
+    if len(quotes) == 1:
+        return quotes[0]
+    out = {"줄": [], "배송비": 0, "총합계": 0, "합계": 0}
+    for q in quotes:
+        for ln in q["줄"]:
+            ln = dict(ln)
+            ln["번호"] = len(out["줄"]) + 1
+            out["줄"].append(ln)
+        out["배송비"] += q["배송비"] or 0
+        out["총합계"] = None if out["총합계"] is None or q["총합계"] is None else out["총합계"] + q["총합계"]
+        out["합계"] = None if out["합계"] is None or q["합계"] is None else out["합계"] + q["합계"]
+    return out
 
 
 # ───────────────────────── 짝짓기 ─────────────────────────
@@ -212,7 +330,7 @@ def compare(punui, quote, pairs):
     unmatched_amt = 0
     for qi, pi, conf in pairs:
         q = quote["줄"][qi]
-        tag = f"견적 {q['번호']}번"
+        tag = f"견적 {q['번호']}번" + (f"({q['몰']})" if q.get("몰") else "")
         if pi is None:
             unmatched_amt += q["금액"]
             check.append(f"{tag}: 품의서에서 같은 물품을 못 찾았습니다 ({q['이름'][:20]}…)")
@@ -263,8 +381,11 @@ def report(r, punui, quote):
         print("  반려 사유는 없지만 사람이 위 «!» 항목을 한 번 보고 결정하세요")
 
 
-def verify(punui_pdf, quote_pdf, use_ai=False):
-    punui, quote = parse_punui(punui_pdf), parse_quote(quote_pdf)
+def verify(punui_pdf, quote_files, use_ai=False):
+    """quote_files: 견적서 파일 하나 또는 여러 개(11번가 PDF·옥션 엑셀). 여러 장이면 합쳐서 품의서와 맞춘다."""
+    if isinstance(quote_files, (str, Path)):
+        quote_files = [quote_files]
+    punui, quote = parse_punui(punui_pdf), merge_quotes([parse_quote_any(f) for f in quote_files])
     pairs = (match_ai(punui["품목"], quote["줄"]) if use_ai else None) or match_text(punui["품목"], quote["줄"])
     r = compare(punui, quote, pairs)
     return r, punui, quote
@@ -296,7 +417,22 @@ def selftest():
              "삼성SDI 18650 INR18650-25R 2500mAh 7A 보호회로 돌출 / 1개"]
     pr = match_text(R["품목"], Q([(n, 1, 5000) for n in names], 0, 15000)["줄"])
     assert [x[1] for x in pr] == [0, 1, 2], f"표기 달라도 짝지어야 함: {pr}"
-    print("자체 시험 6건 통과", [x[2] for x in pr])
+    # 한 품의를 11번가·옥션 두 곳에 나눠 산 경우: 견적서 둘을 합쳐 품의서 한 장과 맞춘다
+    S = {"품의금액": 60000, "합계": 56000, "미결재": 0, "품목": [
+        {"순번": "1-1", "이름": "시험용 색종이 100매", "수량": 2, "단가": 4800, "금액": 9600},
+        {"순번": "1-2", "이름": "시험용 보드게임 A", "수량": 1, "단가": 21000, "금액": 21000},
+        {"순번": "1-3", "이름": "시험용 간식 세트 24입", "수량": 2, "단가": 12700, "금액": 25400}]}
+    a = Q([("시험용 색종이 100매", 2, 4800)], 3000, 12600); a["줄"][0]["몰"] = "11번가"
+    b = {"줄": [{"번호": 1, "상품번호": "", "이름": "시험용 보드게임 A / 소형", "수량": 1, "금액": 21000, "단가": 21000, "몰": "옥션"},
+                {"번호": 2, "상품번호": "", "이름": "시험용 간식 세트 24입 / 기본", "수량": 2, "금액": 25000, "단가": 12500, "몰": "옥션"}],
+         "배송비": 0, "총합계": 46000, "합계": 46000}
+    m = merge_quotes([a, b])
+    assert [x["번호"] for x in m["줄"]] == [1, 2, 3] and m["총합계"] == 58600 and m["배송비"] == 3000, "견적서 합치기"
+    rm = compare(S, m, match_text(S["품목"], m["줄"]))
+    assert rm["판정"] == ROW_OK, f"두 곳에 나눠 산 품의는 합쳐서 통과해야 함: {rm}"
+    only = compare(S, a, match_text(S["품목"], a["줄"]))
+    assert only["판정"] == ROW_CHECK, "한 곳 견적서만 있으면 빠진 물품 때문에 확인필요"
+    print("자체 시험 6건 + 두 곳 합치기 통과", [x[2] for x in pr])
 
 
 if __name__ == "__main__":
@@ -304,10 +440,10 @@ if __name__ == "__main__":
     if "--selftest" in sys.argv:
         selftest()
         sys.exit(0)
-    if len(a) != 2:
+    if len(a) < 2:
         print(__doc__)
         sys.exit(2)
-    r, pu, qu = verify(Path(a[0]), Path(a[1]), "--ai" in sys.argv)
+    r, pu, qu = verify(Path(a[0]), [Path(x) for x in a[1:]], "--ai" in sys.argv)
     report(r, pu, qu)
     print("RESULT_JSON=" + json.dumps(r, ensure_ascii=False))
     sys.exit(0 if r["판정"] == ROW_OK else 1)
