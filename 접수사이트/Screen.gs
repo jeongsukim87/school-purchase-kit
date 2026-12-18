@@ -1,0 +1,244 @@
+/** 접수 화면. (HTML 파일 대신 문자열로 넣었다 — String.raw 라서 정규식의 \ 가 그대로 남는다) */
+function doGet() {
+  // 화면을 처음 연 때에도 시트·폴더·타이머가 없으면 만든다 (결제 담당 선생님이 «시험 삼아 열어 보면» 시트가 생긴다)
+  var lock = LockService.getScriptLock();
+  if (lock.tryLock(20000)) { try { _init(); } finally { lock.releaseLock(); } }
+  return HtmlService.createHtmlOutput(INDEX_HTML).setTitle('물품 결제 접수');
+}
+
+var INDEX_HTML = String.raw`<!DOCTYPE html>
+<html lang="ko">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --ink: #1e3133;
+    --muted: #4d6265;
+    --accent: #17615b;
+    --soft: #edf5f1;
+    --line: #d8e3de;
+    --surface: #fff;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #f3f6f3;
+    color: var(--ink);
+    font: 1rem/1.55 system-ui, 'Malgun Gothic', sans-serif;
+  }
+  h1, h2, p { margin: 0; }
+  .page { max-width: 65rem; margin: 0 auto; padding: 24px 14px 36px; }
+  .page-header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+  .page-icon {
+    width: 46px; height: 46px; flex: 0 0 auto;
+    display: grid; place-items: center; border-radius: 14px;
+    background: var(--accent); color: white;
+  }
+  h1 { font-size: clamp(1.65rem, 5vw, 2.25rem); line-height: 1.25; letter-spacing: -.035em; }
+  h2 { font-size: 1.15rem; letter-spacing: -.02em; }
+  .layout { display: grid; gap: 16px; }
+  .card {
+    min-width: 0; padding: 18px; border: 1px solid var(--line); border-radius: 18px;
+    background: var(--surface); box-shadow: 0 4px 16px #223e3409;
+  }
+  .steps { list-style: none; margin: 14px 0 0; padding: 0; }
+  .steps li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; }
+  .steps li + li { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .step-number {
+    display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+    background: var(--soft); color: var(--accent); font-size: .875rem; font-weight: 750;
+  }
+  .steps strong { display: block; }
+  .steps p, .hint, .privacy { color: var(--muted); font-size: .875rem; }
+  .privacy {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 9px;
+    margin-top: 18px; padding: 11px 12px; border-radius: 10px; background: var(--soft);
+  }
+  .privacy svg { margin-top: 2px; color: var(--accent); }
+  .privacy strong { color: var(--accent); }
+  .fields { display: grid; gap: 14px; margin-top: 14px; }
+  .field { min-width: 0; }
+  .field > label { display: block; margin-bottom: 5px; font-weight: 700; }
+  .hint { display: block; margin-top: 2px; font-weight: 400; }
+  .limit { color: var(--muted); font-size: .875rem; font-weight: 400; }
+  input, button { font: inherit; }
+  input[type=text], input[type=tel] {
+    width: 100%; min-height: 48px; padding: 10px 12px; border: 1px solid #a6b9b3;
+    border-radius: 10px; background: var(--surface); color: var(--ink);
+  }
+  .uploads { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .picker {
+    position: relative; min-height: 54px; display: flex; flex-wrap: wrap; align-items: center;
+    gap: 7px 10px; padding: 8px; border: 1px dashed #8da9a0; border-radius: 10px; background: #f7faf8;
+  }
+  .picker input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .picker-action {
+    padding: 6px 9px; border-radius: 7px; background: var(--soft); color: var(--accent);
+    font-size: .875rem; font-weight: 750;
+  }
+  .file-name { flex: 1 1 8rem; min-width: 0; color: var(--muted); font-size: .875rem; overflow-wrap: anywhere; }
+  .file-name.selected { color: var(--ink); font-weight: 650; }
+  button {
+    width: 100%; min-height: 54px; margin-top: 20px; padding: 12px 16px; border: 0;
+    border-radius: 11px; background: var(--accent); color: white; font-size: 1.0625rem;
+    font-weight: 750; cursor: pointer;
+  }
+  button:disabled { background: #496764; cursor: wait; }
+  input:focus-visible, button:focus-visible, .picker:focus-within { outline: 3px solid #227e73; outline-offset: 3px; }
+  @media (hover: hover) {
+    button:not(:disabled):hover { background: #104e49; }
+    .picker:hover { border-color: var(--accent); background: var(--soft); }
+  }
+  #msg {
+    display: none; margin-top: 14px; padding: 12px 14px; border: 1px solid;
+    border-inline-start-width: 4px; border-radius: 9px; font-weight: 650; overflow-wrap: anywhere;
+  }
+  .ok { background: #e9f6ed; color: #195733; border-color: #a1cdb0; border-inline-start-color: #2f8050; }
+  .err { background: #fff0ed; color: #822c24; border-color: #e5b3ac; border-inline-start-color: #b5493b; }
+  @media (min-width: 48rem) {
+    .page { padding: 44px 24px; }
+    .page-header { margin-bottom: 24px; }
+    .layout { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; gap: 20px; }
+    .card { padding: 24px; }
+    .contact { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
+    .contact .field:first-child { grid-column: 1 / -1; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="page-header">
+    <span class="page-icon" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-3"/>
+        <rect x="9" y="3" width="6" height="4" rx="1"/>
+        <path d="m9 14 2 2 4-4"/>
+      </svg>
+    </span>
+    <h1>물품 결제 접수</h1>
+  </header>
+
+  <div class="layout">
+    <section class="card" aria-labelledby="steps-title">
+      <h2 id="steps-title">접수 순서</h2>
+      <ol class="steps" role="list">
+        <li>
+          <span class="step-number" aria-hidden="true">1</span>
+          <div><strong>견적서 PDF 저장</strong><p>11번가 장바구니에서 견적서를 PDF로 저장하세요.</p></div>
+        </li>
+        <li>
+          <span class="step-number" aria-hidden="true">2</span>
+          <div><strong>지출품의서 PDF 저장</strong><p>에듀파인에서 결재가 끝난 지출품의서를 PDF로 저장하세요.</p></div>
+        </li>
+        <li>
+          <span class="step-number" aria-hidden="true">3</span>
+          <div><strong>입력 후 접수</strong><p>접수 정보를 입력하고 PDF 2개를 첨부한 뒤 ‘접수’를 누르세요.</p></div>
+        </li>
+      </ol>
+      <aside class="privacy" aria-label="개인정보 안내">
+        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>
+        </svg>
+        <p>접수한 내용은 결제 담당 선생님만 볼 수 있으며, <strong>결제 후 7일이 지나면 자동 삭제됩니다.</strong></p>
+      </aside>
+    </section>
+
+    <section class="card" aria-labelledby="details-title">
+      <h2 id="details-title">접수 정보</h2>
+      <div class="fields contact">
+        <div class="field">
+          <label for="code">접수 코드</label>
+          <input type="text" id="code" inputmode="numeric" autocomplete="off" aria-describedby="code-hint">
+          <small class="hint" id="code-hint">결제 담당 선생님께 받은 숫자입니다. 접수 후 이 기기에 기억됩니다.</small>
+        </div>
+        <div class="field">
+          <label for="name">이름</label>
+          <input type="text" id="name" maxlength="20" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="phone">전화번호 <small class="limit">(배송 연락용)</small></label>
+          <input type="tel" id="phone" autocomplete="off">
+        </div>
+      </div>
+      <div class="fields uploads">
+        <div class="field">
+          <label for="punui">지출품의서 PDF <small class="limit">(10MB 이하)</small></label>
+          <div class="picker">
+            <span class="picker-action" aria-hidden="true">파일 선택</span>
+            <span class="file-name" id="punui-filename" aria-hidden="true">선택한 파일 없음</span>
+            <input type="file" id="punui" accept="application/pdf,.pdf">
+          </div>
+        </div>
+        <div class="field">
+          <label for="quote">11번가 견적서 PDF <small class="limit">(10MB 이하)</small></label>
+          <div class="picker">
+            <span class="picker-action" aria-hidden="true">파일 선택</span>
+            <span class="file-name" id="quote-filename" aria-hidden="true">선택한 파일 없음</span>
+            <input type="file" id="quote" accept="application/pdf,.pdf">
+          </div>
+        </div>
+      </div>
+      <button type="button" id="go" onclick="send()">접수</button>
+      <div role="status" aria-live="polite" aria-atomic="true"><div id="msg"></div></div>
+    </section>
+  </div>
+</main>
+
+<script>
+var MAX = 10 * 1024 * 1024;
+try { document.getElementById('code').value = localStorage.getItem('orderCode') || ''; document.getElementById('name').value = localStorage.getItem('orderName') || ''; document.getElementById('phone').value = localStorage.getItem('orderPhone') || ''; } catch (e) {}
+function show(text, ok) { var m = document.getElementById('msg'); m.textContent = text; m.className = ok ? 'ok' : 'err'; m.style.display = 'block'; }
+function readB64(file) {
+  return new Promise(function (res, rej) {
+    var r = new FileReader();
+    r.onload = function () { res(String(r.result).split(',')[1]); };
+    r.onerror = function () { rej(new Error('파일을 읽지 못했습니다.')); };
+    r.readAsDataURL(file);
+  });
+}
+function check(f, label) {
+  if (!f) throw new Error(label + ' 파일을 골라 주세요.');
+  if (f.size > MAX) throw new Error(label + ' 파일이 10MB 를 넘습니다.');
+  if (!/\.pdf$/i.test(f.name)) throw new Error(label + ' 는 PDF 파일이어야 합니다.');
+}
+function updateFileName(input) {
+  var file = input.files[0];
+  var name = document.getElementById(input.id + '-filename');
+  name.textContent = file ? file.name : '선택한 파일 없음';
+  name.classList.toggle('selected', Boolean(file));
+}
+['punui', 'quote'].forEach(function (id) {
+  var input = document.getElementById(id);
+  input.addEventListener('change', function () { updateFileName(input); });
+  updateFileName(input);
+});
+async function send() {
+  var btn = document.getElementById('go');
+  try {
+    var code = document.getElementById('code').value.trim(), name = document.getElementById('name').value.trim(), phone = document.getElementById('phone').value.trim();
+    var f1 = document.getElementById('punui').files[0], f2 = document.getElementById('quote').files[0];
+    if (!code) throw new Error('접수 코드를 넣어 주세요.');
+    if (name.length < 2) throw new Error('이름을 적어 주세요.');
+    if (!/^01[016789][-\s]?\d{3,4}[-\s]?\d{4}$/.test(phone)) throw new Error('전화번호를 확인해 주세요. (예: 010-1234-5678)');
+    check(f1, '지출품의서'); check(f2, '견적서');
+    btn.disabled = true; btn.textContent = '올리는 중…';
+    var data = { code: code, name: name, phone: phone, punui: { data: await readB64(f1) }, quote: { data: await readB64(f2) } };
+    google.script.run
+      .withSuccessHandler(function (r) {
+        try { localStorage.setItem('orderCode', code); localStorage.setItem('orderName', name); localStorage.setItem('orderPhone', phone); } catch (e) {}
+        show('접수되었습니다. 접수번호 ' + r.no + ' — 결제 담당 선생님이 확인 후 결제합니다.', true);
+        document.getElementById('punui').value = ''; document.getElementById('quote').value = '';
+        updateFileName(document.getElementById('punui'));
+        updateFileName(document.getElementById('quote'));
+        btn.disabled = false; btn.textContent = '접수';
+      })
+      .withFailureHandler(function (e) { show(e.message || String(e), false); btn.disabled = false; btn.textContent = '접수'; })
+      .submitOrder(data);
+  } catch (e) { show(e.message, false); btn.disabled = false; btn.textContent = '접수'; }
+}
+</script>
+</body>
+</html>
+`;

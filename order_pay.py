@@ -1,0 +1,210 @@
+# -*- coding: utf-8 -*-
+r"""11번가 학교 공용 계정 장바구니에서 «견적서에 적힌 물품만» 골라 주문서를 열고, 연락처·결제수단(일반결제 → 비씨카드)까지 맞춰 둔다.
+카드 정보 입력과 [결제하기] 는 이 프로그램이 절대 누르지 않는다 — 결제 담당 선생님이 직접 한다.
+
+  .\.venv\Scripts\python.exe -X utf8 order_pay.py 261218-001          접수함에서 «검증통과» 건을 받아 준비 (연락처는 접수 때 적은 번호)
+  .\.venv\Scripts\python.exe -X utf8 order_pay.py --견적서 q.pdf --연락처 010-0000-0000 --한도 22800      파일로 직접 (시험용)
+  .\.venv\Scripts\python.exe -X utf8 order_pay.py done 261218-001     결제를 끝냈다고 접수함에 적는다 («결제완료»)
+  --연락처없이                                                       연락처는 건드리지 않는다 (배송지 기본 연락처 그대로)
+
+처음 한 번: 뜨는 크롬 창에서 11번가에 학교 공용 계정으로 로그인한다 (이 프로그램은 비밀번호를 모른다·넣지 않는다).
+로그인은 전용 프로필(%LOCALAPPDATA%\neis-automation\chrome_11st)에 남아, 다음부터는 이어진다.
+
+2026-12-18 실측한 11번가 화면 (바뀌면 여기부터 고친다):
+  장바구니  li.s_cart_prd · 체크 input#bcktSeqBunch_<스토어>_<번호> · 상품 링크 /products/<상품번호>?stockNo=<옵션번호> ·
+            수량 input.input_count_modify · 버튼 «총 N개 주문하기»
+  주문서    «최대 할인 쿠폰이 자동 적용» (할인은 11번가가 알아서) · 배송지 기본/직접입력 · 연락처 추가 입력 #addTlphn →
+            #tmprcvrTlphn2 / #tmprcvrTlphn3 · 결제수단 #payOthers(일반결제) → «비씨» 칸 · 마지막 버튼 #btnAccount (누르지 않는다)
+"""
+import argparse
+import json
+import os
+import re
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+import order_collect
+import order_verify
+
+PORT = 9333
+CONFIG_DIR = Path(__import__("os").environ.get("NEIS_CONFIG_DIR") or (Path(__import__("os").environ.get("LOCALAPPDATA", str(Path.home()))) / "neis-automation"))
+PROFILE = CONFIG_DIR / "chrome_11st"
+CHROMES = [r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+           r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+           os.path.expandvars(r"%LOCALAPPDATA%\Google\Chrome\Application\chrome.exe")]
+CART = "https://buy.11st.co.kr/cart/CartAction.tmall?method=getCartList"
+
+JS_ROWS = r"""() => [...document.querySelectorAll('li.s_cart_prd')].map(li => {
+  const cb = li.querySelector('input[id^=bcktSeqBunch_]');
+  const a = li.querySelector('a[href*="products/"]');
+  const lines = li.innerText.split('\n').map(s => s.trim()).filter(Boolean);
+  const oi = lines.indexOf('옵션');
+  const q = li.querySelector('input.input_count_modify');
+  const pi = lines.indexOf('할인모음가');
+  return {id: cb ? cb.id : null, prd: a ? (a.href.match(/products\/(\d+)/) || [])[1] : null,
+          option: oi >= 0 ? lines[oi + 1] : '', qty: q ? Number(q.value) : null,
+          price: pi >= 0 ? Number((lines[pi + 1] || '').replace(/[^0-9]/g, '')) : null};
+}).filter(r => r.id)"""
+
+
+def norm(s):
+    return re.sub(r"\s+", "", s or "").lower()
+
+
+def match_rows(quote_lines, rows):
+    """견적서 줄마다 장바구니 줄을 하나 찾는다. 못 찾거나 애매하면 사유를 모아 돌려준다."""
+    picked, problems = [], []
+    for ln in quote_lines:
+        cand = [r for r in rows if r["prd"] == ln["상품번호"] and r["id"] not in [p["id"] for p in picked]]
+        if len(cand) > 1:   # 같은 상품의 옵션이 여럿이면 옵션 글자가 견적서 상품명에 들어 있는 줄만
+            cand = [r for r in cand if r["option"] and norm(r["option"]) in norm(ln["이름"])] or cand
+        if len(cand) != 1:
+            problems.append(f"견적 {ln['번호']}번: 장바구니에서 {'찾지 못했습니다' if not cand else '같은 물품이 여러 줄이라 고르지 못했습니다'} (상품번호 {ln['상품번호']})")
+            continue
+        r = cand[0]
+        if r["qty"] != ln["수량"]:
+            problems.append(f"견적 {ln['번호']}번: 수량이 다릅니다 (견적 {ln['수량']}개, 장바구니 {r['qty']}개)")
+            continue
+        picked.append(r)
+    return picked, problems
+
+
+def ensure_chrome():
+    s = socket.socket()
+    if s.connect_ex(("127.0.0.1", PORT)) == 0:
+        s.close()
+        return
+    s.close()
+    exe = next((c for c in CHROMES if os.path.exists(c)), None)
+    if not exe:
+        sys.exit("크롬을 찾지 못했습니다.")
+    PROFILE.mkdir(parents=True, exist_ok=True)
+    subprocess.Popen([exe, f"--remote-debugging-port={PORT}", f"--user-data-dir={PROFILE}", "--start-maximized", CART])
+    for _ in range(30):
+        time.sleep(1)
+        s = socket.socket()
+        ok = s.connect_ex(("127.0.0.1", PORT)) == 0
+        s.close()
+        if ok:
+            return
+    sys.exit("크롬 창을 열지 못했습니다.")
+
+
+def logged_in(page):
+    return page.evaluate("() => /로그아웃/.test(document.documentElement.innerHTML) || !/로그인하시면/.test(document.body.innerText)") \
+        and page.locator("li.s_cart_prd").count() > 0
+
+
+def prepare(quote_pdf, phone, cap):
+    q = order_verify.parse_quote(quote_pdf)
+    if not q["줄"]:
+        sys.exit("견적서에서 물품을 읽지 못했습니다.")
+    ensure_chrome()
+    with sync_playwright() as p:
+        br = p.chromium.connect_over_cdp(f"http://127.0.0.1:{PORT}")
+        ctx = br.contexts[0]
+        page = ctx.pages[0] if ctx.pages else ctx.new_page()
+        page.goto(CART)
+        t0 = time.time()
+        while not logged_in(page):
+            if time.time() - t0 > 300:
+                sys.exit("5분 안에 로그인되지 않아 멈춥니다. 크롬 창에서 11번가에 로그인한 뒤 다시 실행해 주세요.")
+            print("크롬 창에서 11번가에 로그인해 주세요 (로그인이 끝나면 이어갑니다)…")
+            time.sleep(8)                      # 로그인하는 동안 화면을 다시 불러오지 않는다
+            if "11st.co.kr" in page.url and "login" not in page.url.lower() and "member" not in page.url.lower():
+                page.goto(CART)                # 로그인을 마치고 다른 화면에 있을 때만 장바구니로 돌아온다
+        rows = page.evaluate(JS_ROWS)
+        for r in rows:                       # 이전에 체크돼 있던 것이 섞이지 않게 모두 해제
+            if page.locator(f"#{r['id']}").is_checked():
+                page.locator(f"#{r['id']}").click(force=True)
+        picked, problems = match_rows(q["줄"], rows)
+        if problems:
+            print("✗ 장바구니와 견적서가 맞지 않아 멈춥니다 (아무것도 주문하지 않았습니다)")
+            for m in problems:
+                print("  -", m)
+            return 1
+        for r in picked:
+            page.locator(f"#{r['id']}").scroll_into_view_if_needed()
+            page.locator(f"#{r['id']}").click(force=True)
+        btn = page.get_by_role("button", name=re.compile(r"총 \d+개 주문하기"))
+        btn.scroll_into_view_if_needed()
+        text = btn.inner_text()
+        if f"총 {len(picked)}개" not in text:
+            print(f"✗ 체크한 물품 수가 다릅니다 (견적 {len(picked)}건, 버튼 «{text}»). 멈춥니다")
+            return 1
+        btn.click()
+        page.wait_for_url("**/pay/OrderInfoAction.tmall*", timeout=30000)
+        page.wait_for_selector("#btnAccount", timeout=30000)
+        total = int(re.sub(r"[^0-9]", "", page.locator("#btnAccount").inner_text().split("원")[0]))
+        notes = []
+        if q["총합계"] is not None and total != q["총합계"]:
+            notes.append(f"주문서 금액 {total:,}원 ≠ 견적서 총합계 {q['총합계']:,}원")
+        if cap is not None and total > cap:
+            print(f"✗ 주문서 금액 {total:,}원이 품의금액 {cap:,}원을 넘습니다. 멈춥니다 (결제하지 마세요)")
+            return 1
+        if phone:
+            d = re.sub(r"\D", "", phone)
+            page.locator("label[for=addTlphn]").click()
+            page.locator("#tmprcvrTlphn1").select_option(label=d[:3])   # 처음엔 «전국번호»(값 000) 라서 010 도 꼭 골라야 한다 (2026-12-18 실측)
+            page.locator("#tmprcvrTlphn2").click()
+            page.locator("#tmprcvrTlphn2").press_sequentially(d[3:-4], delay=60)
+            page.locator("#tmprcvrTlphn3").click()
+            page.locator("#tmprcvrTlphn3").press_sequentially(d[-4:], delay=60)
+            if (page.locator("#tmprcvrTlphn1").input_value() != d[:3]
+                    or page.locator("#tmprcvrTlphn2").input_value() + page.locator("#tmprcvrTlphn3").input_value() != d[3:]):
+                notes.append("연락처 입력값이 맞지 않습니다. 화면에서 확인해 주세요")
+        page.locator("label[for=payOthers]").click()
+        page.get_by_text("비씨", exact=True).first.click()
+        print(f"✓ 주문서 준비 완료 — 물품 {len(picked)}건, 결제 금액 {total:,}원")
+        for n in notes:
+            print("  !", n)
+        print("  → 크롬 창에서 배송지·연락처·«비씨카드» 선택을 눈으로 확인하고, 카드 정보 입력과 [결제하기] 는 직접 해 주세요.")
+        print("RESULT_JSON=" + json.dumps({"물품": len(picked), "금액": total, "주의": notes}, ensure_ascii=False))
+        # 결제 버튼은 누르지 않는다. 크롬 창은 그대로 둔다.
+    return 0
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("대상", nargs="*")
+    ap.add_argument("--견적서")
+    ap.add_argument("--연락처")
+    ap.add_argument("--한도", type=int)
+    ap.add_argument("--연락처없이", action="store_true")
+    a = ap.parse_args()
+    if a.대상[:1] == ["done"]:
+        order_collect.call(action="status", no=a.대상[1], status="결제완료", note="")
+        print("접수함에 «결제완료» 로 적었습니다 (7일 뒤 파일·이름·전화번호가 지워집니다)")
+        return 0
+    if a.견적서:
+        return prepare(a.견적서, None if a.연락처없이 else a.연락처, a.한도)
+    if not a.대상:
+        ap.error("접수번호 또는 --견적서 가 필요합니다")
+    no = a.대상[0]
+    item = next((x for x in order_collect.call(action="list")["list"] if x["no"] == no), None)
+    if not item or item["status"] not in ("검증통과", "확인필요"):
+        sys.exit("그 접수번호가 «검증통과»·«확인필요» 상태가 아닙니다. (order_collect.py --list 로 확인)")
+    if item["status"] == "확인필요":
+        print("※ «확인필요» 건입니다 — 결제 담당자가 판정서를 보고 «진행» 으로 승인한 건만 이어 가세요.")
+    import base64
+    tmp = Path(tempfile.mkdtemp(prefix="pay_"))
+    try:
+        qp = tmp / "q.pdf"
+        pp = tmp / "p.pdf"
+        qp.write_bytes(base64.b64decode(order_collect.call(action="file", no=no, kind="quote")["data"]))
+        pp.write_bytes(base64.b64decode(order_collect.call(action="file", no=no, kind="punui")["data"]))
+        cap = (lambda d: d["품의금액"] or d["합계"])(order_verify.parse_punui(str(pp)))
+        return prepare(str(qp), None if a.연락처없이 else item["phone"], cap)
+    finally:
+        import shutil
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
