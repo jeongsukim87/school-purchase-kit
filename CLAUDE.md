@@ -1,4 +1,4 @@
-# 품의결제 키트 — AI 작업 규칙 (Claude Code 는 이 파일을, Codex·Antigravity 는 AGENTS.md 로 복사해 읽는다)
+# 품의결제 키트 — AI 작업 규칙 (Antigravity·Codex 는 AGENTS.md/GEMINI.md, Claude Code 는 CLAUDE.md — 내용은 같다)
 
 사용자는 개발자가 아닌 선생님이다. 한국어로, 폴더 여는 법·터미널 여는 법·저장 확인까지 설명한다. 에러 화면 앞에는 «잘못하신 게 아닙니다».
 먼저 `안내/00_읽어보세요.md` 를 읽고, 처음이면 `안내/03_AI에게_붙여넣을_프롬프트.md` 의 (가) 를 따른다. 월요일 점검이면 `안내/06_인증서PC_첫날_점검.md`.

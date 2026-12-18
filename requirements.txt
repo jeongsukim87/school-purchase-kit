@@ -1,5 +1,6 @@
-pymupdf
-playwright
-keyring
-pywin32
-pillow
+pymupdf==1.28.2
+playwright==1.63.0
+keyring==25.7.0
+pywin32==312
+pillow==12.3.0
+mcp==1.30.0

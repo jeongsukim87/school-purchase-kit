@@ -1,0 +1,1513 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>품의결제 AI 에이전트 키트 설치·운영 연수자료</title>
+  <style>
+    :root {
+      --bg: #f3f6f3;
+      --surface: #ffffff;
+      --surface-soft: #f8fbf9;
+      --primary: #17615b;
+      --primary-dark: #104944;
+      --primary-light: #e5f2f0;
+      --primary-border: #b6d6d2;
+      --text: #1c2624;
+      --text-muted: #4a5b57;
+      --border: #d7e2df;
+      --danger-bg: #fdf2f2;
+      --danger-border: #d14343;
+      --danger-text: #7c1c1c;
+      --success-bg: #edf7f1;
+      --success-border: #2a7c4f;
+      --success-text: #15472c;
+      --warn-bg: #fffbeb;
+      --warn-border: #d49412;
+      --warn-text: #634205;
+      --info-bg: #eef5f8;
+      --info-border: #2f7296;
+      --info-text: #163b4f;
+      --code-bg: #1e2826;
+      --code-text: #eef6f4;
+      --shadow: 0 2px 10px rgba(23, 97, 91, 0.08);
+      --radius: 14px;
+      --radius-sm: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      line-height: 1.68;
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: var(--primary);
+      text-decoration: underline;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 24px 16px 64px;
+    }
+
+    /* 상단 헤더 */
+    .hero {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      color: #ffffff;
+      border-radius: var(--radius);
+      padding: 28px 26px 24px;
+      box-shadow: 0 6px 20px rgba(16, 73, 68, 0.18);
+      margin-bottom: 20px;
+    }
+
+    .hero-badge {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+      letter-spacing: 0.02em;
+    }
+
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: 1.75rem;
+      line-height: 1.3;
+      letter-spacing: -0.01em;
+    }
+
+    .hero-desc {
+      margin: 0 0 18px;
+      font-size: 1.02rem;
+      color: #e4f2f0;
+    }
+
+    .hero-notice {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: var(--radius-sm);
+      padding: 12px 15px;
+      font-size: 0.94rem;
+      color: #ffffff;
+    }
+
+    .hero-notice strong {
+      color: #fff3b0;
+    }
+
+    /* 공통 카드 */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 1.24rem;
+      color: var(--primary-dark);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card h3 {
+      margin: 18px 0 8px;
+      font-size: 1.05rem;
+      color: var(--text);
+    }
+
+    /* 준비물 표 */
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 520px;
+      background: var(--surface);
+    }
+
+    th, td {
+      text-align: left;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      font-size: 0.95rem;
+    }
+
+    th {
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      font-weight: 700;
+      width: 28%;
+    }
+
+    tr:last-child th,
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* 절대 하면 안 되는 것 */
+    .danger-box {
+      background: var(--danger-bg);
+      border: 2px solid var(--danger-border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      margin-bottom: 18px;
+      color: var(--danger-text);
+    }
+
+    .danger-box h2 {
+      margin: 0 0 12px;
+      font-size: 1.18rem;
+      color: var(--danger-text);
+    }
+
+    .danger-list {
+      margin: 0;
+      padding-left: 20px;
+    }
+
+    .danger-list li {
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .danger-list li:last-child {
+      margin-bottom: 0;
+    }
+
+    /* 공통 규칙 박스 */
+    .common-rule-box {
+      background: var(--surface-soft);
+      border: 1px solid var(--primary-border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      font-size: 0.94rem;
+      color: var(--text);
+    }
+
+    .common-rule-preview {
+      margin: 12px 0 0;
+      background: #eef4f2;
+      border: 1px dashed var(--primary-border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 0.88rem;
+      color: #243633;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+    }
+
+    /* 제어 바 (모두 펼치기 / 접기) */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin: 22px 0 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .toolbar-title {
+      font-weight: 700;
+      color: var(--primary-dark);
+      font-size: 1.05rem;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--primary);
+      background: var(--surface);
+      color: var(--primary);
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover {
+      background: var(--primary-light);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-dark);
+      border-color: var(--primary-dark);
+    }
+
+    /* 장별 details 아코디언 */
+    details.chapter {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    details.chapter[open] {
+      border-color: var(--primary-border);
+    }
+
+    details.chapter > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 17px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+      transition: background-color 0.15s ease;
+    }
+
+    details.chapter > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.chapter > summary:hover {
+      background: var(--surface-soft);
+    }
+
+    details.chapter[open] > summary {
+      background: var(--primary-light);
+      border-bottom: 1px solid var(--primary-border);
+    }
+
+    .summary-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .chapter-code {
+      flex-shrink: 0;
+      background: var(--primary);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 0.86rem;
+      padding: 4px 10px;
+      border-radius: 7px;
+      letter-spacing: 0.02em;
+    }
+
+    .chapter-title {
+      font-size: 1.07rem;
+      font-weight: 700;
+      color: var(--text);
+      word-break: keep-all;
+    }
+
+    .summary-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .time-badge {
+      background: #edf3f1;
+      color: var(--primary-dark);
+      border: 1px solid var(--primary-border);
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .chevron {
+      width: 24px;
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--primary);
+      font-size: 0.9rem;
+      transition: transform 0.2s ease;
+    }
+
+    details.chapter[open] .chevron {
+      transform: rotate(180deg);
+    }
+
+    .chapter-body {
+      padding: 20px 22px 22px;
+    }
+
+    /* 선생님이 할 일 */
+    .todo-box {
+      background: var(--surface-soft);
+      border-left: 4px solid var(--primary);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      padding: 13px 16px;
+      margin-bottom: 16px;
+    }
+
+    .todo-box .label {
+      font-weight: 700;
+      color: var(--primary-dark);
+      margin-bottom: 4px;
+      font-size: 0.95rem;
+    }
+
+    .todo-box p {
+      margin: 0;
+      font-size: 0.95rem;
+    }
+
+    /* 참고 설명 박스 */
+    .info-box {
+      background: var(--info-bg);
+      border: 1px solid var(--info-border);
+      border-radius: var(--radius-sm);
+      padding: 13px 16px;
+      margin-bottom: 16px;
+      color: var(--info-text);
+      font-size: 0.94rem;
+    }
+
+    .info-box strong {
+      color: #0e2e40;
+    }
+
+    .info-box ul {
+      margin: 6px 0 0;
+      padding-left: 20px;
+    }
+
+    .info-box li {
+      margin-bottom: 4px;
+    }
+
+    /* 프롬프트 박스 */
+    .prompt-wrap {
+      border: 1px solid #2e3d3a;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      margin: 16px 0;
+      background: var(--code-bg);
+    }
+
+    .prompt-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: #141c1a;
+      border-bottom: 1px solid #2e3d3a;
+    }
+
+    .prompt-label {
+      color: #cde3de;
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    .copy-btn {
+      appearance: none;
+      border: 1px solid #4d9e95;
+      background: var(--primary);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+      white-space: nowrap;
+    }
+
+    .copy-btn:hover {
+      background: #1d7971;
+    }
+
+    .copy-btn:active {
+      transform: translateY(1px);
+    }
+
+    .copy-btn.copied {
+      background: #2a7c4f;
+      border-color: #6fd09b;
+      color: #ffffff;
+    }
+
+    .prompt-wrap pre {
+      margin: 0;
+      padding: 16px;
+      color: var(--code-text);
+      font-family: 'Consolas', 'D2Coding', 'Malgun Gothic', monospace;
+      font-size: 0.9rem;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-x: auto;
+    }
+
+    /* 성공 / 막혔을 때 박스 */
+    .feedback-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .success-box {
+      background: var(--success-bg);
+      border: 1px solid var(--success-border);
+      border-left-width: 5px;
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      color: var(--success-text);
+      font-size: 0.94rem;
+    }
+
+    .warn-box {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      border-left-width: 5px;
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      color: var(--warn-text);
+      font-size: 0.94rem;
+    }
+
+    .box-title {
+      font-weight: 700;
+      margin-bottom: 6px;
+      font-size: 0.96rem;
+    }
+
+    .success-box p,
+    .warn-box p {
+      margin: 0;
+    }
+
+    .success-box ul,
+    .warn-box ul {
+      margin: 4px 0 0;
+      padding-left: 18px;
+    }
+
+    .success-box li,
+    .warn-box li {
+      margin-bottom: 4px;
+    }
+
+    .success-box li:last-child,
+    .warn-box li:last-child {
+      margin-bottom: 0;
+    }
+
+    code.inline {
+      background: #e6efec;
+      color: #103d39;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-family: 'Consolas', 'D2Coding', monospace;
+      font-size: 0.88em;
+      word-break: break-all;
+    }
+
+    /* 부록: 평소 하루 흐름 */
+    .flow-list {
+      list-style: none;
+      margin: 12px 0 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .flow-step {
+      background: var(--surface-soft);
+      border: 1px solid var(--primary-border);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      position: relative;
+    }
+
+    .flow-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 0.85rem;
+      margin-bottom: 8px;
+    }
+
+    .flow-step strong {
+      display: block;
+      color: var(--primary-dark);
+      margin-bottom: 4px;
+      font-size: 0.96rem;
+    }
+
+    .flow-step p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    /* 자주 묻는 것 */
+    .faq-item {
+      border-bottom: 1px solid var(--border);
+      padding: 12px 0;
+    }
+
+    .faq-item:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .faq-q {
+      font-weight: 700;
+      color: var(--primary-dark);
+      margin: 0 0 5px;
+      font-size: 0.98rem;
+    }
+
+    .faq-a {
+      margin: 0;
+      font-size: 0.94rem;
+      color: var(--text);
+    }
+
+    /* 마지막 확인 체크리스트 */
+    .checklist-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .checklist-header h2 {
+      margin: 0;
+    }
+
+    .checklist-progress {
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      border: 1px solid var(--primary-border);
+      font-weight: 700;
+      font-size: 0.9rem;
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    .checklist {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .checklist li {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      margin-bottom: 8px;
+      background: var(--surface-soft);
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .checklist li.checked {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+    }
+
+    .checklist label {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      padding: 11px 14px;
+      cursor: pointer;
+      font-size: 0.95rem;
+    }
+
+    .checklist input[type="checkbox"] {
+      width: 19px;
+      height: 19px;
+      margin-top: 2px;
+      accent-color: var(--primary);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      margin-top: 32px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* 모바일 반응형 */
+    @media (max-width: 720px) {
+      .container {
+        padding: 14px 12px 48px;
+      }
+
+      .hero {
+        padding: 20px 18px;
+      }
+
+      .hero h1 {
+        font-size: 1.42rem;
+      }
+
+      .card {
+        padding: 18px 16px;
+      }
+
+      details.chapter > summary {
+        padding: 14px 14px;
+        flex-wrap: wrap;
+      }
+
+      .summary-left {
+        width: 100%;
+      }
+
+      .summary-right {
+        width: 100%;
+        justify-content: flex-end;
+      }
+
+      .chapter-body {
+        padding: 16px 14px 18px;
+      }
+
+      .feedback-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .flow-list {
+        grid-template-columns: 1fr;
+      }
+
+      table {
+        min-width: 0;
+      }
+
+      th {
+        width: 34%;
+      }
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+      }
+      .toolbar,
+      .copy-btn {
+        display: none;
+      }
+      .card,
+      details.chapter {
+        box-shadow: none;
+        break-inside: avoid;
+      }
+    }
+  
+    .step-list { margin: 14px 0 18px; padding-left: 0; list-style: none; counter-reset: st; }
+    .step-list li { counter-increment: st; position: relative; padding: 12px 14px 12px 52px; margin-bottom: 10px; background: #fff; border: 1px solid #d8e3de; border-radius: 12px; line-height: 1.7; }
+    .step-list li::before { content: counter(st); position: absolute; left: 14px; top: 12px; width: 26px; height: 26px; border-radius: 50%; background: #17615b; color: #fff; display: grid; place-items: center; font-weight: 700; font-size: .9rem; }
+</style>
+</head>
+<body>
+  <div class="container">
+    <header class="hero">
+      <div class="hero-badge">비전문가 선생님용 · 따라하기 한 장 연수자료</div>
+      <h1>품의결제 AI 에이전트 키트 설치·운영 안내</h1>
+      <p class="hero-desc">
+        새 AI 계정으로 로그인한 뒤, 장마다 <strong>[복사]</strong> 버튼을 눌러 채팅창에 붙여넣기만 하면 설치와 점검이 차례대로 끝납니다.
+      </p>
+      <div class="hero-notice" role="note">
+        <strong>읽기 전에 꼭 확인하세요:</strong> 이 파일은 바탕화면이나 폴더에서 <strong>더블클릭해서 크롬으로 여세요.</strong> 이 HTML 파일 자체를 AI 채팅창에 붙여넣지 마세요.
+      </div>
+    </header>
+
+    <!-- 준비물 -->
+    <section class="card" aria-labelledby="sec-prep">
+      <h2 id="sec-prep">1. 시작 전 준비물</h2>
+      <div class="table-wrap">
+        <table>
+          <tbody>
+            <tr>
+              <th scope="row">컴퓨터</th>
+              <td>윈도우(Windows) PC — 실제 결제·인증서 점검용은 학교 업무망 PC를 사용합니다.</td>
+            </tr>
+            <tr>
+              <th scope="row">인터넷</th>
+              <td>처음 설치(키트·파이썬·필요 패키지 내려받기)와 AI 실행에 인터넷 연결이 필요합니다.</td>
+            </tr>
+            <tr>
+              <th scope="row">AI 앱 (택 1)</th>
+              <td>새 계정으로 로그인한 AI 앱: <strong>Google 안티그래비티(Antigravity)</strong> — 이 자료는 안티그래비티 새 계정 기준입니다</td>
+            </tr>
+            <tr>
+              <th scope="row">웹 브라우저</th>
+              <td>구글 크롬(Chrome) — 11번가 로그인 및 주문서 준비에 사용합니다.</td>
+            </tr>
+            <tr>
+              <th scope="row">GitHub 계정</th>
+              <td><strong>필요 없습니다.</strong> 공개 저장소이므로 로그인 없이 바로 내려받습니다.</td>
+            </tr>
+            <tr>
+              <th scope="row">결제용 인증서</th>
+              <td>처음부터 필요하지 않으며, <strong>K-7 «인증서 PC 첫날 점검»</strong> 장에서만 필요합니다.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 절대 하면 안 되는 것 -->
+    <section class="danger-box" aria-labelledby="sec-never">
+      <h2 id="sec-never">★ 절대 하면 안 되는 것 (안전 수칙 4가지)</h2>
+      <ol class="danger-list">
+        <li>[결제하기]·[결제진행] 누르기, 카드번호·인증서 비밀번호 입력은 AI에게 시키지 않습니다. (반드시 사람이 직접)</li>
+        <li>접수 코드·열쇠·비밀번호·확인코드는 AI 채팅창에 적지 않습니다. (새로 열리는 CMD/터미널 창에서만 직접 입력)</li>
+        <li>처음에는 항상 «연습» 으로 실행해 결과를 눈으로 먼저 확인합니다.</li>
+        <li>쿨메신저 «보내기» 는 항상 초안으로 먼저 만들고, 확인한 뒤에만 보냅니다.</li>
+      </ol>
+    </section>
+
+    <!-- 공통 규칙 설명 -->
+    <section class="card" aria-labelledby="sec-common">
+      <h2 id="sec-common">2. 공통 규칙 안내 (따로 붙일 필요 없음)</h2>
+      <div class="common-rule-box">
+        아래 <strong>[공통]</strong> 규칙은 <strong>K-1부터 K-8까지 모든 프롬프트 맨 앞에 이미 들어 있습니다.</strong>
+        선생님께서는 따로 앞부분을 붙이실 필요 없이, 각 장의 <strong>[복사]</strong> 버튼을 한 번만 눌러 그대로 붙여넣으시면 됩니다.
+        <div class="common-rule-preview">[공통]
+너는 지금 어느 학교 선생님의 윈도우 컴퓨터에서 켜졌어. 이 선생님은 개발자가 아니야. 전부 한국어 존댓말로 쉬운 말로, 한 번에 한 단계씩, 끝나면 «다음 갈까요?» 하고 물어봐. 명령은 네가 직접 실행하고, 선생님께는 붙여넣기·[허용] 누르기·로그인·앱 껐다 켜기만 부탁해. 일하는 폴더는 바탕화면의 「품의결제」 폴더이고, 키트는 그 안의 「키트」 폴더야(없으면 이 장의 내용대로 만들어). 파이썬은 `.\.venv\Scripts\python.exe -X utf8 파일.py` 꼴로 돌려. 빨간 글씨가 나오면 먼저 «잘못하신 게 아닙니다» 라고 말해. 개인정보·접수 코드·열쇠·비밀번호·확인코드·카드 정보를 대화에 적거나 파일에 남기지 마. 비밀번호·열쇠는 선생님이 직접 입력창(CMD)에 넣게 하고 너는 값을 보지 마. [결제하기]·[결제진행] 은 누르지 말고 카드·인증서 비밀번호는 입력하지 마. 쿨메신저 보내기는 항상 초안(send=false) 먼저. 커밋·푸시·삭제 버튼 금지. 됐다고 말하기 전에 실제로 돌려 보고, 확인 못 한 건 «확인 못 했다» 고 말해.</div>
+      </div>
+    </section>
+
+    <!-- 장별 제어 바 -->
+    <div class="toolbar" role="region" aria-label="단계별 안내 펼치기 및 접기">
+      <div class="toolbar-title">단계별 설치·운영 안내 (K-1 ~ K-8)</div>
+      <div class="toolbar-actions">
+        <button type="button" class="btn btn-primary" id="btn-expand-all">모두 펼치기</button>
+        <button type="button" class="btn" id="btn-collapse-all">모두 접기</button>
+      </div>
+    </div>
+
+    <div id="copy-live" class="sr-only" aria-live="polite"></div>
+
+    <!-- K-0 -->
+    <details class="chapter" open>
+      <summary>
+        <div class="summary-left">
+          <span class="chapter-code">K-0</span>
+          <span class="chapter-title">처음 한 번만 — 안티그래비티 설치·로그인·폴더 열기 (손으로 하는 유일한 장)</span>
+        </div>
+        <div class="summary-right">
+          <span class="time-badge">약 10분</span>
+          <span class="chevron" aria-hidden="true">▼</span>
+        </div>
+      </summary>
+      <div class="chapter-body">
+        <div class="info-box">
+          <strong>여기만 AI 없이 직접 하십니다.</strong> 안티그래비티가 켜져야 AI에게 붙여넣을 수 있기 때문입니다. 이 장만 끝나면 나머지는 전부 <strong>[복사] → 붙여넣기 → Enter</strong> 입니다.
+          화면 모양이 아래 설명과 조금 달라도 잘못하신 게 아닙니다. 안티그래비티는 자주 바뀝니다. 막히면 화면을 캡처해서 안티그래비티 채팅창에 올리고 «이 화면에서 뭘 눌러야 해?» 하고 물으세요.
+        </div>
+        <ol class="step-list">
+          <li><strong>안티그래비티 받기.</strong> 크롬을 열고 주소창에 <code class="inline">antigravity.google</code> 을 입력해 Enter → <strong>[Download]</strong> 에서 <strong>Windows</strong> 용을 받습니다. 받은 설치 파일을 더블클릭하고 <strong>[다음]</strong> 을 계속 눌러 설치합니다. (학교 컴퓨터가 설치를 막으면 «관리자 권한 필요» 창이 뜹니다 → 정보부장님께 요청하세요.)</li>
+          <li><strong>로그인.</strong> 안티그래비티를 켜면 구글 로그인 창이 뜹니다. <strong>새로 쓰실 구글 계정</strong>으로 로그인합니다. 비밀번호는 직접 입력하세요. 처음 설정 화면(테마·단축키 등)은 기본값으로 <strong>[Next]/[다음]</strong> 만 눌러도 됩니다.</li>
+          <li><strong>폴더 만들기.</strong> 바탕화면에서 빈 곳을 오른쪽 클릭 → <strong>새로 만들기 → 폴더</strong> → 이름을 <code class="inline">품의결제</code> 로 바꾸고 Enter. (이미 있으면 그대로 두세요.)</li>
+          <li><strong>폴더 열기.</strong> 안티그래비티 왼쪽 위 <strong>[파일] → [폴더 열기]</strong> → 바탕화면의 <code class="inline">품의결제</code> 를 선택 → <strong>[폴더 선택]</strong>. «이 폴더의 작성자를 신뢰합니까?» 창이 뜨면 <strong>[예]</strong>.</li>
+          <li><strong>AI 채팅창 찾기.</strong> 오른쪽(또는 아래) 패널에 «Ask anything» 같은 입력칸이 있으면 그게 AI 에게 말하는 곳입니다. 보이지 않으면 오른쪽 위 에이전트(Agent) 아이콘을 누르세요.</li>
+          <li><strong>AI가 명령을 실행해도 되게 하기.</strong> AI가 «이 명령을 실행할까요?» 하고 물으면 <strong>[허용]/[Run]</strong> 을 누르면 됩니다. 매번 묻는 게 번거로우면 설정(톱니바퀴)에서 터미널 실행 정책을 «묻고 실행(Request review)» 으로 두는 것을 권합니다 — <strong>«항상 자동 실행» 은 켜지 마세요</strong>(결제와 관련된 일이라 눈으로 확인하며 가는 게 안전합니다).</li>
+        </ol>
+        <div class="feedback-grid">
+          <div class="success-box">
+            <div class="box-title">✓ 이렇게 보이면 성공</div>
+            <p>안티그래비티 왼쪽에 «품의결제» 폴더가 열려 있고, AI 입력칸에 글을 쓸 수 있습니다. 시험 삼아 «안녕, 오늘 날짜가 뭐야?» 라고 쳐서 대답이 오면 준비 끝입니다.</p>
+          </div>
+          <div class="warn-box">
+            <div class="box-title">! 막혔을 때 (잘못하신 게 아닙니다)</div>
+            <ul>
+              <li><strong>설치 파일이 안 받아질 때:</strong> 학교 망이 막은 것일 수 있습니다. 집 컴퓨터에서 받아 USB로 옮기세요.</li>
+              <li><strong>로그인이 안 될 때:</strong> 학교 구글 계정은 외부 서비스가 막혀 있는 경우가 있습니다. 개인 구글 계정으로 하세요.</li>
+              <li><strong>AI 입력칸이 안 보일 때:</strong> 화면을 캡처해 정보부장님이나 이 자료를 준 분께 보내 주세요.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <!-- K-1 -->
+    <details class="chapter">
+      <summary>
+        <div class="summary-left">
+          <span class="chapter-code">K-1</span>
+          <span class="chapter-title">폴더 만들고 키트 내려받기 (git 설치 포함)</span>
+        </div>
+        <div class="summary-right">
+          <span class="time-badge">약 5분</span>
+          <span class="chevron" aria-hidden="true">▼</span>
+        </div>
+      </summary>
+      <div class="chapter-body">
+        <div class="todo-box">
+          <div class="label">선생님이 할 일</div>
+          <p>AI 앱을 켜고 아래 프롬프트를 <strong>[복사]</strong>해 채팅창에 붙여넣으세요. 설치 도중 권한 확인 창이 뜨면 <strong>[예]</strong> 또는 <strong>[허용]</strong>을 눌러 주시면 됩니다.</p>
+        </div>
+
+        <div class="prompt-wrap">
+          <div class="prompt-header">
+            <span class="prompt-label">K-1 한방 프롬프트 ([공통] 포함)</span>
+            <button type="button" class="copy-btn" data-target="prompt-k1" aria-label="K-1 프롬프트 복사">복사</button>
+          </div>
+          <pre id="prompt-k1">[공통]
+너는 지금 어느 학교 선생님의 윈도우 컴퓨터에서 켜졌어. 이 선생님은 개발자가 아니야. 전부 한국어 존댓말로 쉬운 말로, 한 번에 한 단계씩, 끝나면 «다음 갈까요?» 하고 물어봐. 명령은 네가 직접 실행하고, 선생님께는 붙여넣기·[허용] 누르기·로그인·앱 껐다 켜기만 부탁해. 일하는 폴더는 바탕화면의 「품의결제」 폴더이고, 키트는 그 안의 「키트」 폴더야(없으면 이 장의 내용대로 만들어). 파이썬은 `.\.venv\Scripts\python.exe -X utf8 파일.py` 꼴로 돌려. 빨간 글씨가 나오면 먼저 «잘못하신 게 아닙니다» 라고 말해. 개인정보·접수 코드·열쇠·비밀번호·확인코드·카드 정보를 대화에 적거나 파일에 남기지 마. 비밀번호·열쇠는 선생님이 직접 입력창(CMD)에 넣게 하고 너는 값을 보지 마. [결제하기]·[결제진행] 은 누르지 말고 카드·인증서 비밀번호는 입력하지 마. 쿨메신저 보내기는 항상 초안(send=false) 먼저. 커밋·푸시·삭제 버튼 금지. 됐다고 말하기 전에 실제로 돌려 보고, 확인 못 한 건 «확인 못 했다» 고 말해.
+
+바탕화면에 「품의결제」 폴더가 없으면 만들어. git 이 있는지 `git --version` 으로 봐. 없으면 `winget install --id Git.Git -e --accept-package-agreements --accept-source-agreements` 로 설치하고(선생님께 [예]/[허용] 부탁), 설치 직후 git 이 안 잡히면 `C:\Program Files\Git\cmd\git.exe` 를 전체 경로로 써. 「품의결제」 안에서 `git clone https://github.com/jeongsukim87/school-purchase-kit.git 키트` 를 실행해. git 을 못 쓰는 상황이면 대신 https://github.com/jeongsukim87/school-purchase-kit/archive/refs/heads/main.zip 을 PowerShell 로 내려받아(내려받기 전에 선생님께 파일 이름·주소·용도를 말하고 허락을 받아) 「품의결제」 안에 풀고 폴더 이름을 「키트」 로 바꿔. 끝나면 키트 폴더 안 AGENTS.md(없으면 CLAUDE.md)와 안내/00_읽어보세요.md 를 읽고, 앞으로 그 규칙을 따를 거라고 알려줘. 키트 폴더 파일 목록(이름만)을 보여주고, 내가 이 안티그래비티 창에서 [파일] → [폴더 열기] 로 「품의결제\키트」 를 열어야 하면, 눌러야 할 메뉴를 한 단계씩 알려줘(열고 나면 «이 폴더를 신뢰하시겠습니까?» 같은 창에 [예] 를 누르라고도 알려줘).</pre>
+        </div>
+
+        <div class="feedback-grid">
+          <div class="success-box">
+            <div class="box-title">✓ 이렇게 보이면 성공</div>
+            <p>바탕화면의 「품의결제\키트」 폴더 안에 <code class="inline">order_*.py</code>, <code class="inline">설치.ps1</code>, <code class="inline">안내</code>, <code class="inline">쿨메신저</code> 폴더가 보입니다.</p>
+          </div>
+          <div class="warn-box">
+            <div class="box-title">! 막혔을 때 (잘못하신 게 아닙니다)</div>
+            <ul>
+              <li><strong>winget이 없다고 나올 때:</strong> 구버전 윈도우에서 흔한 일입니다. AI가 ZIP 내려받기 방식으로 대신 진행합니다.</li>
+              <li><strong>git 설치 직후 인식이 안 될 때:</strong> AI 앱을 다시 열거나 전체 경로(<code class="inline">C:\Program Files\Git\cmd\git.exe</code>)를 쓰면 해결됩니다.</li>
+              <li><strong>학교 망에서 GitHub 접속이 안 될 때:</strong> 집 PC에서 내려받아 USB로 <code class="inline">키트.zip</code>을 복사해 바탕화면 「품의결제\키트」에 풀어 주세요.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <!-- K-2 -->
+    <details class="chapter">
+      <summary>
+        <div class="summary-left">
+          <span class="chapter-code">K-2</span>
+          <span class="chapter-title">한방 설치: 파이썬·필요한 것·자체 시험</span>
+        </div>
+        <div class="summary-right">
+          <span class="time-badge">약 10분</span>
+          <span class="chevron" aria-hidden="true">▼</span>
+        </div>
+      </summary>
+      <div class="chapter-body">
+        <div class="todo-box">
+          <div class="label">선생님이 할 일</div>
+          <p>AI 앱의 작업 폴더가 「품의결제\키트」로 열려 있는지 확인한 뒤 아래 프롬프트를 붙여넣으세요. 설치하는 동안 최대 10분 정도 걸릴 수 있으니 천천히 기다려 주세요.</p>
+        </div>
+
+        <div class="prompt-wrap">
+          <div class="prompt-header">
+            <span class="prompt-label">K-2 한방 프롬프트 ([공통] 포함)</span>
+            <button type="button" class="copy-btn" data-target="prompt-k2" aria-label="K-2 프롬프트 복사">복사</button>
+          </div>
+          <pre id="prompt-k2">[공통]
+너는 지금 어느 학교 선생님의 윈도우 컴퓨터에서 켜졌어. 이 선생님은 개발자가 아니야. 전부 한국어 존댓말로 쉬운 말로, 한 번에 한 단계씩, 끝나면 «다음 갈까요?» 하고 물어봐. 명령은 네가 직접 실행하고, 선생님께는 붙여넣기·[허용] 누르기·로그인·앱 껐다 켜기만 부탁해. 일하는 폴더는 바탕화면의 「품의결제」 폴더이고, 키트는 그 안의 「키트」 폴더야(없으면 이 장의 내용대로 만들어). 파이썬은 `.\.venv\Scripts\python.exe -X utf8 파일.py` 꼴로 돌려. 빨간 글씨가 나오면 먼저 «잘못하신 게 아닙니다» 라고 말해. 개인정보·접수 코드·열쇠·비밀번호·확인코드·카드 정보를 대화에 적거나 파일에 남기지 마. 비밀번호·열쇠는 선생님이 직접 입력창(CMD)에 넣게 하고 너는 값을 보지 마. [결제하기]·[결제진행] 은 누르지 말고 카드·인증서 비밀번호는 입력하지 마. 쿨메신저 보내기는 항상 초안(send=false) 먼저. 커밋·푸시·삭제 버튼 금지. 됐다고 말하기 전에 실제로 돌려 보고, 확인 못 한 건 «확인 못 했다» 고 말해.
+
+키트 폴더에서 `powershell -ExecutionPolicy Bypass -File .\설치.ps1` 를 실행해(오래 걸리니 시간 제한을 넉넉히, 10분). 이 스크립트가 git·파이썬 3.11+ 확인(없으면 winget 설치), .venv 만들기, requirements 설치, 자체 시험 3개, 쿨메신저 도구 확인을 한다. 파이썬을 새로 설치했다는 말이 나오면 새 PowerShell 창에서 한 번 더 실행해. 끝나면 «✅ 설치 끝» 이 나왔는지 확인하고, 실패한 줄이 있으면 먼저 «잘못하신 게 아닙니다» 라고 말한 뒤 원인을 알려줘. SSL 'Missing Authority Key Identifier' 오류면 이 PC 파이썬의 엄격 인증서 검사 때문이니 안내/04_문제해결.md 를 따라.</pre>
+        </div>
+
+        <div class="feedback-grid">
+          <div class="success-box">
+            <div class="box-title">✓ 이렇게 보이면 성공</div>
+            <p>설치 맨 마지막 줄에 초록색 <strong>«✅ 설치 끝»</strong> 문구가 나타납니다.</p>
+          </div>
+          <div class="warn-box">
+            <div class="box-title">! 막혔을 때 (잘못하신 게 아닙니다)</div>
+            <ul>
+              <li><strong>파이썬을 새로 설치했다는 안내가 뜰 때:</strong> 새 PowerShell 창에서 <code class="inline">설치.ps1</code>을 한 번 더 실행하면 이어서 완료됩니다.</li>
+              <li><strong>관리자 권한 창이 뜰 때:</strong> <strong>[예]</strong>를 눌러 허용해 주세요.</li>
+              <li><strong>백신·학교 보안이 막을 때:</strong> 화면을 닫지 마시고 학교 정보부장님께 안내해 예외 처리를 부탁하세요.</li>
+              <li><strong>SSL 'Missing Authority Key Identifier' 오류:</strong> PC 파이썬의 인증서 검사 때문이며, AI가 <code class="inline">안내/04_문제해결.md</code>대로 조치합니다.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <!-- K-3 -->
+    <details class="chapter">
+      <summary>
+        <div class="summary-left">
+          <span class="chapter-code">K-3</span>
+          <span class="chapter-title">쿨메신저 연결(MCP) 확인</span>
+        </div>
+        <div class="summary-right">
+          <span class="time-badge">약 5분</span>
+          <span class="chevron" aria-hidden="true">▼</span>
+        </div>
+      </summary>
+      <div class="chapter-body">
+        <div class="info-box">
+          <strong>미리 알아두기:</strong> 이 키트가 쓰는 외부 연결(MCP)은 <strong>쿨메신저 하나뿐</strong>이며, 키트 폴더의 <code class="inline">.mcp.json</code>에 이미 적혀 있습니다. 구글·깃허브·추가 플러그인 연결은 필요 없습니다. (접수함은 웹 주소로, 11번가는 크롬으로 통신합니다.)
+        </div>
+
+        <div class="todo-box">
+          <div class="label">선생님이 할 일</div>
+          <p>쿨메신저를 켜고 로그인해 둔 상태에서 아래 프롬프트를 붙여넣으세요. 안내에 따라 안티그래비티를 한 번 껐다 켜고, 같은 폴더를 다시 열어 주세요. 도구를 써도 되느냐는 창이 뜨면 <strong>[허용]</strong>을 눌러 주세요.</p>
+        </div>
+
+        <div class="prompt-wrap">
+          <div class="prompt-header">
+            <span class="prompt-label">K-3 한방 프롬프트 ([공통] 포함)</span>
+            <button type="button" class="copy-btn" data-target="prompt-k3" aria-label="K-3 프롬프트 복사">복사</button>
+          </div>
+          <pre id="prompt-k3">[공통]
+너는 지금 어느 학교 선생님의 윈도우 컴퓨터에서 켜졌어. 이 선생님은 개발자가 아니야. 전부 한국어 존댓말로 쉬운 말로, 한 번에 한 단계씩, 끝나면 «다음 갈까요?» 하고 물어봐. 명령은 네가 직접 실행하고, 선생님께는 붙여넣기·[허용] 누르기·로그인·앱 껐다 켜기만 부탁해. 일하는 폴더는 바탕화면의 「품의결제」 폴더이고, 키트는 그 안의 「키트」 폴더야(없으면 이 장의 내용대로 만들어). 파이썬은 `.\.venv\Scripts\python.exe -X utf8 파일.py` 꼴로 돌려. 빨간 글씨가 나오면 먼저 «잘못하신 게 아닙니다» 라고 말해. 개인정보·접수 코드·열쇠·비밀번호·확인코드·카드 정보를 대화에 적거나 파일에 남기지 마. 비밀번호·열쇠는 선생님이 직접 입력창(CMD)에 넣게 하고 너는 값을 보지 마. [결제하기]·[결제진행] 은 누르지 말고 카드·인증서 비밀번호는 입력하지 마. 쿨메신저 보내기는 항상 초안(send=false) 먼저. 커밋·푸시·삭제 버튼 금지. 됐다고 말하기 전에 실제로 돌려 보고, 확인 못 한 건 «확인 못 했다» 고 말해.
+
+내가 쓰는 AI 도구는 Google 안티그래비티야. 키트 폴더의 .mcp.json 에 coolmessenger 서버 정의가 있어(command 는 ./.venv/Scripts/python.exe 꼴 — 윈도우는 ./ 가 없으면 못 찾는다). 안티그래비티는 이 파일을 자동으로 읽지 않을 수 있으니, 안티그래비티의 MCP 서버 설정(에이전트 패널의 «…» 메뉴 → MCP Servers → Manage MCP Servers → View raw config 처럼 «MCP 서버 관리/원본 설정 보기» 에 해당하는 곳)에 같은 서버를 등록해 줘. 등록할 내용은 이 값이야: 서버 이름 coolmessenger, command = 키트 폴더의 .venv\Scripts\python.exe 의 «전체 경로», args = ["-X","utf8","<키트 전체 경로>\쿨메신저\coolmessenger_mcp.py"]. 메뉴 이름이 내가 말한 것과 다르면 화면에 보이는 이름대로 안내하고, 설정 파일을 직접 고쳐야 하면 어느 파일인지 알려주고 기존 내용을 지우지 말고 이 서버만 추가해. 등록한 뒤 안티그래비티를 한 번 껐다 켜고 같은 「품의결제\키트」 폴더를 다시 열어 달라고 안내해. 다시 열리면 도구 목록에 쿨메신저 도구가 보이는지 확인하고, 쿨메신저 상태 확인 도구(check_coolmessenger_status)를 한 번 불러 «쿨메신저 켜짐/로그인됨» 을 알려줘(읽기만, 아무것도 보내지 마). 쿨메신저가 꺼져 있으면 켜고 로그인하시라고 말해.</pre>
+        </div>
+
+        <div class="feedback-grid">
+          <div class="success-box">
+            <div class="box-title">✓ 이렇게 보이면 성공</div>
+            <p>쿨메신저 상태 확인 결과에서 <strong>«쿨메신저 켜짐 / 로그인됨»</strong> 이라고 표시됩니다.</p>
+          </div>
+          <div class="warn-box">
+            <div class="box-title">! 막혔을 때 (잘못하신 게 아닙니다)</div>
+            <ul>
+              <li><strong>MCP 목록에서 빠져 있을 때:</strong> AI 앱을 완전히 종료했다가 다시 열고, <code class="inline">.mcp.json</code> 안의 경로가 <code class="inline">./</code>로 시작하는지 확인해 달라고 하세요.</li>
+              <li><strong>쿨메신저 미로그인 상태일 때:</strong> 쿨메신저를 켜고 로그인하신 뒤 AI에게 다시 확인해 달라고 말씀하시면 됩니다.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <!-- K-4 -->
+    <details class="chapter">
+      <summary>
+        <div class="summary-left">
+          <span class="chapter-code">K-4</span>
+          <span class="chapter-title">접수함 연결</span>
+        </div>
+        <div class="summary-right">
+          <span class="time-badge">약 5분</span>
+          <span class="chevron" aria-hidden="true">▼</span>
+        </div>
+      </summary>
+      <div class="chapter-body">
+        <div class="info-box">
+          <strong>미리 준비할 정보:</strong> 접수함(구글 앱스크립트)은 결제 담당 선생님이 처음 한 번만 만듭니다(안내 폴더의 <code class="inline">접수사이트/설치안내.md</code> 참고). 이미 만들어진 접수함이 있다면 담당 선생님께 <strong>«접수함 주소»</strong>와 <strong>«결제용 열쇠»</strong>를 받아 두세요. <strong>이 둘은 AI 채팅창에 적지 말고, 새로 뜨는 CMD 창에만 직접 입력합니다.</strong>
+        </div>
+
+        <div class="todo-box">
+          <div class="label">선생님이 할 일</div>
+          <p>아래 프롬프트를 붙여넣으세요. AI가 새 CMD/PowerShell 창을 띄워 주면 그 창에 접수함 주소와 결제용 열쇠를 직접 입력합니다.</p>
+        </div>
+
+        <div class="prompt-wrap">
+          <div class="prompt-header">
+            <span class="prompt-label">K-4 한방 프롬프트 ([공통] 포함)</span>
+            <button type="button" class="copy-btn" data-target="prompt-k4" aria-label="K-4 프롬프트 복사">복사</button>
+          </div>
+          <pre id="prompt-k4">[공통]
+너는 지금 어느 학교 선생님의 윈도우 컴퓨터에서 켜졌어. 이 선생님은 개발자가 아니야. 전부 한국어 존댓말로 쉬운 말로, 한 번에 한 단계씩, 끝나면 «다음 갈까요?» 하고 물어봐. 명령은 네가 직접 실행하고, 선생님께는 붙여넣기·[허용] 누르기·로그인·앱 껐다 켜기만 부탁해. 일하는 폴더는 바탕화면의 「품의결제」 폴더이고, 키트는 그 안의 「키트」 폴더야(없으면 이 장의 내용대로 만들어). 파이썬은 `.\.venv\Scripts\python.exe -X utf8 파일.py` 꼴로 돌려. 빨간 글씨가 나오면 먼저 «잘못하신 게 아닙니다» 라고 말해. 개인정보·접수 코드·열쇠·비밀번호·확인코드·카드 정보를 대화에 적거나 파일에 남기지 마. 비밀번호·열쇠는 선생님이 직접 입력창(CMD)에 넣게 하고 너는 값을 보지 마. [결제하기]·[결제진행] 은 누르지 말고 카드·인증서 비밀번호는 입력하지 마. 쿨메신저 보내기는 항상 초안(send=false) 먼저. 커밋·푸시·삭제 버튼 금지. 됐다고 말하기 전에 실제로 돌려 보고, 확인 못 한 건 «확인 못 했다» 고 말해.
+
+새 CMD/PowerShell 창을 열어 키트 폴더에서 `.\.venv\Scripts\python.exe -X utf8 order_collect.py setup` 를 실행하게 해(선생님이 직접 주소와 열쇠를 입력, 너는 값을 보지 마). 끝나면 `order_collect.py --list` 를 실행해 «대기 N건» 이 나오는지 확인하고 결과(건수만)를 알려줘. 오류면 안내/04_문제해결.md 의 접수함 항목을 따라.</pre>
+        </div>
+
+        <div class="feedback-grid">
+          <div class="success-box">
+            <div class="box-title">✓ 이렇게 보이면 성공</div>
+            <p><strong>«대기 N건 …»</strong> 처럼 현재 접수함 대기 건수가 한 줄로 정상 조회됩니다.</p>
+          </div>
+          <div class="warn-box">
+            <div class="box-title">! 막혔을 때 (잘못하신 게 아닙니다)</div>
+            <ul>
+              <li><strong>«열쇠가 맞지 않습니다»:</strong> 앞뒤 공백이나 대소문자 오타를 확인하세요. 10번 연속 틀리면 보안을 위해 10분간 잠시 막힙니다.</li>
+              <li><strong>«상태 값 오류»:</strong> 구글 앱스크립트에서 새 버전으로 다시 배포가 필요합니다. 접수함 담당 선생님께 확인해 주세요.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <!-- K-5 -->
+    <details class="chapter">
+      <summary>
+        <div class="summary-left">
+          <span class="chapter-code">K-5</span>
+          <span class="chapter-title">결제 담당자·상한 설정과 위젯</span>
+        </div>
+        <div class="summary-right">
+          <span class="time-badge">약 5분</span>
+          <span class="chevron" aria-hidden="true">▼</span>
+        </div>
+      </summary>
+      <div class="chapter-body">
+        <div class="todo-box">
+          <div class="label">선생님이 할 일</div>
+          <p>프롬프트를 붙여넣고, 새 창에서 결제 담당자의 쿨메신저 표시 이름과 금액·건수 상한을 입력합니다. 이후 키트 폴더의 <code class="inline">위젯_열기.bat</code>을 더블클릭해 위젯에서 상한 저장까지 확인합니다.</p>
+        </div>
+
+        <div class="prompt-wrap">
+          <div class="prompt-header">
+            <span class="prompt-label">K-5 한방 프롬프트 ([공통] 포함)</span>
+            <button type="button" class="copy-btn" data-target="prompt-k5" aria-label="K-5 프롬프트 복사">복사</button>
+          </div>
+          <pre id="prompt-k5">[공통]
+너는 지금 어느 학교 선생님의 윈도우 컴퓨터에서 켜졌어. 이 선생님은 개발자가 아니야. 전부 한국어 존댓말로 쉬운 말로, 한 번에 한 단계씩, 끝나면 «다음 갈까요?» 하고 물어봐. 명령은 네가 직접 실행하고, 선생님께는 붙여넣기·[허용] 누르기·로그인·앱 껐다 켜기만 부탁해. 일하는 폴더는 바탕화면의 「품의결제」 폴더이고, 키트는 그 안의 「키트」 폴더야(없으면 이 장의 내용대로 만들어). 파이썬은 `.\.venv\Scripts\python.exe -X utf8 파일.py` 꼴로 돌려. 빨간 글씨가 나오면 먼저 «잘못하신 게 아닙니다» 라고 말해. 개인정보·접수 코드·열쇠·비밀번호·확인코드·카드 정보를 대화에 적거나 파일에 남기지 마. 비밀번호·열쇠는 선생님이 직접 입력창(CMD)에 넣게 하고 너는 값을 보지 마. [결제하기]·[결제진행] 은 누르지 말고 카드·인증서 비밀번호는 입력하지 마. 쿨메신저 보내기는 항상 초안(send=false) 먼저. 커밋·푸시·삭제 버튼 금지. 됐다고 말하기 전에 실제로 돌려 보고, 확인 못 한 건 «확인 못 했다» 고 말해.
+
+`order_guard.py setup` 을 새 창에서 실행하게 해(결제 담당자의 쿨메신저 표시 이름과 건당·하루 합계·하루 건수 상한을 선생님이 입력). 그다음 `order_guard.py --selftest` 로 전체 통과를 확인하고, 키트 폴더의 위젯_열기.bat 을 더블클릭하라고 안내해 «품의결제 AI 에이전트 운영중» 위젯이 뜨는지 확인하게 해. 위젯에서 상한을 바꿔 [저장] 해 보게 해.</pre>
+        </div>
+
+        <div class="feedback-grid">
+          <div class="success-box">
+            <div class="box-title">✓ 이렇게 보이면 성공</div>
+            <p>자체 시험이 전체 통과하고, 화면에 뜬 위젯에 초록색 <strong>«운영중»</strong> 상태가 보이며 상한 변경 후 [저장]이 잘 됩니다.</p>
+          </div>
+          <div class="warn-box">
+            <div class="box-title">! 막혔을 때 (잘못하신 게 아닙니다)</div>
+            <ul>
+              <li><strong>위젯에 주황색 «설정 필요»가 뜰 때:</strong> 결제 담당자 이름이 비어 있는 상태입니다. <code class="inline">order_guard.py setup</code>을 다시 열어 쿨메신저 표시 이름을 입력해 주세요.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <!-- K-6 -->
+    <details class="chapter">
+      <summary>
+        <div class="summary-left">
+          <span class="chapter-code">K-6</span>
+          <span class="chapter-title">11번가 로그인과 주문서 준비 연습 (소액 한 가지)</span>
+        </div>
+        <div class="summary-right">
+          <span class="time-badge">약 15분</span>
+          <span class="chevron" aria-hidden="true">▼</span>
+        </div>
+      </summary>
+      <div class="chapter-body">
+        <div class="todo-box">
+          <div class="label">선생님이 할 일</div>
+          <p>프롬프트를 붙여넣고 전용 크롬 창이 열리면 학교 공용 11번가 계정으로 직접 로그인하세요. 연습용 소액 물건 한 가지만 장바구니에 담아 주문서 준비까지 확인합니다. (결제는 하지 않습니다.)</p>
+        </div>
+
+        <div class="prompt-wrap">
+          <div class="prompt-header">
+            <span class="prompt-label">K-6 한방 프롬프트 ([공통] 포함)</span>
+            <button type="button" class="copy-btn" data-target="prompt-k6" aria-label="K-6 프롬프트 복사">복사</button>
+          </div>
+          <pre id="prompt-k6">[공통]
+너는 지금 어느 학교 선생님의 윈도우 컴퓨터에서 켜졌어. 이 선생님은 개발자가 아니야. 전부 한국어 존댓말로 쉬운 말로, 한 번에 한 단계씩, 끝나면 «다음 갈까요?» 하고 물어봐. 명령은 네가 직접 실행하고, 선생님께는 붙여넣기·[허용] 누르기·로그인·앱 껐다 켜기만 부탁해. 일하는 폴더는 바탕화면의 「품의결제」 폴더이고, 키트는 그 안의 「키트」 폴더야(없으면 이 장의 내용대로 만들어). 파이썬은 `.\.venv\Scripts\python.exe -X utf8 파일.py` 꼴로 돌려. 빨간 글씨가 나오면 먼저 «잘못하신 게 아닙니다» 라고 말해. 개인정보·접수 코드·열쇠·비밀번호·확인코드·카드 정보를 대화에 적거나 파일에 남기지 마. 비밀번호·열쇠는 선생님이 직접 입력창(CMD)에 넣게 하고 너는 값을 보지 마. [결제하기]·[결제진행] 은 누르지 말고 카드·인증서 비밀번호는 입력하지 마. 쿨메신저 보내기는 항상 초안(send=false) 먼저. 커밋·푸시·삭제 버튼 금지. 됐다고 말하기 전에 실제로 돌려 보고, 확인 못 한 건 «확인 못 했다» 고 말해.
+
+`order_pay.py` 로 전용 크롬 창을 열게 하고 선생님이 학교 공용 11번가 계정으로 직접 로그인하시게 해(비밀번호는 선생님이 입력). 소액 물건 한 가지만 장바구니에 담게 한 뒤, 연습용으로 `order_pay.py --견적서 &lt;견적서 PDF 경로&gt; --연락처 010-0000-0000 --한도 &lt;그 금액&gt;` 처럼 주문서를 준비하고 «일반결제 → 비씨카드 선택» 까지 갔는지 RESULT_JSON 으로 확인해. [결제하기] 는 누르지 마.</pre>
+        </div>
+
+        <div class="feedback-grid">
+          <div class="success-box">
+            <div class="box-title">✓ 이렇게 보이면 성공</div>
+            <p>11번가 주문서 화면에서 <strong>«일반결제 → 비씨카드»가 선택된 상태</strong>로 멈춰 있고, AI가 보여 준 <code class="inline">RESULT_JSON</code>에서도 정상 확인됩니다.</p>
+          </div>
+          <div class="warn-box">
+            <div class="box-title">! 막혔을 때 (잘못하신 게 아닙니다)</div>
+            <ul>
+              <li><strong>로그인 중 보안문자·본인확인이 뜰 때:</strong> 선생님이 전용 크롬 창에서 직접 완료하신 뒤 AI에게 "로그인 끝났어요"라고 알려 주세요.</li>
+              <li><strong>금액이 맞지 않다고 나올 때:</strong> 장바구니에 연습용 소액 물건 한 가지만 들어 있는지, 배송비 포함 금액이 한도 안인지 확인해 주세요.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <!-- K-7 -->
+    <details class="chapter">
+      <summary>
+        <div class="summary-left">
+          <span class="chapter-code">K-7</span>
+          <span class="chapter-title">인증서 PC 첫날 점검 (결제용 인증서가 있는 컴퓨터에서)</span>
+        </div>
+        <div class="summary-right">
+          <span class="time-badge">약 20분</span>
+          <span class="chevron" aria-hidden="true">▼</span>
+        </div>
+      </summary>
+      <div class="chapter-body">
+        <div class="info-box">
+          <strong>결제 방식 2가지와 안전 기본값:</strong>
+          <ul>
+            <li><strong>① 사람이 입력 (기본 권장):</strong> ISP 결제창이 뜨면 선생님이 직접 인증서 비밀번호를 입력합니다.</li>
+            <li><strong>② 자동 입력 (웹 화면일 때만):</strong> <code class="inline">order_probe.py</code> 점검 결과 ISP 창이 보안 프로그램 창이 아닌 웹 화면으로 확인된 경우에만 검토합니다.</li>
+            <li>위젯의 <strong>«실결제 허용» 스위치는 기본 꺼짐</strong> 상태입니다. 연습을 충분히 마친 뒤에만 사용합니다.</li>
+          </ul>
+        </div>
+
+        <div class="todo-box">
+          <div class="label">선생님이 할 일</div>
+          <p>결제용 인증서가 들어 있는 학교 업무망 PC에서 프롬프트를 붙여넣으세요. 안내에 따라 직접 ISP 창을 띄워 판별하고, 쿨메신저 «진행» 승인 뒤 연습 실행까지 마칩니다.</p>
+        </div>
+
+        <div class="prompt-wrap">
+          <div class="prompt-header">
+            <span class="prompt-label">K-7 한방 프롬프트 ([공통] 포함)</span>
+            <button type="button" class="copy-btn" data-target="prompt-k7" aria-label="K-7 프롬프트 복사">복사</button>
+          </div>
+          <pre id="prompt-k7">[공통]
+너는 지금 어느 학교 선생님의 윈도우 컴퓨터에서 켜졌어. 이 선생님은 개발자가 아니야. 전부 한국어 존댓말로 쉬운 말로, 한 번에 한 단계씩, 끝나면 «다음 갈까요?» 하고 물어봐. 명령은 네가 직접 실행하고, 선생님께는 붙여넣기·[허용] 누르기·로그인·앱 껐다 켜기만 부탁해. 일하는 폴더는 바탕화면의 「품의결제」 폴더이고, 키트는 그 안의 「키트」 폴더야(없으면 이 장의 내용대로 만들어). 파이썬은 `.\.venv\Scripts\python.exe -X utf8 파일.py` 꼴로 돌려. 빨간 글씨가 나오면 먼저 «잘못하신 게 아닙니다» 라고 말해. 개인정보·접수 코드·열쇠·비밀번호·확인코드·카드 정보를 대화에 적거나 파일에 남기지 마. 비밀번호·열쇠는 선생님이 직접 입력창(CMD)에 넣게 하고 너는 값을 보지 마. [결제하기]·[결제진행] 은 누르지 말고 카드·인증서 비밀번호는 입력하지 마. 쿨메신저 보내기는 항상 초안(send=false) 먼저. 커밋·푸시·삭제 버튼 금지. 됐다고 말하기 전에 실제로 돌려 보고, 확인 못 한 건 «확인 못 했다» 고 말해.
+
+안내/06_인증서PC_첫날_점검.md 를 읽고 그대로 따라 해. 특히 사람이 [결제하기] → 기타 결제 → 인증서 등록/결제 까지 눌러 «일반결제(ISP)» 창이 뜬 상태에서 `order_probe.py` 를 돌려 ISP 창이 웹 화면인지 보안 프로그램 창인지 알려줘(읽기만). 이어 쿨메신저 «진행» 승인 시험 후 `order_checkout.py --최근승인` 을 --실결제 없이(연습) 돌려 «연습 완료» 를 확인해. 결과를 안내 문서 맨 아래 «결과 기록» 칸 문장으로 정리해 줘. 실결제는 선생님이 «실결제로 해» 라고 말하기 전에는 절대 하지 마.</pre>
+        </div>
+
+        <div class="feedback-grid">
+          <div class="success-box">
+            <div class="box-title">✓ 이렇게 보이면 성공</div>
+            <p><code class="inline">order_checkout.py --최근승인</code> 연습 실행에서 <strong>«연습 완료»</strong>가 확인되고, 안내 문서 맨 아래 «결과 기록» 칸 문장이 정리됩니다.</p>
+          </div>
+          <div class="warn-box">
+            <div class="box-title">! 막혔을 때 (잘못하신 게 아닙니다)</div>
+            <ul>
+              <li><strong>ISP 창이 보안 프로그램 창으로 나올 때:</strong> 정상적인 환경 차이입니다. 기본 방식인 «사람이 직접 입력»으로 안전하게 운영하시면 됩니다.</li>
+              <li><strong>«진행» 승인을 못 찾을 때:</strong> K-5에서 입력한 결제 담당자 이름이 쿨메신저 표시 이름과 정확히 일치하는지 확인해 주세요.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <!-- K-8 -->
+    <details class="chapter">
+      <summary>
+        <div class="summary-left">
+          <span class="chapter-code">K-8</span>
+          <span class="chapter-title">결제 후 서류 3종 쿨메신저 발송</span>
+        </div>
+        <div class="summary-right">
+          <span class="time-badge">약 10분</span>
+          <span class="chevron" aria-hidden="true">▼</span>
+        </div>
+      </summary>
+      <div class="chapter-body">
+        <div class="todo-box">
+          <div class="label">선생님이 할 일</div>
+          <p>결제를 마친 접수번호와 11번가 주문번호를 준비해 프롬프트를 붙여넣으세요. 먼저 쿨메신저 <strong>초안</strong>에 서류 3종이 제대로 붙었는지 확인하신 뒤, 괜찮을 때만 "보내"라고 말씀해 주세요.</p>
+        </div>
+
+        <div class="prompt-wrap">
+          <div class="prompt-header">
+            <span class="prompt-label">K-8 한방 프롬프트 ([공통] 포함)</span>
+            <button type="button" class="copy-btn" data-target="prompt-k8" aria-label="K-8 프롬프트 복사">복사</button>
+          </div>
+          <pre id="prompt-k8">[공통]
+너는 지금 어느 학교 선생님의 윈도우 컴퓨터에서 켜졌어. 이 선생님은 개발자가 아니야. 전부 한국어 존댓말로 쉬운 말로, 한 번에 한 단계씩, 끝나면 «다음 갈까요?» 하고 물어봐. 명령은 네가 직접 실행하고, 선생님께는 붙여넣기·[허용] 누르기·로그인·앱 껐다 켜기만 부탁해. 일하는 폴더는 바탕화면의 「품의결제」 폴더이고, 키트는 그 안의 「키트」 폴더야(없으면 이 장의 내용대로 만들어). 파이썬은 `.\.venv\Scripts\python.exe -X utf8 파일.py` 꼴로 돌려. 빨간 글씨가 나오면 먼저 «잘못하신 게 아닙니다» 라고 말해. 개인정보·접수 코드·열쇠·비밀번호·확인코드·카드 정보를 대화에 적거나 파일에 남기지 마. 비밀번호·열쇠는 선생님이 직접 입력창(CMD)에 넣게 하고 너는 값을 보지 마. [결제하기]·[결제진행] 은 누르지 말고 카드·인증서 비밀번호는 입력하지 마. 쿨메신저 보내기는 항상 초안(send=false) 먼저. 커밋·푸시·삭제 버튼 금지. 됐다고 말하기 전에 실제로 돌려 보고, 확인 못 한 건 «확인 못 했다» 고 말해.
+
+결제를 마친 접수번호와 11번가 주문번호로 `order_done.py &lt;접수번호&gt; --주문번호 &lt;주문번호&gt; --초안` 을 실행해 쿨메신저 초안에 품의서·견적서·결제영수증 3개 파일이 붙었는지 알려줘. 선생님이 초안을 확인하고 «보내» 라고 하면 그때만 `--초안` 없이 실행해. 보낸 뒤 접수함 상태가 결제완료로 바뀌었는지 확인해.</pre>
+        </div>
+
+        <div class="feedback-grid">
+          <div class="success-box">
+            <div class="box-title">✓ 이렇게 보이면 성공</div>
+            <p>담당자에게 <strong>품의서·견적서·결제영수증 3종</strong>이 정상 도착하고, 접수함 상태가 <strong>«결제완료»</strong>로 바뀝니다.</p>
+          </div>
+          <div class="warn-box">
+            <div class="box-title">! 막혔을 때 (잘못하신 게 아닙니다)</div>
+            <ul>
+              <li><strong>영수증을 못 찾는다고 나올 때:</strong> 11번가 영수증 자동 조회는 <strong>최근 60일 이내 주문만</strong> 지원합니다. 주문번호 오타와 결제 날짜를 확인해 주세요.</li>
+              <li><strong>첨부 파일이 3개보다 적을 때:</strong> 보내지 마시고 초안 상태에서 빠진 파일이 무엇인지 AI에게 확인해 달라고 하세요.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <!-- 부록: 평소 하루 흐름 -->
+    <section class="card" aria-labelledby="sec-daily">
+      <h2 id="sec-daily">부록. 설치 후 평소 하루 운영 흐름</h2>
+      <p style="margin: 0 0 8px; color: var(--text-muted); font-size: 0.94rem;">
+        설치가 모두 끝나면 평소에는 아래 6단계 순서로 매일 가볍게 운영합니다.
+      </p>
+      <ol class="flow-list">
+        <li class="flow-step">
+          <span class="flow-num">1</span>
+          <strong>아침 접수 확인</strong>
+          <p><code class="inline">order_collect</code>를 실행해 새로 들어온 구매 접수 건을 불러옵니다.</p>
+        </li>
+        <li class="flow-step">
+          <span class="flow-num">2</span>
+          <strong>확인필요·반려 검토</strong>
+          <p>자동 검토 결과 중 «확인필요»나 «반려»로 뜬 건을 눈으로 먼저 확인합니다.</p>
+        </li>
+        <li class="flow-step">
+          <span class="flow-num">3</span>
+          <strong>쿨메신저 «진행» 승인</strong>
+          <p>결제 담당자가 쿨메신저에서 이상이 없는 건에 «진행»으로 승인합니다.</p>
+        </li>
+        <li class="flow-step">
+          <span class="flow-num">4</span>
+          <strong>위젯으로 결제 준비</strong>
+          <p>위젯의 <strong>[승인된 건 결제 진행]</strong>을 눌러 주문서 화면까지 준비합니다.</p>
+        </li>
+        <li class="flow-step">
+          <span class="flow-num">5</span>
+          <strong>사람이 직접 결제</strong>
+          <p>금액과 품목을 눈으로 확인한 뒤 선생님이 직접 결제와 인증서 입력을 마칩니다.</p>
+        </li>
+        <li class="flow-step">
+          <span class="flow-num">6</span>
+          <strong>서류 3종 발송</strong>
+          <p><code class="inline">order_done</code>으로 초안 확인 후 품의서·견적서·결제영수증을 발송하고 완료 처리합니다.</p>
+        </li>
+      </ol>
+    </section>
+
+    <!-- 자주 묻는 것 -->
+    <section class="card" aria-labelledby="sec-faq">
+      <h2 id="sec-faq">자주 묻는 것</h2>
+
+      <div class="faq-item">
+        <p class="faq-q">Q1. 무료 AI 계정으로도 사용할 수 있나요?</p>
+        <p class="faq-a">무료로 시험해 볼 수는 있지만 사용량 제한에 금방 닿을 수 있습니다. 설치부터 매일 운영까지 끊김 없이 쓰시려면 안티그래비티의 사용량 한도를 확인하시고, 부족하면 유료 플랜을 고려하세요.</p>
+      </div>
+
+      <div class="faq-item">
+        <p class="faq-q">Q2. 맥(Mac) 컴퓨터에서도 되나요?</p>
+        <p class="faq-a">안 됩니다. 쿨메신저 윈도우 PC 프로그램 창을 직접 조작하고 학교 업무망 결제 인증서를 사용하므로 윈도우 PC에서만 동작합니다.</p>
+      </div>
+
+      <div class="faq-item">
+        <p class="faq-q">Q3. 카드 비밀번호나 인증서 비밀번호는 어디에 저장되나요?</p>
+        <p class="faq-a"><strong>어디에도 저장하지 않습니다.</strong> 결제할 때마다 사람이 직접 입력하며, 접수함 열쇠 등도 AI 채팅창에 적지 않고 새로 열리는 CMD 창에서만 입력합니다.</p>
+      </div>
+
+      <div class="faq-item">
+        <p class="faq-q">Q4. 건당·하루 결제 한도는 나중에 어떻게 바꾸나요?</p>
+        <p class="faq-a">키트 폴더의 <code class="inline">위젯_열기.bat</code>을 더블클릭해 위젯을 연 뒤, 숫자를 바꾸고 <strong>[저장]</strong> 버튼만 누르시면 바로 적용됩니다.</p>
+      </div>
+
+      <div class="faq-item">
+        <p class="faq-q">Q5. 쿨메신저가 꺼져 있으면 어떻게 되나요?</p>
+        <p class="faq-a">쿨메신저가 꺼져 있거나 로그인되지 않은 상태에서는 승인 확인과 서류 발송이 동작하지 않습니다. 작업 전에 쿨메신저를 켜고 로그인해 두시면 됩니다.</p>
+      </div>
+
+      <div class="faq-item">
+        <p class="faq-q">Q6. 학생 이름 등 개인정보가 들어 있는 서류는 어떻게 하나요?</p>
+        <p class="faq-a">개인정보가 담긴 내용이나 파일은 AI 대화창에 올리거나 적지 마세요. 불필요한 개인정보가 포함된 서류라면 해당 부분을 가린 뒤 처리하시는 것이 안전합니다.</p>
+      </div>
+
+      <div class="faq-item">
+        <p class="faq-q">Q7. 학교 인터넷 망에서 GitHub가 막혀 있으면 어떻게 설치하나요?</p>
+        <p class="faq-a">집 PC나 개인 망에서 저장소를 ZIP 파일로 내려받아 USB 등에 담아 오신 뒤, 학교 PC 바탕화면의 「품의결제」 폴더 안에 압축을 풀고 폴더 이름을 「키트」로 바꾸시면 K-2부터 그대로 진행하실 수 있습니다.</p>
+      </div>
+    </section>
+
+    <!-- 마지막 확인 체크리스트 -->
+    <section class="card" aria-labelledby="sec-check">
+      <div class="checklist-header">
+        <h2 id="sec-check">마지막 확인 체크리스트</h2>
+        <span class="checklist-progress" id="checklist-progress" aria-live="polite">0 / 8 완료</span>
+      </div>
+      <ul class="checklist" id="final-checklist">
+        <li><label><input type="checkbox"> <span><strong>설치 끝:</strong> K-2 한방 설치에서 초록색 «✅ 설치 끝»을 확인했습니다.</span></label></li>
+        <li><label><input type="checkbox"> <span><strong>MCP 연결:</strong> K-3에서 쿨메신저 «켜짐 / 로그인됨» 상태를 확인했습니다.</span></label></li>
+        <li><label><input type="checkbox"> <span><strong>접수함 대기 건 조회:</strong> K-4에서 «대기 N건»이 정상 표시되는지 확인했습니다.</span></label></li>
+        <li><label><input type="checkbox"> <span><strong>위젯 운영중:</strong> K-5에서 위젯에 초록색 «운영중»이 뜨고 상한 저장을 확인했습니다.</span></label></li>
+        <li><label><input type="checkbox"> <span><strong>11번가 로그인:</strong> K-6에서 전용 크롬 창으로 학교 공용 11번가 계정 로그인과 주문서 준비를 확인했습니다.</span></label></li>
+        <li><label><input type="checkbox"> <span><strong>연습 완료:</strong> K-7 인증서 PC 점검에서 실결제 없이 «연습 완료»를 확인했습니다.</span></label></li>
+        <li><label><input type="checkbox"> <span><strong>초안 발송:</strong> K-8에서 서류 3종(품의서·견적서·결제영수증)이 붙은 쿨메신저 초안을 확인했습니다.</span></label></li>
+        <li><label><input type="checkbox"> <span><strong>실결제는 사람이:</strong> [결제하기]·카드번호·인증서 비밀번호 입력은 항상 사람이 직접 한다는 원칙을 확인했습니다.</span></label></li>
+      </ul>
+    </section>
+
+    <footer>
+      품의결제 키트
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var liveRegion = document.getElementById('copy-live');
+
+      function announce(msg) {
+        if (!liveRegion) return;
+        liveRegion.textContent = '';
+        setTimeout(function () {
+          liveRegion.textContent = msg;
+        }, 20);
+      }
+
+      function fallbackCopy(text) {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        var ok = false;
+        try {
+          ok = document.execCommand('copy');
+        } catch (e) {
+          ok = false;
+        }
+        document.body.removeChild(ta);
+        return ok;
+      }
+
+      function showCopied(btn) {
+        if (btn._timer) {
+          clearTimeout(btn._timer);
+        }
+        if (!btn.dataset.origText) {
+          btn.dataset.origText = btn.textContent;
+        }
+        btn.textContent = '복사됨 ✓';
+        btn.classList.add('copied');
+        announce('프롬프트가 클립보드에 복사되었습니다.');
+        btn._timer = setTimeout(function () {
+          btn.textContent = btn.dataset.origText;
+          btn.classList.remove('copied');
+        }, 2000);
+      }
+
+      var copyButtons = document.querySelectorAll('.copy-btn');
+      copyButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var targetId = btn.getAttribute('data-target');
+          var pre = document.getElementById(targetId);
+          if (!pre) return;
+          var text = pre.textContent;
+
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            navigator.clipboard.writeText(text).then(function () {
+              showCopied(btn);
+            }).catch(function () {
+              if (fallbackCopy(text)) {
+                showCopied(btn);
+              } else {
+                alert('자동 복사가 막혀 있습니다. 상자 안의 글자를 직접 드래그해 Ctrl+C로 복사해 주세요.');
+              }
+            });
+          } else {
+            if (fallbackCopy(text)) {
+              showCopied(btn);
+            } else {
+              alert('자동 복사가 막혀 있습니다. 상자 안의 글자를 직접 드래그해 Ctrl+C로 복사해 주세요.');
+            }
+          }
+        });
+      });
+
+      var chapters = document.querySelectorAll('details.chapter');
+      var expandBtn = document.getElementById('btn-expand-all');
+      var collapseBtn = document.getElementById('btn-collapse-all');
+
+      if (expandBtn) {
+        expandBtn.addEventListener('click', function () {
+          chapters.forEach(function (d) { d.open = true; });
+          announce('모든 장을 펼쳤습니다.');
+        });
+      }
+
+      if (collapseBtn) {
+        collapseBtn.addEventListener('click', function () {
+          chapters.forEach(function (d) { d.open = false; });
+          announce('모든 장을 접었습니다.');
+        });
+      }
+
+      var checklist = document.getElementById('final-checklist');
+      var progress = document.getElementById('checklist-progress');
+      if (checklist && progress) {
+        var boxes = checklist.querySelectorAll('input[type="checkbox"]');
+        function updateChecklist() {
+          var done = 0;
+          boxes.forEach(function (box) {
+            var li = box.closest('li');
+            if (box.checked) {
+              done += 1;
+              if (li) li.classList.add('checked');
+            } else {
+              if (li) li.classList.remove('checked');
+            }
+          });
+          progress.textContent = done + ' / ' + boxes.length + ' 완료';
+        }
+        boxes.forEach(function (box) {
+          box.addEventListener('change', updateChecklist);
+        });
+        updateChecklist();
+      }
+    })();
+  </script>
+</body>
+</html>

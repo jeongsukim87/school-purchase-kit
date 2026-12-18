@@ -1,6 +1,6 @@
 pywin32
 psutil
-mcp
+mcp==1.30.0
 comtypes
 numpy
 pillow

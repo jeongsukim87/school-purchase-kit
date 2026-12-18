@@ -165,11 +165,20 @@ def selftest():
     finally:
         sys.dont_write_bytecode = previous
 
-    folder = Path(__file__).resolve().parent / "캡처" / "테스트pdf"
-    quote_path = folder / "quote_8826.pdf"
-    punui_path = folder / "punui_00861.pdf"
-    quote = _read_json(quote_path.with_suffix(".json"))
-    punui = _read_json(punui_path.with_suffix(".json"))
+    import tempfile
+    folder = Path(tempfile.mkdtemp(prefix="testpdf_"))
+    quote_path = folder / "quote_sample.pdf"
+    punui_path = folder / "punui_sample.pdf"
+    quote = {   # 가짜 시험 자료 (실제 물품·사람 아님)
+        "줄": [{"번호": i + 1, "상품번호": str(9000000000 + i), "이름": n, "수량": q, "금액": a * q, "단가": a}
+               for i, (n, q, a) in enumerate([("시험용 색종이 100매", 2, 4800), ("시험용 보드게임 A", 1, 21000),
+                                              ("시험용 간식 세트 24입", 3, 12500), ("시험용 파스텔 크레용", 4, 3900)])],
+        "배송비": 3000}
+    quote["합계"] = sum(x["금액"] for x in quote["줄"])
+    quote["총합계"] = quote["합계"] + quote["배송비"]
+    items = [{"순번": f"1-{i + 1}", "이름": x["이름"], "수량": x["수량"], "단가": x["단가"], "금액": x["금액"]}
+             for i, x in enumerate(quote["줄"])]
+    punui = {"제목": "시험용 지출품의", "품목": items, "합계": quote["합계"], "품의금액": quote["총합계"] + 2000}
     make_quote_pdf(quote, quote_path)
     make_punui_pdf(punui, punui_path)
     parsed_quote = parse_quote(quote_path)
