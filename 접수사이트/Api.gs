@@ -4,7 +4,27 @@
  *   list                      → 상태가 «접수»·«검증통과»·«확인필요» 인 건 목록 (접수번호·시각·이름·전화번호·상태)
  *   file  {no, kind}          → kind = 'punui' | 'quote'(11번가 PDF) | 'quote2'(옥션 엑셀) : 파일을 base64 로 (없으면 ok:false)
  *   status{no, status, note}  → 상태(접수·검증통과·확인필요·반려·결제완료)·사유를 적는다
+ *   feedback{ver, stage, kind, text} → «피드백» 시트에 한 줄 쌓는다 (개인정보는 보내는 쪽과 여기서 한 번씩 더 가린다)
+ *   feedback_list             → 아직 «확인» 표시가 없는 피드백 목록 (개발자가 읽는다)
+ *   feedback_mark{rows}       → 읽은 피드백(행 번호 목록)에 «확인» 표시
  */
+function _mask(s) {
+  return String(s || '').slice(0, 1500)
+    .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[메일]')
+    .replace(/0\d{1,2}[-.\s]?\d{3,4}[-.\s]?\d{4}/g, '[전화]')
+    .replace(/\d{6}-\d{3}/g, '[접수번호]')
+    .replace(/\d{5,}/g, '[숫자]');
+}
+function _fbSheet(ss) {
+  var f = ss.getSheetByName('피드백');
+  if (!f) {
+    f = ss.insertSheet('피드백');
+    f.getRange(1, 1, 1, 6).setValues([['시각', '키트버전', '단계', '종류', '내용', '처리']]).setFontWeight('bold');
+    f.setFrozenRows(1);
+  }
+  return f;
+}
+
 /** «설정» B2: 결제용 컴퓨터가 접수함을 읽을 때 쓰는 열쇠 (선생님들께 알리지 않는다) */
 function _ensureKey(cfg) {
   if (String(cfg.getRange('B2').getValue()).trim()) return;
@@ -64,6 +84,27 @@ function doPost(e) {
       sh.getRange(row, COL.NOTE).setValue(_safe(String(req.note || '').slice(0, 500)));
       var fin = req.status === '반려' || req.status === '결제완료';
       sh.getRange(row, COL.DONE).setValue(fin ? new Date() : '');
+      return out({ ok: true });
+    }
+    if (req.action === 'feedback') {
+      var fb = _fbSheet(ss);
+      if (fb.getLastRow() >= 2000) return out({ ok: false, error: '피드백이 너무 많이 쌓여 있습니다. 먼저 정리해 주세요.' });
+      fb.appendRow([new Date(), _safe(_mask(req.ver).slice(0, 30)), _safe(_mask(req.stage).slice(0, 30)),
+                    _safe(_mask(req.kind).slice(0, 30)), _safe(_mask(req.text)), '']);
+      return out({ ok: true });
+    }
+    if (req.action === 'feedback_list') {
+      var fs = _fbSheet(ss), m = fs.getLastRow() - 1, items = [];
+      var fr = m > 0 ? fs.getRange(2, 1, m, 6).getValues() : [];
+      fr.forEach(function (r, k) {
+        if (!String(r[5]).trim()) items.push({ row: k + 2, time: Utilities.formatDate(new Date(r[0]), tz, 'yyyy-MM-dd HH:mm'),
+                                              ver: String(r[1]), stage: String(r[2]), kind: String(r[3]), text: String(r[4]) });
+      });
+      return out({ ok: true, list: items });
+    }
+    if (req.action === 'feedback_mark') {
+      var fm = _fbSheet(ss);
+      (req.rows || []).forEach(function (n) { n = Number(n); if (n >= 2 && n <= fm.getLastRow()) fm.getRange(n, 6).setValue('확인'); });
       return out({ ok: true });
     }
     return out({ ok: false, error: '알 수 없는 요청' });
