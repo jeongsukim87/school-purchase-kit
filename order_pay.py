@@ -3,8 +3,7 @@ r"""11번가 학교 공용 계정 장바구니에서 «견적서에 적힌 물�
 카드 정보 입력과 [결제하기] 는 이 프로그램이 절대 누르지 않는다 — 결제 담당 선생님이 직접 한다.
 
   .\.venv\Scripts\python.exe -X utf8 order_pay.py 261218-001          접수함에서 «검증통과» 건을 받아 준비 (연락처는 접수 때 적은 번호)
-  .\.venv\Scripts\python.exe -X utf8 order_pay.py --견적서 q.pdf --연락처 010-0000-0000 --한도 22800      파일로 직접 (시험용)
-  .\.venv\Scripts\python.exe -X utf8 order_pay.py done 261218-001     결제를 끝냈다고 접수함에 적는다 («결제완료»)
+  .\.venv\Scripts\python.exe -X utf8 order_pay.py --견적서 q.pdf --연습 --한도 22800      파일로 직접 (시험용)
   --연락처없이                                                       연락처는 건드리지 않는다 (배송지 기본 연락처 그대로)
 
 처음 한 번: 뜨는 크롬 창에서 11번가에 학교 공용 계정으로 로그인한다 (이 프로그램은 비밀번호를 모른다·넣지 않는다).
@@ -30,6 +29,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 import order_collect
+import order_guard
 import order_verify
 
 PORT = 9333
@@ -62,8 +62,11 @@ def match_rows(quote_lines, rows):
     picked, problems = [], []
     for ln in quote_lines:
         cand = [r for r in rows if r["prd"] == ln["상품번호"] and r["id"] not in [p["id"] for p in picked]]
-        if len(cand) > 1:   # 같은 상품의 옵션이 여럿이면 옵션 글자가 견적서 상품명에 들어 있는 줄만
-            cand = [r for r in cand if r["option"] and norm(r["option"]) in norm(ln["이름"])] or cand
+        options = [norm(o) for o in re.split(r"\s+/\s+|\s*옵션\s*:\s*", ln["이름"])[1:] if norm(o)]
+        if options:
+            cand = [r for r in cand if all(o in norm(r["option"]) for o in options)]
+        elif len(cand) > 1:
+            cand = [r for r in cand if norm(r["option"]) and norm(r["option"]) in norm(ln["이름"])]
         if len(cand) != 1:
             problems.append(f"견적 {ln['번호']}번: 장바구니에서 {'찾지 못했습니다' if not cand else '같은 물품이 여러 줄이라 고르지 못했습니다'} (상품번호 {ln['상품번호']})")
             continue
@@ -101,7 +104,18 @@ def logged_in(page):
         and page.locator("li.s_cart_prd").count() > 0
 
 
-def prepare(quote_pdf, phone, cap):
+def close_order_page(page, cart):
+    try:
+        page.goto(cart, wait_until="domcontentloaded", timeout=10000)
+    except Exception:
+        page.close()
+    else:
+        if page.url != cart:
+            page.close()
+    print("주문서를 닫았습니다")
+
+
+def prepare(quote_pdf, phone, cap, practice=False, no=None):
     q = order_verify.parse_quote(quote_pdf)
     if not q["줄"]:
         sys.exit("견적서에서 물품을 읽지 못했습니다.")
@@ -138,35 +152,53 @@ def prepare(quote_pdf, phone, cap):
         if f"총 {len(picked)}개" not in text:
             print(f"✗ 체크한 물품 수가 다릅니다 (견적 {len(picked)}건, 버튼 «{text}»). 멈춥니다")
             return 1
-        btn.click()
-        page.wait_for_url("**/pay/OrderInfoAction.tmall*", timeout=30000)
-        page.wait_for_selector("#btnAccount", timeout=30000)
-        total = int(re.sub(r"[^0-9]", "", page.locator("#btnAccount").inner_text().split("원")[0]))
-        notes = []
-        if q["총합계"] is not None and total != q["총합계"]:
-            notes.append(f"주문서 금액 {total:,}원 ≠ 견적서 총합계 {q['총합계']:,}원")
-        if cap is not None and total > cap:
-            print(f"✗ 주문서 금액 {total:,}원이 품의금액 {cap:,}원을 넘습니다. 멈춥니다 (결제하지 마세요)")
-            return 1
-        if phone:
-            d = re.sub(r"\D", "", phone)
-            page.locator("label[for=addTlphn]").click()
-            page.locator("#tmprcvrTlphn1").select_option(label=d[:3])   # 처음엔 «전국번호»(값 000) 라서 010 도 꼭 골라야 한다 (2026-12-18 실측)
-            page.locator("#tmprcvrTlphn2").click()
-            page.locator("#tmprcvrTlphn2").press_sequentially(d[3:-4], delay=60)
-            page.locator("#tmprcvrTlphn3").click()
-            page.locator("#tmprcvrTlphn3").press_sequentially(d[-4:], delay=60)
-            if (page.locator("#tmprcvrTlphn1").input_value() != d[:3]
-                    or page.locator("#tmprcvrTlphn2").input_value() + page.locator("#tmprcvrTlphn3").input_value() != d[3:]):
-                notes.append("연락처 입력값이 맞지 않습니다. 화면에서 확인해 주세요")
-        page.locator("label[for=payOthers]").click()
-        page.get_by_text("비씨", exact=True).first.click()
-        print(f"✓ 주문서 준비 완료 — 물품 {len(picked)}건, 결제 금액 {total:,}원")
-        for n in notes:
-            print("  !", n)
-        print("  → 크롬 창에서 배송지·연락처·«비씨카드» 선택을 눈으로 확인하고, 카드 정보 입력과 [결제하기] 는 직접 해 주세요.")
-        print("RESULT_JSON=" + json.dumps({"물품": len(picked), "금액": total, "주의": notes}, ensure_ascii=False))
-        # 결제 버튼은 누르지 않는다. 크롬 창은 그대로 둔다.
+        handed_off = False
+        try:
+            btn.click()
+            page.wait_for_url("**/pay/OrderInfoAction.tmall*", timeout=30000)
+            page.wait_for_selector("#btnAccount", timeout=30000)
+            total = int(re.sub(r"[^0-9]", "", page.locator("#btnAccount").inner_text().split("원")[0]))
+            notes = []
+            if q["총합계"] is not None and total != q["총합계"]:
+                notes.append(f"주문서 금액 {total:,}원 ≠ 견적서 총합계 {q['총합계']:,}원")
+            if cap is not None and total > cap:
+                print(f"✗ 주문서 금액 {total:,}원이 품의금액 {cap:,}원을 넘습니다. 멈춥니다 (결제하지 마세요)")
+                return 1
+            if practice:
+                print(f"✓ 연습: 물품 {len(picked)}건, 결제 금액 {total:,}원")
+                for note in notes:
+                    print("  !", note)
+                print("RESULT_JSON=" + json.dumps({"물품": len(picked), "금액": total, "주의": notes, "연습": True}, ensure_ascii=False))
+                return 0
+            if not (no and order_guard.peek_approval(no, total, "11st")):
+                print("유효한 11번가 승인이 없습니다. 결제 담당자에게 주문서 금액을 확인받아 주세요.")
+                return 1
+            if phone:
+                d = re.sub(r"\D", "", phone)
+                page.locator("label[for=addTlphn]").click()
+                page.locator("#tmprcvrTlphn1").select_option(label=d[:3])   # 처음엔 «전국번호»(값 000) 라서 010 도 꼭 골라야 한다 (2026-12-18 실측)
+                page.locator("#tmprcvrTlphn2").click()
+                page.locator("#tmprcvrTlphn2").press_sequentially(d[3:-4], delay=60)
+                page.locator("#tmprcvrTlphn3").click()
+                page.locator("#tmprcvrTlphn3").press_sequentially(d[-4:], delay=60)
+                if (page.locator("#tmprcvrTlphn1").input_value() != d[:3]
+                        or page.locator("#tmprcvrTlphn2").input_value() + page.locator("#tmprcvrTlphn3").input_value() != d[3:]):
+                    notes.append("연락처 입력값이 맞지 않습니다. 화면에서 확인해 주세요")
+            page.locator("label[for=payOthers]").click()
+            page.get_by_text("비씨", exact=True).first.click()
+            if not order_guard.peek_approval(no, total, "11st"):
+                print("11번가 승인을 다시 확인해 주세요.")
+                return 1
+            print(f"✓ 주문서 준비 완료 — 물품 {len(picked)}건, 결제 금액 {total:,}원")
+            for n in notes:
+                print("  !", n)
+            print("  → 크롬 창에서 배송지·연락처·«비씨카드» 선택을 눈으로 확인하고, 카드 정보 입력과 [결제하기] 는 직접 해 주세요.")
+            print("RESULT_JSON=" + json.dumps({"물품": len(picked), "금액": total, "주의": notes}, ensure_ascii=False))
+            # 결제 버튼은 누르지 않는다. 크롬 창은 그대로 둔다.
+            handed_off = True
+        finally:
+            if not handed_off:
+                close_order_page(page, CART)
     return 0
 
 
@@ -177,13 +209,14 @@ def main():
     ap.add_argument("--연락처")
     ap.add_argument("--한도", type=int)
     ap.add_argument("--연락처없이", action="store_true")
+    ap.add_argument("--연습", action="store_true", help="주문서를 확인한 뒤 닫습니다")
     a = ap.parse_args()
     if a.대상[:1] == ["done"]:
-        order_collect.call(action="status", no=a.대상[1], status="결제완료", note="")
-        print("접수함에 «결제완료» 로 적었습니다 (7일 뒤 파일·이름·전화번호가 지워집니다)")
-        return 0
+        ap.error("결제 후 서류 발송과 완료 기록은 order_done.py를 사용해 주세요.")
     if a.견적서:
-        return prepare(a.견적서, None if a.연락처없이 else a.연락처, a.한도)
+        if not a.연습:
+            ap.error("견적서 파일만 사용할 때는 --연습을 붙여 주세요.")
+        return prepare(a.견적서, None, a.한도, practice=True)
     if not a.대상:
         ap.error("접수번호 또는 --견적서 가 필요합니다")
     no = a.대상[0]
@@ -200,7 +233,7 @@ def main():
         qp.write_bytes(base64.b64decode(order_collect.call(action="file", no=no, kind="quote")["data"]))
         pp.write_bytes(base64.b64decode(order_collect.call(action="file", no=no, kind="punui")["data"]))
         cap = (lambda d: d["품의금액"] or d["합계"])(order_verify.parse_punui(str(pp)))
-        return prepare(str(qp), None if a.연락처없이 else item["phone"], cap)
+        return prepare(str(qp), None if a.연락처없이 else item["phone"], cap, a.연습, no)
     finally:
         import shutil
         shutil.rmtree(tmp, ignore_errors=True)

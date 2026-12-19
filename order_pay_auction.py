@@ -3,7 +3,7 @@ r"""옥션 장바구니에서 «견적서에 적힌 물품만» 골라 주문서
 카드 정보 입력과 [결제하기] 는 이 프로그램이 절대 누르지 않는다 — 결제 담당 선생님이 직접 한다. (order_pay.py 의 옥션판)
 
   .\.venv\Scripts\python.exe -X utf8 order_pay_auction.py 261218-001      접수함의 건에서 옥션 견적서를 받아 준비 («진행» 승인이 있어야 카드 선택까지 간다)
-  .\.venv\Scripts\python.exe -X utf8 order_pay_auction.py --견적서 q.xls --한도 100000 --연습     파일로 직접 (시험용; --연습 = 승인 없이 주문서까지만)
+  .\.venv\Scripts\python.exe -X utf8 order_pay_auction.py --견적서 q.xls --한도 100000 --연습     파일로 주문서를 확인한 뒤 장바구니로 돌아간다
 
 처음 한 번: 뜨는 크롬 창에서 옥션에 학교 공용 계정으로 로그인한다 (이 프로그램은 비밀번호를 모른다·넣지 않는다).
 로그인은 전용 프로필(%LOCALAPPDATA%\neis-automation\chrome_auction)에 남는다.
@@ -61,8 +61,9 @@ def match_rows(quote_lines, rows):
     for ln in quote_lines:
         base = ln["이름"].split(" / ")[0]
         cand = [r for r in rows if norm(r["title"]) == norm(base) and r["id"] not in [p["id"] for p in picked]]
-        if len(cand) > 1:
-            cand = [r for r in cand if all(any(norm(o) in norm(x) or norm(x) in norm(o) for x in r["options"]) for o in ln["이름"].split(" / ")[1:])] or cand
+        options = [norm(o) for o in ln.get("옵션", ln["이름"].split(" / ")[1:]) if norm(o)]
+        if options:
+            cand = [r for r in cand if all(any(o in norm(x) for x in r["options"]) for o in options)]
         if len(cand) != 1:
             problems.append(f"견적 {ln['번호']}번: 장바구니에서 {'찾지 못했습니다' if not cand else '같은 물품이 여러 줄이라 고르지 못했습니다'} ({base[:20]}…)")
             continue
@@ -120,37 +121,46 @@ def prepare(quote_xls, cap, practice, no=None):
         if text != f"주문하기{len(picked)}":
             print(f"✗ 체크한 물품 수가 다릅니다 (견적 {len(picked)}건, 버튼 «{text}»). 멈춥니다")
             return 1
-        btn.click()
-        page.wait_for_url("**/checkout.auction.co.kr/**", timeout=30000)
-        page.wait_for_selector(".total-amount", timeout=30000)
-        page.wait_for_timeout(2000)            # 쿠폰 자동 적용이 끝나길 기다린다
-        total = int(re.sub(r"[^0-9]", "", page.locator(".total-amount").first.inner_text()))
-        notes = []
-        if q["총합계"] is not None and total != q["총합계"]:
-            notes.append(f"주문서 금액 {total:,}원 ≠ 견적서 총합계 {q['총합계']:,}원 (쿠폰 자동 적용으로 달라질 수 있음)")
-        if cap is not None and total > cap:
-            print(f"✗ 주문서 금액 {total:,}원이 품의금액 {cap:,}원을 넘습니다. 멈춥니다 (결제하지 마세요)")
-            return 1
-        if practice:
-            print(f"✓ 연습: 주문서까지 열었습니다 — 물품 {len(picked)}건, 결제 금액 {total:,}원 (결제수단은 고르지 않았습니다)")
+        handed_off = False
+        try:
+            btn.click()
+            page.wait_for_url("**/checkout.auction.co.kr/**", timeout=30000)
+            page.wait_for_selector(".total-amount", timeout=30000)
+            page.wait_for_timeout(2000)            # 쿠폰 자동 적용이 끝나길 기다린다
+            total = int(re.sub(r"[^0-9]", "", page.locator(".total-amount").first.inner_text()))
+            notes = []
+            if q["총합계"] is not None and total != q["총합계"]:
+                notes.append(f"주문서 금액 {total:,}원 ≠ 견적서 총합계 {q['총합계']:,}원 (쿠폰 자동 적용으로 달라질 수 있음)")
+            if cap is not None and total > cap:
+                print(f"✗ 주문서 금액 {total:,}원이 품의금액 {cap:,}원을 넘습니다. 멈춥니다 (결제하지 마세요)")
+                return 1
+            if practice:
+                print(f"✓ 연습: 주문서까지 열었습니다 — 물품 {len(picked)}건, 결제 금액 {total:,}원 (결제수단은 고르지 않았습니다)")
+                for n in notes:
+                    print("  !", n)
+                print("RESULT_JSON=" + json.dumps({"물품": len(picked), "금액": total, "주의": notes, "연습": True}, ensure_ascii=False))
+                return 0
+            if not (no and order_guard.peek_approval(no, total, "auction")):
+                print("유효한 옥션 승인이 없습니다. 결제 담당자에게 주문서 금액을 확인받아 주세요.")
+                return 1
+            page.get_by_text("신용/체크카드", exact=True).first.click()
+            page.get_by_role("tab", name="비씨카드").click()
+            page.wait_for_timeout(1500)
+            asked_id = page.get_by_text("본인인증", exact=False).count() > 0
+            if not order_guard.consume_approval(no, total, mall="auction"):
+                print("옥션 승인을 다시 확인해 주세요.")
+                return 1
+            print(f"✓ 주문서 준비 완료 — 물품 {len(picked)}건, 결제 금액 {total:,}원 (승인 사용됨)")
             for n in notes:
                 print("  !", n)
-            print("RESULT_JSON=" + json.dumps({"물품": len(picked), "금액": total, "주의": notes, "연습": True}, ensure_ascii=False))
-            return 0
-        if not (no and order_guard.consume_approval(no, total)):
-            print(f"✗ «진행» 승인이 없거나 금액이 다릅니다. 결제 담당자가 «진행 {no or '<접수번호>'} <확인코드> {total}» 로 승인해야 합니다. 멈춥니다")
-            return 1
-        page.get_by_text("신용/체크카드", exact=True).first.click()
-        page.get_by_role("tab", name="비씨카드").click()
-        page.wait_for_timeout(1500)
-        asked_id = page.get_by_text("본인인증", exact=False).count() > 0
-        print(f"✓ 주문서 준비 완료 — 물품 {len(picked)}건, 결제 금액 {total:,}원 (승인 사용됨)")
-        for n in notes:
-            print("  !", n)
-        if asked_id:
-            print("  ! «본인인증» 창이 떴습니다. 직접 끝내 주세요 (이 프로그램은 이름·휴대폰을 넣지 않습니다).")
-        print("  → 크롬 창에서 배송지·«비씨카드» 선택을 눈으로 확인하고, 카드 정보 입력과 [결제하기] 는 직접 해 주세요.")
-        print("RESULT_JSON=" + json.dumps({"물품": len(picked), "금액": total, "주의": notes, "본인인증": asked_id}, ensure_ascii=False))
+            if asked_id:
+                print("  ! «본인인증» 창이 떴습니다. 직접 끝내 주세요 (이 프로그램은 이름·휴대폰을 넣지 않습니다).")
+            print("  → 크롬 창에서 배송지·«비씨카드» 선택을 눈으로 확인하고, 카드 정보 입력과 [결제하기] 는 직접 해 주세요.")
+            print("RESULT_JSON=" + json.dumps({"물품": len(picked), "금액": total, "주의": notes, "본인인증": asked_id}, ensure_ascii=False))
+            handed_off = True
+        finally:
+            if not handed_off:
+                order_pay.close_order_page(page, CART)
     return 0
 
 
@@ -159,10 +169,12 @@ def main():
     ap.add_argument("대상", nargs="*")
     ap.add_argument("--견적서")
     ap.add_argument("--한도", type=int)
-    ap.add_argument("--연습", action="store_true", help="승인 없이 주문서까지만 열고 멈춘다")
+    ap.add_argument("--연습", action="store_true", help="주문서를 확인한 뒤 닫습니다")
     a = ap.parse_args()
     if a.견적서:
-        return prepare(a.견적서, a.한도, a.연습)
+        if not a.연습:
+            ap.error("견적서 파일만 사용할 때는 --연습을 붙여 주세요.")
+        return prepare(a.견적서, a.한도, practice=True)
     if not a.대상:
         ap.error("접수번호 또는 --견적서 가 필요합니다")
     no = a.대상[0]
@@ -175,7 +187,7 @@ def main():
         qp, pp = tmp / "q.xls", tmp / "p.pdf"
         try:
             qp.write_bytes(base64.b64decode(order_collect.call(action="file", no=no, kind="quote2")["data"]))
-        except RuntimeError:
+        except order_collect.AttachmentMissing:
             sys.exit("이 접수에는 옥션 견적서가 없습니다.")
         pp.write_bytes(base64.b64decode(order_collect.call(action="file", no=no, kind="punui")["data"]))
         cap = (lambda d: d["품의금액"] or d["합계"])(order_verify.parse_punui(str(pp)))

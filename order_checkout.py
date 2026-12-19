@@ -82,8 +82,7 @@ def _page_total(page):
 
 
 def checkout(no, amount, mode, real, wait_min=10):
-    cfg = order_guard._cfg()
-    res = {"접수번호": no, "금액": amount, "방식": mode, "실결제": real, "결과": "", "주문번호": None}
+    res = {"금액": amount, "방식": mode, "실결제": real, "결과": "", "주문번호": None}
     sel = _sel()
     order_pay.ensure_chrome()
     with sync_playwright() as p:
@@ -104,17 +103,16 @@ def checkout(no, amount, mode, real, wait_min=10):
                      else "여기서 멈추고 사람이 인증서·비밀번호·[결제진행]") + " 을 합니다. 아무것도 누르지 않았습니다.")
             res["결과"] = "연습 완료"
             return res
-        if not (cfg["allow_real_pay"] and not cfg["paused"]):
-            res["결과"] = "실결제가 허용되어 있지 않습니다 (위젯의 «실결제 허용» 이 꺼짐이거나 일시정지)"
-            return res
         pw = None
         if mode == "web":
             pw = getpass.getpass("결제비밀번호 (글자가 안 보입니다, 저장하지 않습니다): ")
             if not pw:
                 res["결과"] = "비밀번호가 비어 있어 멈춥니다"
                 return res
-        if not order_guard.consume_approval(no, amount):
-            res["결과"] = "유효한 승인이 없습니다 (없거나 이미 썼거나 유효 시간이 지났습니다)"
+        order_url = page.url
+        before = page.locator("body").inner_text(timeout=3000)
+        if not order_guard.consume_approval(no, amount, mall="11st", require_real_pay=True):
+            res["결과"] = "결제할 수 없습니다. 위젯의 실결제 허용, 일시정지, 11번가 승인과 한도를 확인해 주세요."
             return res
         _step("[결제하기] 누름")
         with ctx.expect_page(timeout=30000) as pop:
@@ -152,17 +150,19 @@ def checkout(no, amount, mode, real, wait_min=10):
             _step("«일반결제(ISP)» 창에서 인증서 선택 · 결제비밀번호 · [결제진행] 을 사람이 하세요 (기다리는 중)")
         end = time.time() + wait_min * 60
         while time.time() < end:
-            for pg in ctx.pages:
-                try:
-                    body = pg.locator("body").inner_text(timeout=3000)
-                except Exception:
-                    continue
-                if any(t in body for t in sel["done_text"]) and "OrderInfoAction" not in pg.url:
+            if page.is_closed():
+                break
+            try:
+                body = page.locator("body").inner_text(timeout=3000)
+                if (page.url != order_url and not page.locator(sel["pay_button"]).first.is_visible()
+                        and any(t in body and t not in before for t in sel["done_text"])):
                     m = re.search(r"주문번호\D{0,10}(\d{12,20})", body)
                     res["주문번호"] = m.group(1) if m else None
                     res["결과"] = "결제 완료" + ("" if m else " (주문번호를 못 읽음 — 주문내역에서 확인)")
                     return res
-            page.wait_for_timeout(3000)
+            except Exception:
+                pass
+            time.sleep(3)
         res["결과"] = f"{wait_min}분 안에 완료 화면을 확인하지 못했습니다 — 11번가 주문내역에서 결제됐는지 먼저 확인하세요"
         return res
 
@@ -177,7 +177,7 @@ def main():
     ap.add_argument("--끝나면발송", action="store_true")
     a = ap.parse_args()
     if a.최근승인:
-        ap_ = order_guard.latest_approval()
+        ap_ = order_guard.latest_approval(mall="11st")
         if not ap_:
             sys.exit("쓸 수 있는 «진행» 승인이 없습니다 (없거나 유효 시간이 지났습니다).")
         a.접수번호, a.금액 = ap_["no"], ap_["amount"]
@@ -186,10 +186,11 @@ def main():
     mode = a.방식 or order_guard._cfg()["pay_mode"]
     res = checkout(a.접수번호, a.금액, mode, a.실결제)
     print(res["결과"])
-    print("RESULT_JSON=" + json.dumps(res, ensure_ascii=False))
+    print("RESULT_JSON=" + json.dumps({k: v for k, v in res.items() if k != "주문번호"}, ensure_ascii=False))
     if res["결과"].startswith("결제 완료") and res["주문번호"] and a.끝나면발송:
         import subprocess
-        subprocess.run([sys.executable, "-X", "utf8", "order_done.py", a.접수번호, "--주문번호", res["주문번호"]])
+        return subprocess.run([sys.executable, "-X", "utf8", "order_done.py", a.접수번호,
+                               "--몰", "11st", "--주문번호", res["주문번호"]]).returncode
     return 0 if res["결과"] in ("연습 완료",) or res["결과"].startswith("결제 완료") else 1
 
 

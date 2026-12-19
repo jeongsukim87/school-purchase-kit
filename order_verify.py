@@ -6,9 +6,9 @@
 
 통과 조건 (숫자는 전부 코드가 비교한다. AI 는 «같은 물품인지 짝짓기» 에만 쓴다):
   1. 견적서의 모든 줄이 품의 품목 중 하나와 짝지어진다
-  2. 줄마다 결제단가(금액÷수량) ≤ 품의 예상단가
-  3. 같은 품의 품목에 짝지어진 수량 합 ≤ 품의 수량
-  4. 견적서 배송비(선결제+착불) ≤ 품의의 «배송비» 품목 합 (없으면 0)
+  2. 단위가 같은 견적 줄의 결제단가(금액÷수량) ≤ 품의 예상단가
+  3. 같은 품의 품목에 짝지어진 견적 줄의 수량 합(단위가 같은 줄만) ≤ 품의 수량
+  4. 품의 품목에 짝지어진 견적 줄의 금액 합 ≤ 해당 품의 품목 금액
   5. 견적서 총합계 ≤ 품의금액
   주의(반려는 아님): 품의에 있는데 견적에 없는 품목 · 결재 승인일자가 빈 칸 · 짝짓기 확신이 낮음
 
@@ -193,6 +193,7 @@ def parse_quote_auction(path):
         elif "총 구매금액" in k or k.replace(" ", "") == "총구매금액":
             res["총합계"] = v
     if res["총합계"] is None and res["합계"] is not None:
+        res["총액누락"] = True
         res["총합계"] = res["합계"] + res["배송비"]
     for ln in res["줄"]:
         ln["몰"] = "옥션"
@@ -215,6 +216,8 @@ def merge_quotes(quotes):
     if len(quotes) == 1:
         return quotes[0]
     out = {"줄": [], "배송비": 0, "총합계": 0, "합계": 0}
+    if any(q.get("총액누락") for q in quotes):
+        out["총액누락"] = True
     for q in quotes:
         for ln in q["줄"]:
             ln = dict(ln)
@@ -317,10 +320,27 @@ def match_ai(punui_items, quote_lines, model="claude-sonnet-5-5"):
 
 # ───────────────────────── 대조 ─────────────────────────
 # 기준(결제 담당 선생님 정함): 품의가 11번가 물건만 있는 것도 아니고, 할인으로 싸지기도 비싸지기도 한다.
-#   ▸ 결제 총액이 품의금액 이하이고, 품의 줄마다 «견적 금액 합» 이 그 줄 금액 이하이면(= 단가·수량이 더 작거나 같으면) 괜찮다.
+#   ▸ 총액·줄 금액 합과 함께, 단위가 같은 줄은 단가와 수량도 각각 확인한다.
 #   ▸ 묶음(색상·옵션별로 나뉜 줄, «+배송비포함», «총 3개») 은 줄 하나씩이 아니라 «품의 줄 단위로 합쳐서» 비교한다.
 #   ▸ 반려 = 총액이 품의금액 초과 / 읽기 실패 / 견적 대부분이 품의와 무관.   확인필요 = 사람이 한 번 보면 되는 것.
 ROW_CHECK = "확인필요"
+
+
+_PACK = re.compile(
+    r"(?:총\s*)?\d+\s*(?:개\s*(?:입|들이|묶음)?|매|입|권|팩|롤|봉|병|장|통|세트|묶음|박스|ea)\b"
+    r"|세트|묶음|낱개|단품|박스",
+    re.I,
+)
+
+
+def _pack_units(name):
+    """상품명에 적힌 묶음 수와 낱개 표시를 단위 비교에 쓴다."""
+    units = set()
+    for part in _PACK.findall(name.lower()):
+        part = re.sub(r"\s+", "", part)
+        if part not in {"1개", "1ea", "낱개", "단품"}:
+            units.add(part)
+    return units
 
 
 def compare(punui, quote, pairs):
@@ -333,7 +353,7 @@ def compare(punui, quote, pairs):
         tag = f"견적 {q['번호']}번" + (f"({q['몰']})" if q.get("몰") else "")
         if pi is None:
             unmatched_amt += q["금액"]
-            check.append(f"{tag}: 품의서에서 같은 물품을 못 찾았습니다 ({q['이름'][:20]}…)")
+            check.append(f"{tag}: 품의서에서 같은 물품을 못 찾았습니다")
             rows.append({"견적": q["번호"], "품의": None, "확신": conf})
             continue
         if conf < 0.5:
@@ -345,10 +365,21 @@ def compare(punui, quote, pairs):
         amt = sum(q["금액"] for q in qs)
         if amt > p["금액"]:
             check.append(f"품의 {p['순번']}: 견적 {len(qs)}줄 합 {amt:,}원 > 품의 {p['금액']:,}원 (배송비·단위 차이일 수 있음)")
+        units = _pack_units(p["이름"])
+        # 묶음 수 표기가 다르면 같은 단위라고 가정하지 않고 줄 금액 합만 본다.
+        comparable = [q for q in qs if _pack_units(q["이름"]) == units]
+        for q in comparable:
+            if q["단가"] > p["단가"]:
+                check.append(f"품의 {p['순번']}: 견적 {q['번호']}번 단가 {q['단가']:,}원이 품의 단가 {p['단가']:,}원보다 높습니다")
+        qty = sum(q["수량"] for q in comparable)
+        if qty > p["수량"]:
+            check.append(f"품의 {p['순번']}: 견적 수량이 품의 수량보다 많습니다 (견적 {qty:,}, 품의 {p['수량']:,})")
     for pi, p in enumerate(items):
         if "배송비" not in p["이름"] and pi not in grp:
             check.append(f"품의 {p['순번']}: 이번 견적서에 없습니다 (다른 곳에서 사거나 빠진 물품)")
     cap = punui["품의금액"] or punui["합계"]
+    if quote["총합계"] is None or quote["합계"] is None or quote.get("총액누락"):
+        check.append("견적서에서 합계나 총합계를 읽지 못했습니다. 원본에서 금액을 확인해 주세요.")
     if cap is not None and quote["총합계"] is not None and quote["총합계"] > cap:
         bad.append(f"총액: 품의금액 {cap:,}원 < 견적 총합계 {quote['총합계']:,}원")
     goods = sum(q["금액"] for q in quote["줄"]) or 1
@@ -404,6 +435,13 @@ def selftest():
     ok = Q([("삼성SDI 18650 INR18650-30Q 3000mAh 보호회로", 2, 7000)], 3000, 17000)
     assert run(ok) == ROW_OK, "통과 사례"
     assert run(Q([("삼성SDI 18650 INR18650-30Q 3000mAh", 2, 8000)], 3000, 19000)) == ROW_CHECK, "단가 초과(총액은 안 넘음) → 확인필요"
+    name = P["품목"][0]["이름"]
+    assert run(Q([(name, 1, 8000)], 3000, 11000)) == ROW_CHECK, "총액과 줄 금액은 이내, 단가만 초과"
+    assert run(Q([(name, 2, 4000), (name, 1, 4000)], 3000, 15000)) == ROW_CHECK, "같은 품목의 견적 수량 합만 초과"
+    assert run(Q([(name + " 총 2개", 1, 14000)], 3000, 17000)) == ROW_OK, "묶음 단위를 맞출 수 없으면 줄 금액 합만 비교"
+    assert run({**ok, "총합계": None}) == ROW_CHECK, "총합계 누락"
+    assert run({**ok, "합계": None}) == ROW_CHECK, "합계 누락"
+    assert run(Q([(name, 1, 0)], 0, 0)) == ROW_OK, "0원은 누락이 아님"
     assert run(Q([("삼성SDI 18650 INR18650-30Q 3000mAh", 3, 7000)], 3000, 24000)) == ROW_BAD, "총액 초과"
     assert run(Q([("삼성SDI 18650 INR18650-30Q 3000mAh", 2, 7000)], 5000, 19000)) == ROW_OK, "배송비는 총액·줄 합으로만 본다"
     assert run(Q([("공주 생일 파티 용품 세트", 1, 5000)], 3000, 8000)) == ROW_BAD, "다른 물품"
@@ -430,9 +468,11 @@ def selftest():
     assert [x["번호"] for x in m["줄"]] == [1, 2, 3] and m["총합계"] == 58600 and m["배송비"] == 3000, "견적서 합치기"
     rm = compare(S, m, match_text(S["품목"], m["줄"]))
     assert rm["판정"] == ROW_OK, f"두 곳에 나눠 산 품의는 합쳐서 통과해야 함: {rm}"
+    incomplete = merge_quotes([a, {**b, "총합계": None}])
+    assert compare(S, incomplete, match_text(S["품목"], incomplete["줄"]))["판정"] == ROW_CHECK, "두 견적 중 한 장의 총합계 누락"
     only = compare(S, a, match_text(S["품목"], a["줄"]))
     assert only["판정"] == ROW_CHECK, "한 곳 견적서만 있으면 빠진 물품 때문에 확인필요"
-    print("자체 시험 6건 + 두 곳 합치기 통과", [x[2] for x in pr])
+    print("서류 대조 자체 시험 모두 통과")
 
 
 if __name__ == "__main__":

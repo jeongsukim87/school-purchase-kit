@@ -9,9 +9,13 @@
 """
 import hmac
 import json
+import msvcrt
 import re
 import secrets
 import sys
+import tempfile
+import time
+from contextlib import contextmanager
 from datetime import datetime, timedelta
 
 from pathlib import Path
@@ -22,6 +26,7 @@ DEFAULTS = {"approver": "", "max_amount_per_order": 500000, "max_amount_per_day"
             "max_orders_per_day": 5, "code_ttl_minutes": 30, "require_amount_retype": True, "paused": False,
             "pay_mode": "manual", "allow_real_pay": False}
 MAX_WRONG = 3
+LOCK_TIMEOUT = 5
 
 
 def _paths():
@@ -30,9 +35,37 @@ def _paths():
 
 
 def save_cfg(c):
-    p = _paths()[0]
+    with _state_lock():
+        _write_json(_paths()[0], c)
+
+
+@contextmanager
+def _state_lock():
+    p = _paths()[1].with_suffix(".lock")
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps(c, ensure_ascii=False, indent=1), encoding="utf-8")
+    # 잠금 파일은 남겨 두고, 프로세스가 끝나면 운영체제가 잠금을 풉니다.
+    with p.open("a+b") as f:
+        end = time.monotonic() + LOCK_TIMEOUT
+        while True:
+            f.seek(0)
+            try:
+                msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+                break
+            except OSError as exc:
+                if time.monotonic() >= end:
+                    raise TimeoutError("승인 기록이 사용 중입니다. 잠시 뒤 다시 시도해 주세요.") from exc
+                time.sleep(0.05)
+        yield
+
+
+def _write_json(p, data):
+    with tempfile.NamedTemporaryFile(dir=p.parent, delete=False) as f:
+        temp = Path(f.name)
+    try:
+        temp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        temp.replace(p)
+    finally:
+        temp.unlink(missing_ok=True)
 
 
 def _cfg():
@@ -43,21 +76,21 @@ def _cfg():
     return c
 
 
-def _load():
+def _load(now=None):
     p = _paths()[1]
-    s = {"pending": {}, "approved": []}
+    s = {"pending": {}, "approved": [], "done_malls": {}}
     if p.exists():
         s.update(json.loads(p.read_text(encoding="utf-8")))
-    cut = (datetime.now() - timedelta(days=7)).isoformat()
+    cut = ((now or datetime.now()) - timedelta(days=7)).isoformat()
     s["pending"] = {k: v for k, v in s["pending"].items() if v["created_iso"] >= cut}
-    s["approved"] = [a for a in s["approved"] if a["time_iso"] >= cut]
+    s["approved"] = [a for a in s["approved"] if (a.get("consumed_iso") or a["time_iso"]) >= cut]
+    done = {k: {m: t for m, t in v.items() if t >= cut} for k, v in s["done_malls"].items()}
+    s["done_malls"] = {k: v for k, v in done.items() if v}
     return s
 
 
 def _save(s):
-    p = _paths()[1]
-    p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps(s, ensure_ascii=False), encoding="utf-8")
+    _write_json(_paths()[1], s)
 
 
 def _today(s, now):
@@ -65,8 +98,7 @@ def _today(s, now):
     return len(t), sum(a["amount"] for a in t)
 
 
-def _limit_error(c, s, amount, now):
-    n, total = _today(s, now)
+def _limit_error(c, amount, n, total):
     if amount <= 0:
         return "금액이 올바르지 않습니다"
     if amount > c["max_amount_per_order"]:
@@ -78,17 +110,26 @@ def _limit_error(c, s, amount, now):
     return None
 
 
-def new_request(no, amount, now=None):
-    now = now or datetime.now()
-    c, s = _cfg(), _load()
+def new_request(no, amount, mall="11st", now=None):
+    with _state_lock():
+        return _new_request(no, int(amount), mall, now or datetime.now())
+
+
+def _new_request(no, amount, mall, now):
+    c, s = _cfg(), _load(now)
+    if mall not in ("11st", "auction"):
+        return {"error": "11번가 또는 옥션을 골라 주세요"}
     if c["paused"]:
         return {"error": "결제 승인이 일시정지 상태입니다"}
-    e = _limit_error(c, s, int(amount), now)
+    p = s["pending"].get(no)
+    if p and not p["used"] and now.isoformat() <= p["expires_iso"] and p.get("mall", "11st") != mall:
+        return {"error": "같은 접수의 다른 쇼핑몰 승인을 기다리는 중입니다"}
+    e = _limit_error(c, amount, *_today(s, now))
     if e:
         return {"error": e}
     code = f"{secrets.randbelow(10000):04d}"
     exp = now + timedelta(minutes=c["code_ttl_minutes"])
-    s["pending"][no] = {"code": code, "amount": int(amount), "created_iso": now.isoformat(),
+    s["pending"][no] = {"code": code, "amount": amount, "mall": mall, "created_iso": now.isoformat(),
                         "expires_iso": exp.isoformat(), "used": False, "wrong": 0}
     _save(s)
     return {"code": code, "expires_iso": exp.isoformat()}
@@ -97,20 +138,24 @@ def new_request(no, amount, now=None):
 _RE = re.compile(r"^\W*진행\s+(\d{6}-\d{3})\s+(\d{4})(?:\s+([\d,]+)\s*원?)?\s*$")
 
 
-def parse_approval(text):
+def parse_approval(text, cfg=None):
     m = _RE.match((text or "").strip())
     if not m:
         return None
     if m.group(3) is None:
-        if _cfg()["require_amount_retype"]:
+        if (cfg if cfg is not None else _cfg())["require_amount_retype"]:
             return None
         return {"no": m.group(1), "code": m.group(2), "amount": None}
     return {"no": m.group(1), "code": m.group(2), "amount": int(m.group(3).replace(",", ""))}
 
 
 def verify_approval(sender, text, now=None):
-    now = now or datetime.now()
-    c, s = _cfg(), _load()
+    with _state_lock():
+        return _verify_approval(sender, text, now or datetime.now())
+
+
+def _verify_approval(sender, text, now):
+    c, s = _cfg(), _load(now)
     no = None
 
     def no_(reason):
@@ -121,7 +166,7 @@ def verify_approval(sender, text, now=None):
         return no_("결제 담당자가 설정되지 않았습니다")
     if re.sub(r"\s", "", sender or "") != re.sub(r"\s", "", c["approver"]):
         return no_("승인 권한자가 아닙니다")
-    a = parse_approval(text)
+    a = parse_approval(text, c)
     if not a:
         return no_("형식이 «진행 접수번호 확인코드 금액» 이 아닙니다")
     no = a["no"]
@@ -138,55 +183,114 @@ def verify_approval(sender, text, now=None):
             msg += " — 3회 틀려 이 건의 승인이 무효가 되었습니다"
         _save(s)
         return no_(msg)
-    e = _limit_error(c, s, p["amount"], now)
+    e = _limit_error(c, p["amount"], *_today(s, now))
     if e:
         return no_(e)
     p["used"] = True
-    s["approved"].append({"no": no, "amount": p["amount"], "time_iso": now.isoformat(), "consumed": False})
+    s["approved"].append({"no": no, "amount": p["amount"], "mall": p.get("mall", "11st"),
+                          "time_iso": now.isoformat(), "consumed": False})
     _save(s)
     return {"ok": True, "no": no, "amount": p["amount"], "reason": ""}
 
 
-def latest_approval(now=None):
-    """아직 결제에 쓰지 않은, 유효 시간 안의 가장 최근 승인 {no, amount} 또는 None"""
-    now = now or datetime.now()
-    ttl = timedelta(minutes=_cfg()["code_ttl_minutes"])
-    ok = [a for a in _load()["approved"] if not a.get("consumed") and now - datetime.fromisoformat(a["time_iso"]) <= ttl]
-    return {"no": ok[-1]["no"], "amount": ok[-1]["amount"]} if ok else None
+def _valid_approvals(s, c, now, mall):
+    ttl = timedelta(minutes=c["code_ttl_minutes"])
+    return (a for a in reversed(s["approved"]) if not a.get("consumed")
+            and (mall is None or a.get("mall", "11st") == mall)
+            and timedelta(0) <= now - datetime.fromisoformat(a["time_iso"]) <= ttl)
 
 
-def consume_approval(no, amount, now=None):
-    """결제 진행 직전에 부른다. 승인이 있고(미사용·유효 시간 안·금액 일치) 처음 쓰는 것이면 사용 처리하고 True"""
-    now = now or datetime.now()
-    s = _load()
-    ttl = timedelta(minutes=_cfg()["code_ttl_minutes"])
-    for a in s["approved"]:
-        if (a["no"] == no and a["amount"] == int(amount) and not a.get("consumed")
-                and now - datetime.fromisoformat(a["time_iso"]) <= ttl):
-            a["consumed"] = True
-            _save(s)
-            return True
-    return False
+def latest_approval(now=None, *, mall=None):
+    """아직 쓰지 않은 승인 중 유효한 가장 최근 승인을 돌려줍니다."""
+    with _state_lock():
+        now = now or datetime.now()
+        a = next(_valid_approvals(_load(now), _cfg(), now, mall), None)
+        return {"no": a["no"], "amount": a["amount"], "mall": a.get("mall", "11st")} if a else None
+
+
+def limit_ok(amount, *, _snapshot=None):
+    """오늘 실제로 사용 처리한 승인과 이번 금액이 한도 안인지 확인합니다."""
+    if _snapshot is None:
+        with _state_lock():
+            now = datetime.now()
+            return limit_ok(amount, _snapshot=(_load(now), _cfg(), now))
+    s, c, now = _snapshot
+    today = now.date().isoformat()
+    used = [a for a in s["approved"] if a.get("consumed")
+            and (a.get("consumed_iso") or a["time_iso"])[:10] == today]
+    return _limit_error(c, int(amount), len(used), sum(a["amount"] for a in used)) is None
+
+
+def _matching_approval(no, amount, mall, s, c, now):
+    if c["paused"] or not limit_ok(amount, _snapshot=(s, c, now)):
+        return None
+    return next((a for a in _valid_approvals(s, c, now, mall)
+                 if a["no"] == no and a["amount"] == int(amount)), None)
+
+
+def peek_approval(no, amount, mall):
+    with _state_lock():
+        now = datetime.now()
+        return _matching_approval(no, amount, mall, _load(now), _cfg(), now) is not None
+
+
+def consume_approval(no, amount, mall=None, *, now=None, require_real_pay=False):
+    """결제 직전에 최신 설정과 승인을 확인하고 한 번만 사용 처리합니다."""
+    with _state_lock():
+        now = now or datetime.now()
+        s, c = _load(now), _cfg()
+        if require_real_pay and not c["allow_real_pay"]:
+            return False
+        a = _matching_approval(no, amount, mall, s, c, now)
+        if a is None:
+            return False
+        a["consumed"] = True
+        a["consumed_iso"] = now.isoformat()
+        _save(s)
+        return True
 
 
 def revoke(no):
-    s = _load()
-    s["pending"].pop(no, None)
-    _save(s)
+    with _state_lock():
+        s = _load()
+        s["pending"].pop(no, None)
+        _save(s)
+
+
+def mark_mall_done(no, mall):
+    with _state_lock():
+        now = datetime.now()
+        s = _load(now)
+        s["done_malls"].setdefault(no, {}).setdefault(mall, now.isoformat())
+        _save(s)
+
+
+def mall_done_set(no):
+    with _state_lock():
+        return set(_load()["done_malls"].get(no, {}))
 
 
 def status(now=None):
-    n, total = _today(_load(), now or datetime.now())
+    with _state_lock():
+        now = now or datetime.now()
+        n, total = _today(_load(now), now)
     return {"오늘_승인건수": n, "오늘_승인합계": total}
 
 
 def _selftest():
-    import os
-    import tempfile
-    d = tempfile.mkdtemp()
-    os.environ["NEIS_CONFIG_DIR"] = d
     global CONFIG_DIR
-    CONFIG_DIR = Path(d)
+    with tempfile.TemporaryDirectory() as d:
+        old_dir = CONFIG_DIR
+        CONFIG_DIR = Path(d)
+        try:
+            return _run_selftest()
+        finally:
+            CONFIG_DIR = old_dir
+
+
+def _run_selftest():
+    import subprocess
+
     cfgp, stp = _paths()
     res = []
 
@@ -242,6 +346,52 @@ def _selftest():
     chk("일시정지", "error" in ask("261218-011", 1000))
     reset(approver="")
     chk("담당자 미설정", not verify_approval("담당자A", "진행 261218-010 1234 1000")["ok"])
+    reset()
+    no = "261218-030"
+    r = ask(no, 1000, mall="auction")
+    chk("다른 쇼핑몰의 대기 승인 보호", "error" in ask(no, 1000))
+    reply = f"진행 {no} {r['code']} 1000"
+    save_cfg({"approver": "담당자A", "paused": True})
+    chk("일시정지 후 답장 승인 거절", not verify_approval("담당자A", reply)["ok"])
+    save_cfg({"approver": "담당자A"})
+    chk("옥션 승인 기록", verify_approval("담당자A", reply)["ok"]
+        and (latest_approval() or {}).get("mall") == "auction")
+    chk("쇼핑몰 불일치 거절", not peek_approval(no, 1000, "11st") and not consume_approval(no, 1000, "11st"))
+    chk("승인을 쓰지 않고 확인", peek_approval(no, 1000, "auction") and peek_approval(no, 1000, "auction"))
+    save_cfg({"paused": True})
+    chk("일시정지 후 사용 거절", not consume_approval(no, 1000, "auction"))
+    save_cfg({"max_orders_per_day": 0})
+    chk("바뀐 하루 한도 적용", not consume_approval(no, 1000, "auction"))
+    save_cfg({})
+    chk("같은 쇼핑몰의 승인 사용", consume_approval(no, 1000, "auction"))
+    mark_mall_done(no, "auction")
+    mark_mall_done(no, "11st")
+    chk("몰별 완료 기록 보존 및 정리", mall_done_set(no) == {"auction", "11st"}
+        and not _load(datetime.now() + timedelta(days=8))["done_malls"])
+    reset(max_orders_per_day=1)
+    midnight = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+    before, after = midnight - timedelta(minutes=5), midnight + timedelta(minutes=5)
+    for i, when in enumerate((before, after)):
+        test_no = f"261218-04{i}"
+        r = ask(test_no, 1000, now=when)
+        verify_approval("담당자A", f"진행 {test_no} {r['code']} 1000", now=when)
+    chk("자정이 지나면 사용한 날의 한도 적용", consume_approval("261218-040", 1000, now=after)
+        and not consume_approval("261218-041", 1000, now=after))
+    env = {**os.environ, "NEIS_CONFIG_DIR": str(CONFIG_DIR)}
+    child = (
+        "import order_guard as g, sys\n"
+        "g.LOCK_TIMEOUT = 0.15\n"
+        "try:\n"
+        "    g.revoke('261218-030')\n"
+        "except TimeoutError:\n"
+        "    sys.exit(2)\n"
+    )
+    with _state_lock():
+        locked = subprocess.run([sys.executable, "-B", "-X", "utf8", "-c", child],
+                                cwd=Path(__file__).resolve().parent, env=env, timeout=10)
+    unlocked = subprocess.run([sys.executable, "-B", "-X", "utf8", "-c", child],
+                              cwd=Path(__file__).resolve().parent, env=env, timeout=10)
+    chk("다른 프로세스 잠금과 시간 초과", locked.returncode == 2 and unlocked.returncode == 0)
     print("전체", "통과" if all(res) else "실패", f"({sum(res)}/{len(res)})")
     return all(res)
 
@@ -256,9 +406,7 @@ def setup():
         v = input(f"{label} [{c[k]}]: ").strip().replace(",", "")
         if v.isdigit():
             c[k] = int(v)
-    p = _paths()[0]
-    p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps(c, ensure_ascii=False, indent=1), encoding="utf-8")
+    save_cfg(c)
     print("저장했습니다 (결제 담당자 " + ("설정됨" if c["approver"] else "비어 있음 — 모든 승인이 거절됩니다") + ")")
 
 

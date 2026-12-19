@@ -143,19 +143,22 @@ class Widget:
         order_guard.save_cfg(c)
 
     def start_checkout(self):
-        a = order_guard.latest_approval()
+        a = order_guard.latest_approval(mall="11st")
         if not a:
             messagebox.showinfo("승인된 건 없음", "쓸 수 있는 «진행» 승인이 없습니다 (없거나 유효 시간이 지났습니다).")
             return
         c = order_guard._cfg()
         real = c["allow_real_pay"] and not c["paused"]
-        if not messagebox.askyesno("결제 진행", f"접수번호 {a['no']} · {a['amount']:,}원\n방식: "
+        if not messagebox.askyesno("결제 진행", f"11번가 · {a['amount']:,}원\n방식: "
                                    f"{'사람이 입력' if c['pay_mode'] == 'manual' else '자동 입력'}\n"
                                    + ("★ 실결제로 진행합니다." if real else "연습 모드입니다 (아무것도 결제되지 않습니다).") + "\n\n새 CMD 창을 열까요?"):
             return
         import os
         import subprocess
-        cmd = [sys.executable, "-X", "utf8", "order_checkout.py", "--최근승인"] + (["--실결제"] if real else [])
+        cmd = [sys.executable, "-X", "utf8", "order_checkout.py", "--접수번호", a["no"],
+               "--금액", str(a["amount"]), "--방식", c["pay_mode"]]
+        if real:
+            cmd.append("--실결제")
         subprocess.Popen(["cmd", "/k"] + cmd, cwd=os.path.dirname(os.path.abspath(__file__)),
                          creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0))
 
@@ -181,7 +184,7 @@ class Widget:
         n, tot = st["오늘_승인건수"], st["오늘_승인합계"]
         self.stats.config(text=f"오늘 승인  {n} / {c['max_orders_per_day']}건\n오늘 합계  {tot:,} / {c['max_amount_per_day']:,}원")
         a = order_guard.latest_approval()
-        self.pending.config(text=(f"승인 대기 결제: {a['no']} · {a['amount']:,}원" if a else "승인 대기 결제: 없음"))
+        self.pending.config(text=(f"승인 대기 결제: {a['amount']:,}원" if a else "승인 대기 결제: 없음"))
         self.root.after(5000, self.refresh)
 
     def poll_queue(self):
