@@ -910,7 +910,7 @@
     </details>
 
     <!-- K-1 -->
-    <details class="chapter">
+<details class="chapter">
       <summary>
         <div class="summary-left">
           <span class="chapter-code">K-1</span>
@@ -935,20 +935,21 @@
           <pre id="prompt-k1">[공통]
 너는 지금 어느 학교 선생님의 윈도우 컴퓨터에서 켜졌어. 이 선생님은 개발자가 아니야. 전부 한국어 존댓말로 쉬운 말로, 한 번에 한 단계씩, 끝나면 «다음 갈까요?» 하고 물어봐. 명령은 네가 직접 실행하고, 선생님께는 붙여넣기·[허용] 누르기·로그인·앱 껐다 켜기만 부탁해. 일하는 폴더는 바탕화면의 「품의결제」 폴더이고, 키트는 그 안의 「키트」 폴더야(없으면 이 장의 내용대로 만들어). 파이썬은 `.\.venv\Scripts\python.exe -X utf8 파일.py` 꼴로 돌려. 빨간 글씨가 나오면 먼저 «잘못하신 게 아닙니다» 라고 말해. 개인정보·접수 코드·열쇠·비밀번호·확인코드·카드 정보를 대화에 적거나 파일에 남기지 마. 비밀번호·열쇠는 선생님이 직접 입력창(CMD)에 넣게 하고 너는 값을 보지 마. [결제하기]·[결제진행] 은 누르지 말고 카드·인증서 비밀번호는 입력하지 마. 쿨메신저 보내기는 항상 초안(send=false) 먼저. 커밋·푸시·삭제 버튼 금지. 됐다고 말하기 전에 실제로 돌려 보고, 확인 못 한 건 «확인 못 했다» 고 말해.
 
-바탕화면에 「품의결제」 폴더가 없으면 만들어. git 이 있는지 `git --version` 으로 봐. 없으면 `winget install --id Git.Git -e --accept-package-agreements --accept-source-agreements` 로 설치하고(선생님께 [예]/[허용] 부탁), 설치 직후 git 이 안 잡히면 `C:\Program Files\Git\cmd\git.exe` 를 전체 경로로 써. 「품의결제」 안에서 `git clone https://github.com/jeongsukim87/school-purchase-kit.git 키트` 를 실행해. git 을 못 쓰는 상황이면 대신 https://github.com/jeongsukim87/school-purchase-kit/archive/refs/heads/main.zip 을 PowerShell 로 내려받아(내려받기 전에 선생님께 파일 이름·주소·용도를 말하고 허락을 받아) 「품의결제」 안에 풀고 폴더 이름을 「키트」 로 바꿔. 끝나면 키트 폴더 안 AGENTS.md(없으면 CLAUDE.md)와 안내/00_읽어보세요.md 를 읽고, 앞으로 그 규칙을 따를 거라고 알려줘. 키트 폴더 파일 목록(이름만)을 보여주고, 내가 이 안티그래비티 창에서 [파일] → [폴더 열기] 로 「품의결제\키트」 를 열어야 하면, 눌러야 할 메뉴를 한 단계씩 알려줘(열고 나면 «이 폴더를 신뢰하시겠습니까?» 같은 창에 [예] 를 누르라고도 알려줘).</pre>
+바탕화면에 「품의결제」 폴더가 없으면 만들어. git 이 있는지 `git --version` 으로 봐. 없으면 `winget install --id Git.Git -e --accept-package-agreements --accept-source-agreements` 로 설치하고(선생님께 [예]/[허용] 부탁), 설치 직후 git 이 안 잡히면 `C:\Program Files\Git\cmd\git.exe` 를 전체 경로로 써. 「품의결제」 안에서 `git clone https://github.com/jeongsukim87/school-purchase-kit.git 키트` 를 실행해. git 을 못 쓰는 상황이면 대신 https://github.com/jeongsukim87/school-purchase-kit/archive/refs/heads/main.zip 을 PowerShell 로 내려받아(내려받기 전에 선생님께 파일 이름·주소·용도를 말하고 허락을 받아) 압축을 풀고, 풀고 나서 열린 폴더 안에 설치.ps1 과 order_collect.py 가 함께 보이도록 정리해(폴더가 한 겹 더 있으면 그 안쪽 폴더를 써). 학교 PC 에서 설치·USB 가 막히면 전산 담당 선생님께 요청하시라고 안내해. 끝나면 키트 폴더 안 AGENTS.md(없으면 CLAUDE.md)와 안내/00_읽어보세요.md 를 읽고, 앞으로 그 규칙을 따를 거라고 알려줘. 폴더 안에 설치.ps1 과 order_collect.py 가 함께 있는지 파일 목록(이름만)을 보여주고, 내가 이 안티그래비티 창에서 [파일] → [폴더 열기] 로 그 폴더를 열어야 하면, 눌러야 할 메뉴를 한 단계씩 알려줘(폴더가 한 겹 더 있으면 설치.ps1 과 order_collect.py 가 함께 보이는 안쪽 폴더를 열고, 열고 나면 «이 폴더를 신뢰하시겠습니까?» 같은 창에 [예] 를 누르라고도 알려줘).</pre>
         </div>
 
         <div class="feedback-grid">
           <div class="success-box">
             <div class="box-title">✓ 이렇게 보이면 성공</div>
-            <p>바탕화면의 「품의결제\키트」 폴더 안에 <code class="inline">order_*.py</code>, <code class="inline">설치.ps1</code>, <code class="inline">안내</code>, <code class="inline">쿨메신저</code> 폴더가 보입니다.</p>
+            <p>풀고 나서 열린 폴더 안에 <code class="inline">설치.ps1</code>과 <code class="inline">order_collect.py</code>가 함께 보이면 정상입니다(<code class="inline">안내</code>, <code class="inline">쿨메신저</code> 폴더도 함께 보입니다). 폴더가 한 겹 더 있으면 그 안쪽 폴더를 여세요.</p>
           </div>
           <div class="warn-box">
             <div class="box-title">! 막혔을 때 (잘못하신 게 아닙니다)</div>
             <ul>
               <li><strong>winget이 없다고 나올 때:</strong> 구버전 윈도우에서 흔한 일입니다. AI가 ZIP 내려받기 방식으로 대신 진행합니다.</li>
               <li><strong>git 설치 직후 인식이 안 될 때:</strong> AI 앱을 다시 열거나 전체 경로(<code class="inline">C:\Program Files\Git\cmd\git.exe</code>)를 쓰면 해결됩니다.</li>
-              <li><strong>학교 망에서 GitHub 접속이 안 될 때:</strong> 집 PC에서 내려받아 USB로 <code class="inline">키트.zip</code>을 복사해 바탕화면 「품의결제\키트」에 풀어 주세요.</li>
+              <li><strong>학교 망에서 GitHub 접속이 안 될 때:</strong> 집 PC에서 ZIP 파일을 내려받아 옮긴 뒤 압축을 푸세요. 풀고 나서 열린 폴더 안에 <code class="inline">설치.ps1</code>과 <code class="inline">order_collect.py</code>가 함께 보여야 정상이며, 폴더가 한 겹 더 있으면 그 안쪽 폴더를 여세요.</li>
+              <li><strong>학교 PC에서 설치·USB가 막힐 때:</strong> 보안 정책으로 설치나 USB 사용이 제한된 경우이므로 전산 담당 선생님께 요청해 주세요.</li>
             </ul>
           </div>
         </div>
@@ -1016,12 +1017,12 @@
       </summary>
       <div class="chapter-body">
         <div class="info-box">
-          <strong>미리 알아두기:</strong> 이 키트가 쓰는 외부 연결(MCP)은 <strong>쿨메신저 하나뿐</strong>이며, 키트 폴더의 <code class="inline">.mcp.json</code>에 이미 적혀 있습니다. 구글·깃허브·추가 플러그인 연결은 필요 없습니다. (접수함은 웹 주소로, 11번가는 크롬으로 통신합니다.)
+          <strong>미리 알아두기:</strong> 이 키트가 쓰는 외부 연결(MCP)은 <strong>쿨메신저 하나뿐</strong>이며, 키트 폴더의 <code class="inline">.mcp.json</code>에 기본 정보가 들어 있습니다. 안티그래비티 연결은 아래 프롬프트로 AI에게 맡기면 되고, 구글·깃허브·추가 플러그인 연결은 필요 없습니다. (접수함은 웹 주소로, 11번가·옥션은 크롬으로 통신합니다.)
         </div>
 
         <div class="todo-box">
           <div class="label">선생님이 할 일</div>
-          <p>쿨메신저를 켜고 로그인해 둔 상태에서 아래 프롬프트를 붙여넣으세요. 안내에 따라 안티그래비티를 한 번 껐다 켜고, 같은 폴더를 다시 열어 주세요. 도구를 써도 되느냐는 창이 뜨면 <strong>[허용]</strong>을 눌러 주세요.</p>
+          <p>쿨메신저를 켜고 로그인해 둔 상태에서 AI 채팅에 아래 프롬프트를 붙여넣어 MCP 등록을 맡기세요. 안내에 따라 안티그래비티를 완전히 껐다 켜고 같은 폴더를 다시 열어 주세요. 도구를 써도 되느냐는 창이 뜨면 <strong>[허용]</strong>을 눌러 주세요. 막히면 화면을 가린 스크린샷 대신 오류 문구만 복사해 알려 주세요.</p>
         </div>
 
         <div class="prompt-wrap">
@@ -1032,19 +1033,23 @@
           <pre id="prompt-k3">[공통]
 너는 지금 어느 학교 선생님의 윈도우 컴퓨터에서 켜졌어. 이 선생님은 개발자가 아니야. 전부 한국어 존댓말로 쉬운 말로, 한 번에 한 단계씩, 끝나면 «다음 갈까요?» 하고 물어봐. 명령은 네가 직접 실행하고, 선생님께는 붙여넣기·[허용] 누르기·로그인·앱 껐다 켜기만 부탁해. 일하는 폴더는 바탕화면의 「품의결제」 폴더이고, 키트는 그 안의 「키트」 폴더야(없으면 이 장의 내용대로 만들어). 파이썬은 `.\.venv\Scripts\python.exe -X utf8 파일.py` 꼴로 돌려. 빨간 글씨가 나오면 먼저 «잘못하신 게 아닙니다» 라고 말해. 개인정보·접수 코드·열쇠·비밀번호·확인코드·카드 정보를 대화에 적거나 파일에 남기지 마. 비밀번호·열쇠는 선생님이 직접 입력창(CMD)에 넣게 하고 너는 값을 보지 마. [결제하기]·[결제진행] 은 누르지 말고 카드·인증서 비밀번호는 입력하지 마. 쿨메신저 보내기는 항상 초안(send=false) 먼저. 커밋·푸시·삭제 버튼 금지. 됐다고 말하기 전에 실제로 돌려 보고, 확인 못 한 건 «확인 못 했다» 고 말해.
 
-내가 쓰는 AI 도구는 Google 안티그래비티야. 키트 폴더의 .mcp.json 에 coolmessenger 서버 정의가 있어(command 는 ./.venv/Scripts/python.exe 꼴 — 윈도우는 ./ 가 없으면 못 찾는다). 안티그래비티는 이 파일을 자동으로 읽지 않을 수 있으니, 안티그래비티의 MCP 서버 설정(에이전트 패널의 «…» 메뉴 → MCP Servers → Manage MCP Servers → View raw config 처럼 «MCP 서버 관리/원본 설정 보기» 에 해당하는 곳)에 같은 서버를 등록해 줘. 등록할 내용은 이 값이야: 서버 이름 coolmessenger, command = 키트 폴더의 .venv\Scripts\python.exe 의 «전체 경로», args = ["-X","utf8","<키트 전체 경로>\쿨메신저\coolmessenger_mcp.py"]. 메뉴 이름이 내가 말한 것과 다르면 화면에 보이는 이름대로 안내하고, 설정 파일을 직접 고쳐야 하면 어느 파일인지 알려주고 기존 내용을 지우지 말고 이 서버만 추가해. 등록한 뒤 안티그래비티를 한 번 껐다 켜고 같은 「품의결제\키트」 폴더를 다시 열어 달라고 안내해. 다시 열리면 도구 목록에 쿨메신저 도구가 보이는지 확인하고, 쿨메신저 상태 확인 도구(check_coolmessenger_status)를 한 번 불러 «쿨메신저 켜짐/로그인됨» 을 알려줘(읽기만, 아무것도 보내지 마). 쿨메신저가 꺼져 있으면 켜고 로그인하시라고 말해.</pre>
+내가 쓰는 AI 도구는 Google 안티그래비티야. 키트 폴더의 .mcp.json 에 coolmessenger 서버 기본 정보가 들어 있는데, 안티그래비티는 이 파일을 자동으로 읽지 않을 수 있어. 네가 안티그래비티의 MCP 설정에 coolmessenger 서버를 직접 등록해 줘(기존 설정은 지우지 말고 이 서버만 추가). 등록할 경로는 `./` 같은 상대경로 대신 반드시 전체 경로로 써 줘: 서버 이름 coolmessenger, command = 키트 폴더 안 `.venv\Scripts\python.exe` 의 전체 경로, args = ["-X", "utf8", "<키트 전체 경로>\쿨메신저\coolmessenger_mcp.py"]. 등록 과정에서 막히면 스크린샷을 부탁하지 말고 화면에 뜬 오류 문구만 받아서 안내해 줘. 등록이 끝나면 안티그래비티를 완전히 껐다 켜고 같은 「품의결제\키트」 폴더를 다시 열어 달라고 안내해. 다시 열리면 성공 확인을 두 가지로 나눠서 해 줘: ① 네가 쓸 수 있는 쿨메신저 도구 목록을 먼저 보여 줘. ② 쿨메신저 조직도가 실제로 열리는지 확인해 줘(열기·확인만 하고 아무것도 보내지 마, 조직도의 이름·부서·창 제목 같은 개인정보는 대화에 적지 마). 쿨메신저가 꺼져 있거나 로그인 전이면 켜고 로그인하시라고 말해.</pre>
         </div>
 
         <div class="feedback-grid">
           <div class="success-box">
             <div class="box-title">✓ 이렇게 보이면 성공</div>
-            <p>쿨메신저 상태 확인 결과에서 <strong>«쿨메신저 켜짐 / 로그인됨»</strong> 이라고 표시됩니다.</p>
+            <ul>
+              <li><strong>① 도구 목록 확인:</strong> AI가 쓸 수 있는 <strong>쿨메신저 도구 목록</strong>을 보여 줍니다.</li>
+              <li><strong>② 조직도 열기 확인:</strong> 실제로 <strong>쿨메신저 조직도</strong>가 열립니다.</li>
+            </ul>
           </div>
           <div class="warn-box">
             <div class="box-title">! 막혔을 때 (잘못하신 게 아닙니다)</div>
             <ul>
-              <li><strong>MCP 목록에서 빠져 있을 때:</strong> AI 앱을 완전히 종료했다가 다시 열고, <code class="inline">.mcp.json</code> 안의 경로가 <code class="inline">./</code>로 시작하는지 확인해 달라고 하세요.</li>
-              <li><strong>쿨메신저 미로그인 상태일 때:</strong> 쿨메신저를 켜고 로그인하신 뒤 AI에게 다시 확인해 달라고 말씀하시면 됩니다.</li>
+              <li><strong>① 도구 목록에 쿨메신저가 없을 때:</strong> 안티그래비티를 완전히 종료했다가 다시 열고, 등록된 MCP 설정 경로가 <code class="inline">./</code> 상대경로가 아니라 <strong>전체 경로</strong>로 적혀 있는지 AI에게 확인해 달라고 하세요.</li>
+              <li><strong>② 도구는 보이는데 조직도가 안 열릴 때:</strong> 쿨메신저를 켜고 로그인하신 뒤 AI에게 다시 확인해 달라고 말씀하시면 됩니다.</li>
+              <li><strong>오류가 뜨고 계속 막힐 때:</strong> 화면을 가린 스크린샷 대신 화면에 뜬 <strong>오류 문구만</strong> 복사해 AI에게 알려 주세요(이름·접수번호·창 제목 같은 개인정보는 빼고 붙여넣기).</li>
             </ul>
           </div>
         </div>
@@ -1145,7 +1150,7 @@
     </details>
 
     <!-- K-6 -->
-    <details class="chapter">
+<details class="chapter">
       <summary>
         <div class="summary-left">
           <span class="chapter-code">K-6</span>
@@ -1159,7 +1164,7 @@
       <div class="chapter-body">
         <div class="todo-box">
           <div class="label">선생님이 할 일</div>
-          <p>프롬프트를 붙여넣고 전용 크롬 창이 열리면 학교 공용 11번가 계정으로 직접 로그인하세요. 연습용 소액 물건 한 가지만 장바구니에 담아 주문서 준비까지 확인합니다. (결제는 하지 않습니다.)</p>
+          <p>프롬프트를 붙여넣고 02번 안내의 «전용 크롬 열기» 명령으로 전용 크롬 창이 열리면 학교 공용 11번가 계정으로 직접 로그인하세요. 연습용 소액 물건 한 가지만 장바구니에 담아 견적서 PDF를 저장한 뒤, 연습 명령으로 주문서를 띄워 «비씨카드»가 선택됐는지 눈으로 확인합니다. (연습은 주문서를 확인한 뒤 닫으며, 결제는 하지 않습니다.)</p>
         </div>
 
         <div class="prompt-wrap">
@@ -1170,19 +1175,20 @@
           <pre id="prompt-k6">[공통]
 너는 지금 어느 학교 선생님의 윈도우 컴퓨터에서 켜졌어. 이 선생님은 개발자가 아니야. 전부 한국어 존댓말로 쉬운 말로, 한 번에 한 단계씩, 끝나면 «다음 갈까요?» 하고 물어봐. 명령은 네가 직접 실행하고, 선생님께는 붙여넣기·[허용] 누르기·로그인·앱 껐다 켜기만 부탁해. 일하는 폴더는 바탕화면의 「품의결제」 폴더이고, 키트는 그 안의 「키트」 폴더야(없으면 이 장의 내용대로 만들어). 파이썬은 `.\.venv\Scripts\python.exe -X utf8 파일.py` 꼴로 돌려. 빨간 글씨가 나오면 먼저 «잘못하신 게 아닙니다» 라고 말해. 개인정보·접수 코드·열쇠·비밀번호·확인코드·카드 정보를 대화에 적거나 파일에 남기지 마. 비밀번호·열쇠는 선생님이 직접 입력창(CMD)에 넣게 하고 너는 값을 보지 마. [결제하기]·[결제진행] 은 누르지 말고 카드·인증서 비밀번호는 입력하지 마. 쿨메신저 보내기는 항상 초안(send=false) 먼저. 커밋·푸시·삭제 버튼 금지. 됐다고 말하기 전에 실제로 돌려 보고, 확인 못 한 건 «확인 못 했다» 고 말해.
 
-`order_pay.py` 로 전용 크롬 창을 열게 하고 선생님이 학교 공용 11번가 계정으로 직접 로그인하시게 해(비밀번호는 선생님이 입력). 소액 물건 한 가지만 장바구니에 담게 한 뒤, 연습용으로 `order_pay.py --견적서 &lt;견적서 PDF 경로&gt; --연락처 010-0000-0000 --한도 &lt;그 금액&gt;` 처럼 주문서를 준비하고 «일반결제 → 비씨카드 선택» 까지 갔는지 RESULT_JSON 으로 확인해. [결제하기] 는 누르지 마.</pre>
+02번 안내(`02_설치와_연결_순서.md`)의 «전용 크롬 열기» 명령으로 전용 크롬 창을 열고, 선생님이 학교 공용 11번가 계정으로 직접 로그인하시게 해(비밀번호는 선생님이 입력). 소액 물건 한 가지만 장바구니에 담고 견적서 PDF(`q.pdf`)를 저장하게 한 뒤, `order_pay.py --견적서 q.pdf --연습 --한도 &lt;금액&gt;` 로 주문서 준비를 연습해(연습은 주문서를 확인한 뒤 닫아). `RESULT_JSON` 에는 카드 선택 여부가 없으니, 주문서에서 «비씨카드» 가 선택됐는지는 선생님이 눈으로 확인하시게 해. [결제하기] 는 누르지 마.</pre>
         </div>
 
         <div class="feedback-grid">
           <div class="success-box">
             <div class="box-title">✓ 이렇게 보이면 성공</div>
-            <p>11번가 주문서 화면에서 <strong>«일반결제 → 비씨카드»가 선택된 상태</strong>로 멈춰 있고, AI가 보여 준 <code class="inline">RESULT_JSON</code>에서도 정상 확인됩니다.</p>
+            <p>11번가 주문서 화면에서 <strong>«비씨카드»가 선택된 것을 눈으로 확인</strong>한 뒤 주문서가 닫히고, <code class="inline">RESULT_JSON</code>에 오류 없이 연습 완료가 나오면 성공입니다. (<code class="inline">RESULT_JSON</code>에는 카드 선택 여부가 없으므로 카드 선택은 화면에서 눈으로 확인합니다.)</p>
           </div>
           <div class="warn-box">
             <div class="box-title">! 막혔을 때 (잘못하신 게 아닙니다)</div>
             <ul>
               <li><strong>로그인 중 보안문자·본인확인이 뜰 때:</strong> 선생님이 전용 크롬 창에서 직접 완료하신 뒤 AI에게 "로그인 끝났어요"라고 알려 주세요.</li>
               <li><strong>금액이 맞지 않다고 나올 때:</strong> 장바구니에 연습용 소액 물건 한 가지만 들어 있는지, 배송비 포함 금액이 한도 안인지 확인해 주세요.</li>
+              <li><strong>명령 출력을 AI에게 붙여 줄 때:</strong> AI 에게는 건수와 판정만 알려 주고, 접수번호·이름·전화·확인코드·창 제목은 가려서 붙여넣기 하세요.</li>
             </ul>
           </div>
         </div>
@@ -1190,7 +1196,7 @@
     </details>
 
     <!-- K-7 -->
-    <details class="chapter">
+<details class="chapter">
       <summary>
         <div class="summary-left">
           <span class="chapter-code">K-7</span>
@@ -1207,13 +1213,15 @@
           <ul>
             <li><strong>① 사람이 입력 (기본 권장):</strong> ISP 결제창이 뜨면 선생님이 직접 인증서 비밀번호를 입력합니다.</li>
             <li><strong>② 자동 입력 (웹 화면일 때만):</strong> <code class="inline">order_probe.py</code> 점검 결과 ISP 창이 보안 프로그램 창이 아닌 웹 화면으로 확인된 경우에만 검토합니다.</li>
+            <li><strong>승인 인정 순서:</strong> 쿨메신저 답장만 받는다고 승인이 생기지 않습니다. <strong>승인 요청 만들기 → 결제 담당자의 «진행 접수번호 확인코드 금액» 답장(예: <code class="inline">진행 261218-001 확인코드 10000</code>) → <code class="inline">order_guard</code> 확인(03번 안내 (다) 방식, AI에게 «승인 확인해줘»라고 지시) → <code class="inline">order_checkout.py --최근승인</code> 연습</strong> 순서로 진행하며, <strong>확인코드는 AI 대화에 쓰지 않습니다.</strong></li>
             <li>위젯의 <strong>«실결제 허용» 스위치는 기본 꺼짐</strong> 상태입니다. 연습을 충분히 마친 뒤에만 사용합니다.</li>
+            <li><strong>개인정보 주의:</strong> AI 에게는 건수와 판정만 알려 주고, 접수번호·이름·전화·확인코드·창 제목은 가려서 붙여넣기.</li>
           </ul>
         </div>
 
         <div class="todo-box">
           <div class="label">선생님이 할 일</div>
-          <p>결제용 인증서가 들어 있는 학교 업무망 PC에서 프롬프트를 붙여넣으세요. 안내에 따라 직접 ISP 창을 띄워 판별하고, 쿨메신저 «진행» 승인 뒤 연습 실행까지 마칩니다.</p>
+          <p>결제용 인증서가 들어 있는 학교 업무망 PC에서 프롬프트를 붙여넣으세요. 안내에 따라 직접 ISP 창을 띄워 판별한 뒤, <strong>① 승인 요청 만들기 → ② 결제 담당자의 쿨메신저 «진행 접수번호 확인코드 금액» 답장 받기 → ③ AI에게 «승인 확인해줘»라고 말해 <code class="inline">order_guard</code>로 확인(03번 안내 (다) 방식, 확인코드는 AI 대화에 쓰지 않음) → ④ <code class="inline">order_checkout.py --최근승인</code> 연습 실행</strong> 순서로 마칩니다.</p>
         </div>
 
         <div class="prompt-wrap">
@@ -1224,19 +1232,19 @@
           <pre id="prompt-k7">[공통]
 너는 지금 어느 학교 선생님의 윈도우 컴퓨터에서 켜졌어. 이 선생님은 개발자가 아니야. 전부 한국어 존댓말로 쉬운 말로, 한 번에 한 단계씩, 끝나면 «다음 갈까요?» 하고 물어봐. 명령은 네가 직접 실행하고, 선생님께는 붙여넣기·[허용] 누르기·로그인·앱 껐다 켜기만 부탁해. 일하는 폴더는 바탕화면의 「품의결제」 폴더이고, 키트는 그 안의 「키트」 폴더야(없으면 이 장의 내용대로 만들어). 파이썬은 `.\.venv\Scripts\python.exe -X utf8 파일.py` 꼴로 돌려. 빨간 글씨가 나오면 먼저 «잘못하신 게 아닙니다» 라고 말해. 개인정보·접수 코드·열쇠·비밀번호·확인코드·카드 정보를 대화에 적거나 파일에 남기지 마. 비밀번호·열쇠는 선생님이 직접 입력창(CMD)에 넣게 하고 너는 값을 보지 마. [결제하기]·[결제진행] 은 누르지 말고 카드·인증서 비밀번호는 입력하지 마. 쿨메신저 보내기는 항상 초안(send=false) 먼저. 커밋·푸시·삭제 버튼 금지. 됐다고 말하기 전에 실제로 돌려 보고, 확인 못 한 건 «확인 못 했다» 고 말해.
 
-안내/06_인증서PC_첫날_점검.md 를 읽고 그대로 따라 해. 특히 사람이 [결제하기] → 기타 결제 → 인증서 등록/결제 까지 눌러 «일반결제(ISP)» 창이 뜬 상태에서 `order_probe.py` 를 돌려 ISP 창이 웹 화면인지 보안 프로그램 창인지 알려줘(읽기만). 이어 쿨메신저 «진행» 승인 시험 후 `order_checkout.py --최근승인` 을 --실결제 없이(연습) 돌려 «연습 완료» 를 확인해. 결과를 안내 문서 맨 아래 «결과 기록» 칸 문장으로 정리해 줘. 실결제는 선생님이 «실결제로 해» 라고 말하기 전에는 절대 하지 마.</pre>
+안내/06_인증서PC_첫날_점검.md 를 읽고 그대로 따라 해. 특히 사람이 [결제하기] → 기타 결제 → 인증서 등록/결제 까지 눌러 «일반결제(ISP)» 창이 뜬 상태에서 `order_probe.py` 를 돌려 ISP 창이 웹 화면인지 보안 프로그램 창인지 알려줘(읽기만). 이어 쿨메신저 답장만으로는 승인이 생기지 않으니, ① 승인 요청을 먼저 만들고 → ② 결제 담당자가 쿨메신저로 «진행 접수번호 확인코드 금액» 답장을 보내면(확인코드는 AI 대화에 쓰지 말라고 안내) → ③ 선생님이 «승인 확인해줘» 라고 말했을 때 안내/03_AI에게_붙여넣을_프롬프트.md 의 (다) 방식대로 `order_guard` 로 답장을 확인해 승인을 인정받고 → ④ 그 뒤에 `order_checkout.py --최근승인` 을 --실결제 없이(연습) 돌려 «연습 완료» 를 확인해. 결과를 안내 문서 맨 아래 «결과 기록» 칸 문장으로 정리해 주되, 건수와 판정만 적고 접수번호·이름·전화·확인코드·창 제목은 남기지 마. 실결제는 선생님이 «실결제로 해» 라고 말하기 전에는 절대 하지 마.</pre>
         </div>
 
         <div class="feedback-grid">
           <div class="success-box">
             <div class="box-title">✓ 이렇게 보이면 성공</div>
-            <p><code class="inline">order_checkout.py --최근승인</code> 연습 실행에서 <strong>«연습 완료»</strong>가 확인되고, 안내 문서 맨 아래 «결과 기록» 칸 문장이 정리됩니다.</p>
+            <p>결제 담당자의 «진행 접수번호 확인코드 금액» 답장을 <code class="inline">order_guard</code>로 확인받은 뒤, <code class="inline">order_checkout.py --최근승인</code> 연습 실행에서 <strong>«연습 완료»</strong>가 확인되고 안내 문서 맨 아래 «결과 기록» 칸 문장이 정리됩니다.</p>
           </div>
           <div class="warn-box">
             <div class="box-title">! 막혔을 때 (잘못하신 게 아닙니다)</div>
             <ul>
               <li><strong>ISP 창이 보안 프로그램 창으로 나올 때:</strong> 정상적인 환경 차이입니다. 기본 방식인 «사람이 직접 입력»으로 안전하게 운영하시면 됩니다.</li>
-              <li><strong>«진행» 승인을 못 찾을 때:</strong> K-5에서 입력한 결제 담당자 이름이 쿨메신저 표시 이름과 정확히 일치하는지 확인해 주세요.</li>
+              <li><strong>«진행» 승인을 못 찾을 때:</strong> 쿨메신저 답장만 받아서는 승인이 생기지 않습니다. 답장 형식(«진행 접수번호 확인코드 금액»)과 K-5에서 입력한 결제 담당자 표시 이름이 일치하는지 확인한 뒤, AI에게 <strong>«승인 확인해줘»</strong>라고 말해 <code class="inline">order_guard</code> 확인을 먼저 마치세요(확인코드는 AI 대화에 쓰지 마세요).</li>
             </ul>
           </div>
         </div>
@@ -1244,7 +1252,7 @@
     </details>
 
     <!-- K-8 -->
-    <details class="chapter">
+<details class="chapter">
       <summary>
         <div class="summary-left">
           <span class="chapter-code">K-8</span>
@@ -1258,7 +1266,8 @@
       <div class="chapter-body">
         <div class="todo-box">
           <div class="label">선생님이 할 일</div>
-          <p>결제를 마친 접수번호와 11번가 주문번호를 준비해 프롬프트를 붙여넣으세요. 먼저 쿨메신저 <strong>초안</strong>에 서류 3종이 제대로 붙었는지 확인하신 뒤, 괜찮을 때만 "보내"라고 말씀해 주세요.</p>
+          <p>11번가 결제를 마친 뒤 접수번호와 11번가 주문번호를 준비해 프롬프트를 붙여넣으세요. 먼저 쿨메신저 <strong>초안</strong>에 서류 3종이 제대로 붙었는지 확인하신 뒤, 괜찮을 때만 "보내"라고 말씀해 주세요. 몰(11번가·옥션)마다 따로 서류를 보내야 하며, <strong>두 몰이 모두 끝나야</strong> 접수가 <strong>«결제완료»</strong>가 됩니다.</p>
+          <p><strong>개인정보 주의:</strong> AI 에게는 건수와 판정만 알려 주고, 접수번호·이름·전화·확인코드·창 제목은 가려서 붙여넣기.</p>
         </div>
 
         <div class="prompt-wrap">
@@ -1269,19 +1278,20 @@
           <pre id="prompt-k8">[공통]
 너는 지금 어느 학교 선생님의 윈도우 컴퓨터에서 켜졌어. 이 선생님은 개발자가 아니야. 전부 한국어 존댓말로 쉬운 말로, 한 번에 한 단계씩, 끝나면 «다음 갈까요?» 하고 물어봐. 명령은 네가 직접 실행하고, 선생님께는 붙여넣기·[허용] 누르기·로그인·앱 껐다 켜기만 부탁해. 일하는 폴더는 바탕화면의 「품의결제」 폴더이고, 키트는 그 안의 「키트」 폴더야(없으면 이 장의 내용대로 만들어). 파이썬은 `.\.venv\Scripts\python.exe -X utf8 파일.py` 꼴로 돌려. 빨간 글씨가 나오면 먼저 «잘못하신 게 아닙니다» 라고 말해. 개인정보·접수 코드·열쇠·비밀번호·확인코드·카드 정보를 대화에 적거나 파일에 남기지 마. 비밀번호·열쇠는 선생님이 직접 입력창(CMD)에 넣게 하고 너는 값을 보지 마. [결제하기]·[결제진행] 은 누르지 말고 카드·인증서 비밀번호는 입력하지 마. 쿨메신저 보내기는 항상 초안(send=false) 먼저. 커밋·푸시·삭제 버튼 금지. 됐다고 말하기 전에 실제로 돌려 보고, 확인 못 한 건 «확인 못 했다» 고 말해.
 
-결제를 마친 접수번호와 11번가 주문번호로 `order_done.py &lt;접수번호&gt; --주문번호 &lt;주문번호&gt; --초안` 을 실행해 쿨메신저 초안에 품의서·견적서·결제영수증 3개 파일이 붙었는지 알려줘. 선생님이 초안을 확인하고 «보내» 라고 하면 그때만 `--초안` 없이 실행해. 보낸 뒤 접수함 상태가 결제완료로 바뀌었는지 확인해.</pre>
+11번가 결제를 마친 접수번호와 11번가 주문번호로 `order_done.py &lt;접수번호&gt; --몰 11st --주문번호 &lt;번호&gt; --초안` 을 먼저 실행해 쿨메신저 초안에 품의서·견적서·결제영수증 3개 파일이 붙었는지 알려줘. 선생님이 초안을 확인하고 «보내» 라고 하면 그때만 `--초안` 없이 `order_done.py &lt;접수번호&gt; --몰 11st --주문번호 &lt;번호&gt;` 로 발송해. 보낸 뒤에는 11번가 몰 발송이 정상 처리됐는지와 남은 몰(옥션)이 있는지 확인해 알려줘. 11번가와 옥션 두 몰이 모두 끝나야 접수가 «결제완료»가 되므로, 11번가 발송만으로 접수 전체가 완료된 것처럼 안내하지 말고 두 몰 모두 끝났을 때만 «결제완료»로 확인해.</pre>
         </div>
 
         <div class="feedback-grid">
           <div class="success-box">
             <div class="box-title">✓ 이렇게 보이면 성공</div>
-            <p>담당자에게 <strong>품의서·견적서·결제영수증 3종</strong>이 정상 도착하고, 접수함 상태가 <strong>«결제완료»</strong>로 바뀝니다.</p>
+            <p>담당자에게 11번가 <strong>품의서·견적서·결제영수증 3종</strong>이 정상 도착하고, 11번가 몰 발송이 완료됩니다. 이후 옥션까지 <strong>두 몰이 모두 끝나야</strong> 접수함 상태가 <strong>«결제완료»</strong>로 바뀝니다.</p>
           </div>
           <div class="warn-box">
             <div class="box-title">! 막혔을 때 (잘못하신 게 아닙니다)</div>
             <ul>
               <li><strong>영수증을 못 찾는다고 나올 때:</strong> 11번가 영수증 자동 조회는 <strong>최근 60일 이내 주문만</strong> 지원합니다. 주문번호 오타와 결제 날짜를 확인해 주세요.</li>
               <li><strong>첨부 파일이 3개보다 적을 때:</strong> 보내지 마시고 초안 상태에서 빠진 파일이 무엇인지 AI에게 확인해 달라고 하세요.</li>
+              <li><strong>11번가 서류를 보냈는데 접수함이 아직 «결제완료»가 아닐 때:</strong> 정상입니다. 몰(11번가·옥션)마다 승인과 서류 발송을 따로 마쳐야 하며, 두 몰이 모두 끝나야 접수가 <strong>«결제완료»</strong>가 됩니다.</li>
             </ul>
           </div>
         </div>
@@ -1289,7 +1299,7 @@
     </details>
 
     <!-- K-9 -->
-    <details class="chapter">
+<details class="chapter">
       <summary>
         <div class="summary-left">
           <span class="chapter-code">K-9</span>
@@ -1307,7 +1317,7 @@
           <ol>
             <li><strong>(가) 옥션 견적서 받기:</strong> 옥션 장바구니에서 살 물품을 고른 뒤 <strong>«견적서 출력» → [견적서 저장]</strong>을 누르면 <code class="inline">Estimation.xls</code> 파일이 받아집니다. <strong>엑셀로 열어 다시 저장하면 안 되고 받은 그대로</strong> 써야 합니다(이름만 엑셀 파일이고 속은 표 모양 글자 파일이라 다시 저장하면 읽을 수 없습니다).</li>
             <li><strong>(나) 접수 화면에 올리기:</strong> 결제 담당 선생님이 알려 준 주소의 접수 화면에서 <strong>«옥션 견적서 엑셀»</strong> 칸에 방금 받은 파일을 올립니다. 11번가에서도 함께 샀다면 <strong>«11번가 견적서 PDF»</strong> 칸에도 올립니다. 견적서는 한 칸 이상만 올리면 접수됩니다.</li>
-            <li><strong>(다) 프롬프트 붙여넣기:</strong> 준비가 끝나면 아래 프롬프트를 복사해 AI에게 붙여넣고, 한 단계씩 안내를 따라가세요.</li>
+            <li><strong>(다) 프롬프트 붙여넣기:</strong> 준비가 끝나면 아래 프롬프트를 복사해 AI에게 붙여넣고, 한 단계씩 안내를 따라가세요. 명령 출력을 붙여 줄 때는 <strong>AI에게는 건수와 판정만 알려 주고, 접수번호·이름·전화·확인코드·창 제목은 가려서 붙여넣기</strong> 하세요.</li>
           </ol>
         </div>
 
@@ -1324,23 +1334,27 @@
 2) 시험 삼아 `.\.venv\Scripts\python.exe -X utf8 order_verify.py &lt;품의서.pdf&gt; &lt;11번가견적서.pdf&gt; &lt;옥션견적서.xls&gt;` 로 두 견적서를 합쳐 검증해 봐(견적서 인자는 하나 또는 둘을 넣어). 결과 판정(통과/확인필요/반려)과 이유를 쉬운 말로 설명해 줘(한 곳 견적서만 올리면 품의서의 나머지 물품이 없어 «확인필요» 가 나오는 게 정상이야).
 3) `.\.venv\Scripts\python.exe -X utf8 order_collect.py --list` 로 접수함 대기 건수를 확인해 줘.
 4) 옥션 결제 준비 연습으로 `.\.venv\Scripts\python.exe -X utf8 order_pay_auction.py --견적서 &lt;옥션견적서.xls&gt; --연습` 을 돌려 줘. 새 크롬 창이 뜨면 선생님이 옥션에 직접 로그인할 거야(너는 아이디·비밀번호를 모르고 넣지 마). 이 연습은 옥션 장바구니에서 견적서에 적힌 물품만 골라 주문서까지만 열고 결제수단은 고르지 않아. 끝나면 마지막 줄 `RESULT_JSON` 과 «✓ 연습: 주문서까지 열었습니다» 를 확인해서 알려 줘.
-5) 너는 [결제하기] 를 누르지 말고, 카드·인증서 비밀번호를 입력하지 않으며, 이름·휴대폰 등 본인인증 값도 넣지 마.</pre>
+5) 너는 [결제하기] 를 누르지 말고, 카드·인증서 비밀번호를 입력하지 않으며, 이름·휴대폰 등 본인인증 값도 넣지 마.
+6) 연습이 끝나면 실제 결제 때 기억할 점(몰마다 승인을 따로 받고 한 몰 승인을 처리한 뒤 다음 몰 승인 요청을 만들어야 한다는 점, 옥션 영수증 PDF는 선생님이 직접 저장한 뒤 `.\.venv\Scripts\python.exe -X utf8 order_done.py &lt;접수번호&gt; --몰 auction --주문번호 &lt;번호&gt; --영수증파일 &lt;옥션 영수증 PDF 경로&gt; --초안` 확인 후 `--초안` 없이 발송한다는 점)만 쉬운 말로 한 번 정리해 줘(실제 결제는 지금 하지 마).</pre>
         </div>
 
         <div class="info-box">
           <div class="box-title">실제 결제할 때 흐름 (참고 — 이 장에서는 연습만 합니다)</div>
           <ul>
-            <li>결제 담당자가 쿨메신저로 <code class="inline">진행 &lt;접수번호&gt; &lt;확인코드&gt; &lt;금액&gt;</code> 승인을 보냅니다. 승인은 <strong>파는 곳마다 한 번씩</strong> 받습니다(금액은 그곳 주문서의 «최종 결제금액»입니다).</li>
-            <li>승인을 받은 뒤 <code class="inline">order_pay_auction.py &lt;접수번호&gt;</code> 를 돌리면 주문서에서 <strong>«신용/체크카드 → 비씨카드»</strong> 까지 맞춥니다.</li>
-            <li>비씨카드를 고르면 <strong>«본인인증» 창이 뜰 수 있는데, 이름·휴대폰은 선생님이 직접 입력</strong>하셔야 합니다.</li>
-            <li>마지막 <strong>[결제하기]</strong> 버튼도 선생님이 직접 누르세요.</li>
+            <li>승인은 <strong>몰(11번가·옥션)마다 따로</strong> 받습니다(금액은 그 몰 주문서의 «최종 결제금액»입니다). 결제 담당자가 쿨메신저로 보낸 <code class="inline">진행 &lt;접수번호&gt; &lt;확인코드&gt; &lt;금액&gt;</code> 답장을 <code class="inline">order_guard</code> 가 확인한 것만 승인으로 인정됩니다(예: 접수번호 <code class="inline">261218-001</code>).</li>
+            <li><strong>반드시 한 몰의 승인을 처리한 뒤 다음 몰의 승인 요청을 만들어야 합니다.</strong> 같은 접수번호로 두 몰의 승인 요청을 동시에 만들면 안 됩니다.</li>
+            <li>옥션 승인을 받은 뒤 <code class="inline">order_pay_auction.py &lt;접수번호&gt;</code> 를 돌리면 주문서에서 <strong>«신용/체크카드 → 비씨카드»</strong> 까지 맞춥니다.</li>
+            <li>옥션은 비씨카드를 고를 때 <strong>«본인인증» 창이 뜰 수 있으니 이름·휴대폰은 선생님이 직접 입력</strong>하셔야 합니다. 마지막 <strong>[결제하기]</strong> 버튼도 선생님이 직접 누르세요.</li>
+            <li>결제가 끝나면 <strong>옥션 영수증 PDF는 선생님이 직접 저장</strong>해야 합니다.</li>
+            <li>서류 발송은 먼저 <code class="inline">order_done.py &lt;접수번호&gt; --몰 auction --주문번호 &lt;번호&gt; --영수증파일 &lt;옥션 영수증 PDF 경로&gt; --초안</code> 으로 초안을 확인한 뒤, 이상이 없으면 <code class="inline">--초안</code> 없이 다시 돌려 발송합니다.</li>
+            <li>11번가(<code class="inline">--몰 11st</code>)와 옥션(<code class="inline">--몰 auction</code>)의 승인과 서류 발송이 <strong>모두 끝나야</strong> 해당 접수가 «결제완료» 처리됩니다.</li>
           </ul>
         </div>
 
         <div class="info-box">
           <div class="box-title">아직 안 된 것 (미리 알아 두세요)</div>
           <ul>
-            <li>옥션 결제영수증 PDF 저장과 «서류 3종 발송» 에 옥션 영수증을 넣는 기능은 아직 없습니다.</li>
+            <li>옥션 결제영수증 PDF를 자동으로 저장하는 기능은 아직 없습니다. 결제 후 선생님이 직접 PDF로 저장한 뒤 <code class="inline">order_done.py</code> 의 <code class="inline">--영수증파일</code> 로 지정해 발송해 주세요.</li>
             <li>비씨카드를 고른 뒤 본인인증 창이 매번 뜨는지, 카드 결제 창이 어떻게 이어지는지는 실제 결제용 카드로 해 보고 확인해야 합니다.</li>
             <li>옥션 화면 구성이 바뀌면 코드를 고쳐야 할 수 있습니다.</li>
           </ul>
