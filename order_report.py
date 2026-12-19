@@ -1,0 +1,252 @@
+# -*- coding: utf-8 -*-
+r"""접수 기록 모으기(수집) + 현황 보고서 만들기(가공). 개인정보(이름·전화·접수코드·품의번호 원문)는 기록하지 않는다.
+
+  .\.venv\Scripts\python.exe -X utf8 order_report.py               이번 달 현황을 화면에 보여 준다
+  .\.venv\Scripts\python.exe -X utf8 order_report.py --월 2026-12   그 달
+  .\.venv\Scripts\python.exe -X utf8 order_report.py --전체         처음부터 지금까지
+  .\.venv\Scripts\python.exe -X utf8 order_report.py --csv          보고서와 같은 내용을 엑셀로 열리는 CSV 로도 저장 (보고서 폴더)
+  .\.venv\Scripts\python.exe -X utf8 order_report.py --selftest
+
+기록은 order_collect.py 가 접수를 검증할 때마다 한 줄씩 쌓인다 (설정 폴더의 order_ledger.jsonl, 같은 접수번호는 덮어쓴다).
+적는 것: 접수번호 · 접수일 · 쇼핑몰 · 품의금액 · 견적 총합계 · 판정 · 주의 분류 · 품의서 쪽 수 · 결재 완료 여부.
+결제 단계(주문서준비 → 결제완료 → 서류발송)는 order_pay·order_pay_auction·order_checkout·order_done 이 record_pay 로 쇼핑몰별로 덧붙인다.
+«아직 처리 안 된 건» 은 접수함 시트의 상태를 읽어 보여 준다 (연결이 없으면 검증·결제 기록만).
+"""
+import csv
+import json
+import msvcrt
+import os
+import sys
+import time
+from contextlib import contextmanager
+from collections import Counter
+from datetime import datetime
+from pathlib import Path
+
+CONFIG_DIR = Path(os.environ.get("NEIS_CONFIG_DIR") or (Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "neis-automation"))
+LEDGER = CONFIG_DIR / "order_ledger.jsonl"
+REPORT_DIR = CONFIG_DIR / "보고서"
+
+# 주의 문구에 이 글자가 있으면 이 분류로 센다 (앞쪽이 우선)
+KINDS = [("쪽 수", "쪽 빠짐"), ("승인일자", "결재 미완료"), ("결재란", "결재란 못 읽음"), ("같은 품의번호", "중복 접수"),
+         ("품의번호를 읽지", "품의번호 못 읽음"), ("단가", "단가 초과"), ("수량", "수량 초과"), ("이번 견적서에 없", "품목 누락"),
+         ("같은 물품을 못", "짝 못 찾음"), ("확신이 낮", "짝 확신 낮음"), ("합계", "합계 불일치"), ("읽지 못", "읽기 실패")]
+
+
+@contextmanager
+def _ledger_lock():
+    """장부를 읽고 고쳐 쓰는 동안 다른 프로그램이 같은 장부를 쓰지 못하게 한다 (끝나면 운영체제가 잠금을 푼다)."""
+    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+    with LEDGER.with_suffix(".lock").open("a+b") as f:
+        end = time.monotonic() + 10
+        while True:
+            f.seek(0)
+            try:
+                msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+                break
+            except OSError:
+                if time.monotonic() >= end:
+                    raise TimeoutError("장부가 사용 중입니다. 잠시 뒤 다시 시도해 주세요.")
+                time.sleep(0.05)
+        yield
+
+
+def _write(rows):
+    """임시 파일에 다 쓴 뒤 바꿔 넣는다 — 쓰다가 멈춰도 예전 장부가 그대로 남는다."""
+    tmp = LEDGER.with_suffix(".tmp")
+    tmp.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows.values()), encoding="utf-8")
+    tmp.replace(LEDGER)
+
+
+def classify(notes):
+    out = []
+    for n in notes or []:
+        out.append(next((k for w, k in KINDS if w in n), "기타"))
+    return out
+
+
+def _read():
+    rows = {}
+    if LEDGER.exists():
+        for ln in LEDGER.read_text(encoding="utf-8").splitlines():
+            try:
+                r = json.loads(ln)
+                rows[r["no"]] = r
+            except Exception:
+                pass
+    return rows
+
+
+def record(no, result, punui, quote, now=None):
+    """한 접수를 기록한다 (같은 접수번호는 덮어쓴다). 실패해도 검증 흐름을 막지 않도록 부르는 쪽에서 try 로 감싼다."""
+    now = now or datetime.now()
+    malls = sorted({ln.get("몰") or "11번가" for ln in quote["줄"]})
+    row = {"no": str(no), "date": now.strftime("%Y-%m-%d"), "mall": "+".join(malls),
+           "cap": punui.get("품의금액") or punui.get("합계"), "total": quote.get("총합계"),
+           "verdict": result["판정"], "kinds": classify(result["주의"] + result["반려사유"]),
+           "pages": punui.get("쪽수"), "signed": bool(punui.get("최종결재일"))}
+    with _ledger_lock():
+        rows = _read()
+        if rows.get(row["no"], {}).get("pay"):
+            row["pay"] = rows[row["no"]]["pay"]          # 다시 검증해도 결제 기록은 지우지 않는다
+        rows[row["no"]] = row
+        _write(rows)
+
+
+PAY_STAGES = ["주문서준비", "결제완료", "서류발송"]       # 쇼핑몰마다 이 순서로 한 단계씩 앞으로만 간다
+MALL_NAMES = {"11st": "11번가", "auction": "옥션"}
+
+
+def record_pay(no, mall, stage, amount=None, now=None, fallback=False):
+    """결제 단계를 접수 기록에 덧붙인다 (쇼핑몰별, 뒤로 가지 않는다). 접수 기록이 없으면 새로 만들지 않고 건너뛴다.
+    적는 것: 단계 · 금액 · 시각 뿐 — 주문번호·카드·이름은 적지 않는다. 부르는 쪽에서 try 로 감싼다.
+    fallback=True 면 이미 적힌 금액이 없을 때만 amount 를 쓴다 (견적서 총합계처럼 «짐작값» 이 실제 금액을 덮지 않게).
+    «서류발송» 단계는 금액을 바꾸지 않는다 (이미 적힌 결제 금액을 지킨다)."""
+    assert stage in PAY_STAGES, stage
+    now = now or datetime.now()
+    mall = MALL_NAMES.get(mall, mall)
+    with _ledger_lock():
+        rows = _read()
+        row = rows.get(str(no))
+        if row is None:
+            return False
+        pay = row.setdefault("pay", {})
+        old = pay.get(mall)
+        if old and PAY_STAGES.index(old["stage"]) >= PAY_STAGES.index(stage):
+            return False                   # 같은 단계를 다시 적거나 뒤로 가지 않는다 (먼저 적힌 실제 금액을 지키려고)
+        keep = old or {}
+        if stage == "서류발송" or (fallback and keep.get("amount")) or amount is None:
+            amount = keep.get("amount") if (keep.get("amount") is not None) else amount
+        pay[mall] = {"stage": stage, "amount": amount,
+                     "at": now.strftime("%Y-%m-%d %H:%M"),
+                     "paid_at": (now.strftime("%Y-%m-%d %H:%M") if stage == "결제완료" else keep.get("paid_at"))}
+        _write(rows)
+        return True
+
+
+def _paid_status():
+    """접수함 시트의 상태 {접수번호: 상태} — 결제완료까지 보려면 필요. 연결이 없으면 빈 dict"""
+    try:
+        import order_collect
+        # list 는 «접수·검증통과·확인필요» 만 준다 → 거기 없는 건은 결제완료·반려로 본다
+        return {x["no"]: x["status"] for x in order_collect.call(action="list")["list"]}
+    except BaseException:
+        return None
+
+
+def build(rows, period, open_status=None):
+    sel = [r for r in rows if period is None or r["date"].startswith(period)]
+    verd = Counter(r["verdict"] for r in sel)
+    mall = Counter(r["mall"] for r in sel)
+    kinds = Counter(k for r in sel for k in r["kinds"])
+    ok_amt = sum(r["total"] or 0 for r in sel if r["verdict"] == "통과")
+    all_amt = sum(r["total"] or 0 for r in sel)
+    waiting = None
+    if open_status is not None:
+        waiting = sum(1 for r in sel if r["no"] in open_status)       # 아직 시트에 «접수·검증통과·확인필요» 로 남은 건
+    stages = Counter(p["stage"] for r in sel for p in (r.get("pay") or {}).values())
+    paid = [p for r in sel for p in (r.get("pay") or {}).values() if p["stage"] in ("결제완료", "서류발송")]
+    paid_amt = sum(p.get("amount") or 0 for p in paid)
+    diff = [r["no"] for r in sel if r.get("cap")        # 실제로 결제한 금액(주문서 준비 금액은 뺀다)을 쇼핑몰마다 더해 품의금액과 비교
+            and sum((p.get("amount") or 0) for p in (r.get("pay") or {}).values() if p["stage"] in ("결제완료", "서류발송")) > r["cap"]]
+    return {"기간": period or "전체", "건수": len(sel), "판정": dict(verd), "몰": dict(mall), "견적총액": all_amt,
+            "통과총액": ok_amt, "주의분류": dict(kinds.most_common()), "처리대기": waiting, "행": sel,
+            "결제단계": dict(stages), "결제건수": len(paid), "결제총액": paid_amt, "품의초과": diff}
+
+
+def show(rep):
+    print(f"■ 접수 현황 — {rep['기간']}")
+    print(f"  접수 {rep['건수']}건 · 견적 총액 {rep['견적총액']:,}원 (검증통과 건만 {rep['통과총액']:,}원)")
+    if rep["판정"]:
+        print("  판정: " + ", ".join(f"{k} {v}건" for k, v in rep["판정"].items()))
+    if rep["몰"]:
+        print("  쇼핑몰: " + ", ".join(f"{k} {v}건" for k, v in rep["몰"].items()))
+    if rep["주의분류"]:
+        print("  «확인필요·반려» 이유: " + ", ".join(f"{k} {v}번" for k, v in rep["주의분류"].items()))
+    if rep["결제단계"]:
+        print("  결제 단계(쇼핑몰별 건수): " + ", ".join(f"{k} {rep['결제단계'].get(k, 0)}" for k in PAY_STAGES))
+        print(f"  결제 완료 {rep['결제건수']}건 · 결제 금액 합계 {rep['결제총액']:,}원")
+        if rep["품의초과"]:
+            print(f"  ! 결제 금액이 품의금액을 넘은 접수: {len(rep['품의초과'])}건 — 확인해 주세요")
+    if rep["처리대기"] is not None:
+        print(f"  아직 결제·반려 처리 안 된 건: {rep['처리대기']}건 (접수함 시트 기준)")
+    elif rep["건수"]:
+        print("  (접수함에 연결되지 않아 결제완료 여부는 보여 드리지 못했습니다)")
+    if not rep["건수"]:
+        print("  이 기간에 기록된 접수가 없습니다. (기록은 order_collect.py 로 검증할 때부터 쌓입니다)")
+
+
+def save_csv(rep):
+    REPORT_DIR.mkdir(parents=True, exist_ok=True)
+    p = REPORT_DIR / f"접수현황_{rep['기간']}.csv"
+    with p.open("w", encoding="utf-8-sig", newline="") as f:      # utf-8-sig: 엑셀에서 한글이 안 깨진다
+        w = csv.writer(f)
+        w.writerow(["접수번호", "접수일", "쇼핑몰", "품의금액", "견적총합계", "판정", "확인필요·반려 이유", "품의서 쪽 수", "결재 완료",
+                    "결제 단계", "결제 금액", "결제 시각"])
+        for r in sorted(rep["행"], key=lambda r: r["no"]):
+            pay = r.get("pay") or {}
+            w.writerow([r["no"], r["date"], r["mall"], r["cap"] or "", r["total"] or "", r["verdict"],
+                        ", ".join(r["kinds"]), r["pages"] or "", "예" if r["signed"] else "아니오",
+                        " / ".join(f"{m} {p['stage']}" for m, p in pay.items()),
+                        " / ".join(f"{m} {p['amount']:,}" + ("" if p["stage"] != "주문서준비" else "(예정)") for m, p in pay.items() if p.get("amount")),
+                        " / ".join(f"{m} {p['paid_at']}" for m, p in pay.items() if p.get("paid_at"))])
+    return p
+
+
+def selftest():
+    global CONFIG_DIR, LEDGER, REPORT_DIR
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        CONFIG_DIR = Path(d); LEDGER = CONFIG_DIR / "l.jsonl"; REPORT_DIR = CONFIG_DIR / "r"
+        P = {"품의금액": 50000, "합계": 50000, "쪽수": 2, "최종결재일": "2026-12-01"}
+        Q = {"줄": [{"몰": "11번가"}, {"몰": "옥션"}], "총합계": 30000}
+        record("261201-001", {"판정": "통과", "주의": [], "반려사유": []}, P, Q, datetime(2026, 12, 1))
+        record("261202-001", {"판정": "확인필요", "주의": ["품의서 쪽 수가 맞지 않습니다", "같은 품의번호의 접수가 이미 검증통과했습니다"], "반려사유": []},
+               {**P, "최종결재일": None}, {"줄": [{}], "총합계": 10000}, datetime(2026, 12, 2))
+        record("261201-001", {"판정": "통과", "주의": [], "반려사유": []}, P, Q, datetime(2026, 12, 1))     # 덮어쓰기
+        rep = build(list(_read().values()), "2026-12", open_status={"261202-001": "확인필요"})
+        assert rep["건수"] == 2 and rep["판정"] == {"통과": 1, "확인필요": 1}, rep
+        assert rep["몰"] == {"11번가+옥션": 1, "11번가": 1}, rep["몰"]
+        assert rep["견적총액"] == 40000 and rep["통과총액"] == 30000
+        assert rep["주의분류"] == {"쪽 빠짐": 1, "중복 접수": 1} and rep["처리대기"] == 1
+        assert build(list(_read().values()), "2027-01")["건수"] == 0
+        assert record_pay("261201-001", "11st", "주문서준비", 30000, datetime(2026, 12, 1, 10, 0))
+        assert record_pay("261201-001", "11st", "결제완료", 30000, datetime(2026, 12, 1, 10, 5))
+        assert not record_pay("261201-001", "11st", "주문서준비", 30000)               # 뒤로 가지 않는다
+        assert not record_pay("261201-001", "11st", "결제완료", 99999)                   # 같은 단계 재기록 안 함
+        assert record_pay("261201-001", "11st", "서류발송")                              # 금액·결제시각 유지
+        assert not record_pay("999999-999", "11st", "결제완료", 1)                       # 접수 기록이 없으면 건너뜀
+        record("261201-001", {"판정": "통과", "주의": [], "반려사유": []}, P, Q, datetime(2026, 12, 1))   # 재검증
+        p = _read()["261201-001"]["pay"]["11번가"]
+        assert p["stage"] == "서류발송" and p["amount"] == 30000 and p["paid_at"] == "2026-12-01 10:05", p
+        record_pay("261201-001", "auction", "주문서준비", 60000)
+        rep = build(list(_read().values()), "2026-12")
+        assert rep["결제건수"] == 1 and rep["결제총액"] == 30000 and rep["품의초과"] == [], rep   # 주문서 준비 금액은 초과 검사에 넣지 않는다
+        record_pay("261201-001", "auction", "결제완료", 99999, fallback=True)            # 이미 적힌 주문서 금액(60000)이 짐작값에 밀리지 않는다
+        assert _read()["261201-001"]["pay"]["옥션"]["amount"] == 60000
+        record_pay("261201-001", "auction", "서류발송", 12345)                              # 서류발송은 금액을 바꾸지 않는다
+        assert _read()["261201-001"]["pay"]["옥션"]["amount"] == 60000
+        rep = build(list(_read().values()), "2026-12")
+        assert rep["결제건수"] == 2 and rep["결제총액"] == 90000 and rep["품의초과"] == ["261201-001"], rep   # 두 몰 합계 90000 > 품의 50000
+        record_pay("261202-001", "11st", "결제완료", 8000, fallback=True)                 # 적힌 금액이 없으면 짐작값을 쓴다
+        assert _read()["261202-001"]["pay"]["11번가"]["amount"] == 8000
+        assert rep["결제단계"] == {"서류발송": 2}, rep["결제단계"]
+        csvtxt = save_csv(rep).read_text(encoding="utf-8-sig")
+        assert "11번가 서류발송" in csvtxt and "옥션 서류발송" in csvtxt and "(예정)" not in csvtxt
+        txt = save_csv(rep).read_text(encoding="utf-8-sig")
+        assert "261202-001" in txt and "쪽 빠짐" in txt and "이름" not in txt.splitlines()[0]
+    print("접수 현황 자체 시험 통과")
+
+
+def main(argv):
+    if "--selftest" in argv:
+        return selftest()
+    period = None if "--전체" in argv else (argv[argv.index("--월") + 1] if "--월" in argv else datetime.now().strftime("%Y-%m"))
+    rep = build(list(_read().values()), period, _paid_status())
+    show(rep)
+    if "--csv" in argv:
+        print(f"  CSV 저장: {save_csv(rep)}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

@@ -11,6 +11,8 @@
   4. 품의 품목에 짝지어진 견적 줄의 금액 합 ≤ 해당 품의 품목 금액
   5. 견적서 총합계 ≤ 품의금액
   주의(반려는 아님): 품의에 있는데 견적에 없는 품목 · 결재 승인일자가 빈 칸 · 짝짓기 확신이 낮음
+  결재 완료 확인: 결재선 마지막 결재자의 승인일자가 있어야 한다. 결재란·품목 표는 몇 쪽으로 나뉘어도 이어서 읽고,
+                 PDF 아래의 «1/2» 쪽 표시와 실제 쪽 수가 다르면(빠진 쪽) 확인필요
 
 --ai : 짝짓기를 Claude 에게 시킨다. 키는 keyring('neis-automation','anthropic_api_key') 에서만 읽는다.
        품명·수량·단가만 보낸다 (이름·연락처·학교명·품의번호는 보내지 않는다). 키가 없으면 문자열 비교로 대신한다.
@@ -43,52 +45,120 @@ def _clean(s):
 
 
 def _tables(pdf):
+    """쪽 순서대로 표마다 줄 목록을 돌려준다.
+    11번가 견적서처럼 맨 오른쪽 칸의 오른쪽 테두리가 없는 표는 그 칸이 빈 칸(None)으로 읽힌다(2026-12-19 실측: 줄별 금액이 0 으로 읽힘).
+    그런 줄은 그 자리의 글자를 직접 읽어 채운다 (숫자 모양일 때만)."""
     doc = pymupdf.open(str(pdf))
     out = []
     for page in doc:
-        out += [t.extract() for t in page.find_tables().tables]
+        for t in page.find_tables().tables:
+            rows = t.extract()
+            try:
+                col = t.rows[0].cells[-1]
+                for ri, row in enumerate(t.rows):
+                    if col and ri < len(rows) and rows[ri] and rows[ri][-1] is None and row.cells and row.cells[-1] is None:
+                        clip = pymupdf.Rect(col[0] - 1, row.bbox[1], min(col[2] + 40, page.rect.width), row.bbox[3])
+                        txt = page.get_text("text", clip=clip).strip()
+                        if re.fullmatch(r"[￦₩]?\s*[\d,]+\s*원?", txt):
+                            rows[ri][-1] = txt
+            except Exception:
+                pass
+            out.append(rows)
     return out
+
+
+def page_marks(pdf):
+    """PDF 아래쪽의 «1/2» 같은 쪽 표시를 읽는다 → (표시된 전체 쪽 수 또는 None, 표시된 쪽 번호들, 실제 쪽 수)"""
+    doc = pymupdf.open(str(pdf))
+    nums, totals = [], set()
+    for pg in doc:
+        for b in pg.get_text("blocks"):
+            if b[1] > pg.rect.height * 0.85:
+                m = re.search(r"(?<![\d./:-])(\d{1,3})\s*/\s*(\d{1,3})(?![\d./:-])", b[4])
+                if m:
+                    nums.append(int(m.group(1)))
+                    totals.add(int(m.group(2)))
+                    break
+    total = totals.pop() if len(totals) == 1 else None
+    return total, nums, len(doc)
 
 
 def parse_punui(pdf):
     """지출 품의서 → {품의금액, 품목[{순번,이름,수량,단가,금액}], 합계, 미결재}"""
-    res = {"품의금액": None, "품목": [], "합계": None, "미결재": 0}
+    res = {"품의금액": None, "품목": [], "합계": None, "미결재": 0,
+           "결재행": 0, "최종결재일": None, "품의번호": None, "쪽수": None, "표시쪽수": None, "쪽번호": []}
+    ci, ncols = None, None   # 품목 표의 열 위치. 제목 줄이 있는 쪽에서 읽어 두고, 제목 없이 이어지는 쪽에서도 같은 열로 읽는다
+    appr_n = None            # 결재란 «직위·이름·승인일자» 제목 줄의 칸 수. 줄들은 다음 쪽의 제목 없는 표로 이어질 수 있다
+    last_front = None        # 결재선(왼쪽) 마지막 결재자의 승인일자 칸
     for rows in _tables(pdf):
         flat = [[_clean(c) for c in r] for r in rows]
-        for r in flat:  # 품의금액 칸
+        for r in flat:  # 품의금액·품의번호 칸
             for i, c in enumerate(r):
                 if c == "품의금액" and i + 1 < len(r) and _num(r[i + 1]) is not None and res["품의금액"] is None:
                     res["품의금액"] = _num(r[i + 1])
+                if c == "품의번호" and i + 1 < len(r) and r[i + 1] and res["품의번호"] is None:
+                    res["품의번호"] = r[i + 1]
+        # 품목 표 (쪽이 넘어가도 이어서)
         head = next((r for r in flat if "예상단가" in r and "수량" in r), None)
+        body = None
         if head:
             ci = {n: head.index(n) for n in ("순번", "내용", "수량", "예상단가", "예상금액")}
-            for r in flat[flat.index(head) + 1:]:
-                if re.fullmatch(r"\d+-\d+", r[ci["순번"]] or ""):
-                    res["품목"].append({"순번": r[ci["순번"]], "이름": r[ci["내용"]],
-                                        "수량": _num(r[ci["수량"]]) or 0,
-                                        "단가": _num(r[ci["예상단가"]]) or 0,
-                                        "금액": _num(r[ci["예상금액"]]) or 0})
-                elif r[0].replace(" ", "") == "합계":
-                    res["합계"] = _num(r[ci["예상금액"]])
-        # 결재란: 이름은 있는데 승인일자가 빈 줄
-        if any("승인일자" in r for r in flat):
-            h = next(r for r in flat if "승인일자" in r)
-            for r in flat[flat.index(h) + 1:]:
-                for k in range(0, len(h) - 2, 3):
-                    if r[k + 1] and not re.search(r"\d{4}-\d{2}-\d{2}", r[k + 2] or ""):
-                        res["미결재"] += 1
+            ncols = len(head)
+            body = flat[flat.index(head) + 1:]
+        elif ci is not None and flat and len(flat[0]) == ncols:
+            body = flat
+        for r in body or []:
+            if len(r) <= max(ci.values()):
+                continue
+            if re.fullmatch(r"\d+-\d+", r[ci["순번"]] or ""):
+                res["품목"].append({"순번": r[ci["순번"]], "이름": r[ci["내용"]],
+                                    "수량": _num(r[ci["수량"]]) or 0,
+                                    "단가": _num(r[ci["예상단가"]]) or 0,
+                                    "금액": _num(r[ci["예상금액"]]) or 0})
+            elif r[0].replace(" ", "") == "합계":
+                res["합계"] = _num(r[ci["예상금액"]])
+        # 결재란 (결재선 왼쪽 · 협조 오른쪽 …): 제목 줄 아래, 다음 쪽까지 이어지는 줄을 모두 본다
+        hdr = next((r for r in flat if "승인일자" in r), None)
+        if hdr:
+            appr_n, appr_rows = len(hdr), flat[flat.index(hdr) + 1:]
+        elif appr_n and flat and all(len(r) == appr_n for r in flat):
+            appr_rows = flat
+        else:
+            appr_rows = []     # 중간에 다른 표가 끼어도 결재란 이어 읽기는 끊지 않는다 (칸 수·내용이 맞는 줄만 결재 줄로 센다)
+        for r in appr_rows:
+            groups = [(r[k], r[k + 1], r[k + 2]) for k in range(0, len(r) - 2, 3)]
+            if not any(g[0] or g[1] for g in groups) or any(len(x) > 12 for g in groups for x in g):
+                continue            # 빈 줄이거나 결재란이 아닌 표
+            res["결재행"] += 1
+            for gi, (pos, name, day) in enumerate(groups):
+                if not (pos or name):
+                    continue
+                has = bool(re.search(r"\d{4}-\d{2}-\d{2}", day or ""))
+                if not has:
+                    res["미결재"] += 1
+                if gi == 0:
+                    last_front = day if has else None
+    res["최종결재일"] = last_front
+    res["표시쪽수"], res["쪽번호"], res["쪽수"] = page_marks(pdf)
     return res
 
 
 def parse_quote(pdf):
     """11번가 견적서 → {줄[{번호,상품번호,이름,수량,금액,단가}], 배송비, 총합계}"""
     res = {"줄": [], "배송비": 0, "총합계": None, "합계": None}
+    ci, ncols = None, None   # 제목 줄이 있는 쪽에서 열 위치를 읽어 두고, 제목 없이 이어지는 쪽에서도 쓴다
     for rows in _tables(pdf):
         flat = [[_clean(c) for c in r] for r in rows]
         head = next((r for r in flat if "상품번호" in r), None)
+        body = None
         if head:
             ci = {n: next(i for i, c in enumerate(head) if c.startswith(n)) for n in ("No", "상품번호", "상품명", "수", "금액")}
-            for r in flat[flat.index(head) + 1:]:
+            ncols = len(head)
+            body = flat[flat.index(head) + 1:]
+        elif ci is not None and flat and len(flat[0]) == ncols:
+            body = flat
+        if body is not None:
+            for r in body:
                 if r[ci["No"]].isdigit():
                     q = _num(r[ci["수"]]) or 1
                     amt = _num(r[ci["금액"]]) or 0
@@ -391,6 +461,16 @@ def compare(punui, quote, pairs):
         check.append("품의서 품목 합이 합계와 다릅니다 (읽기 오류일 수 있음)")
     if punui["미결재"]:
         check.append(f"품의서 결재란에 승인일자가 빈 칸이 {punui['미결재']}곳 있습니다 (결재가 끝난 품의인지 확인)")
+    if "결재행" in punui:   # 결재가 끝난 문서인지: 결재선 마지막 결재자의 승인일자가 있어야 한다 (쪽이 몇 쪽으로 나뉘어도 결재란 전체를 읽는다)
+        if punui["결재행"] == 0:
+            check.append("품의서에서 결재란(직위·이름·승인일자)을 읽지 못했습니다. 결재가 끝난 문서인지 확인해 주세요.")
+        elif not punui["최종결재일"] and not punui["미결재"]:
+            check.append("결재선 마지막 결재자의 승인일자가 없습니다 (결재가 끝나지 않은 품의일 수 있음)")
+        elif not punui["최종결재일"]:
+            check.append("결재선 마지막 결재자의 승인일자가 없어 결재가 끝났다고 볼 수 없습니다")
+        total, marks, pages = punui.get("표시쪽수"), punui.get("쪽번호") or [], punui.get("쪽수")
+        if total and pages and (total != pages or sorted(marks) != list(range(1, total + 1))):
+            check.append(f"품의서 쪽 수가 맞지 않습니다 (문서에 표시된 전체 {total}쪽, 올라온 PDF {pages}쪽) — 일부 쪽이 빠졌을 수 있습니다")
     if not quote["줄"] or not items:
         bad.append("PDF 에서 품목을 읽지 못했습니다 (양식이 다르거나 스캔본)")
     verdict = ROW_BAD if bad else (ROW_CHECK if check else ROW_OK)
@@ -472,6 +552,14 @@ def selftest():
     assert compare(S, incomplete, match_text(S["품목"], incomplete["줄"]))["판정"] == ROW_CHECK, "두 견적 중 한 장의 총합계 누락"
     only = compare(S, a, match_text(S["품목"], a["줄"]))
     assert only["판정"] == ROW_CHECK, "한 곳 견적서만 있으면 빠진 물품 때문에 확인필요"
+    # 결재 완료 확인: 결재란 전체(여러 쪽)를 읽은 결과(결재행·최종결재일·쪽 표시)를 compare 가 점검한다
+    done = {**P, "결재행": 3, "미결재": 0, "최종결재일": "2026-12-17", "표시쪽수": 2, "쪽번호": [1, 2], "쪽수": 2}
+    run2 = lambda p: compare(p, ok, match_text(p["품목"], ok["줄"]))["판정"]
+    assert run2(done) == ROW_OK, "결재 끝난 문서는 통과"
+    assert run2({**done, "최종결재일": None}) == ROW_CHECK, "마지막 결재자 날짜가 없으면 확인필요"
+    assert run2({**done, "결재행": 0, "최종결재일": None}) == ROW_CHECK, "결재란을 못 읽으면 확인필요"
+    assert run2({**done, "쪽수": 1}) == ROW_CHECK, "쪽이 빠졌으면(표시 2쪽, 실제 1쪽) 확인필요"
+    assert run2({**done, "쪽번호": [1, 1]}) == ROW_CHECK, "쪽 번호가 1부터 이어지지 않으면 확인필요"
     print("서류 대조 자체 시험 모두 통과")
 
 

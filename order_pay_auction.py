@@ -105,7 +105,7 @@ def prepare(quote_xls, cap, practice, no=None):
         rows = page.evaluate(JS_ROWS)
         for r in rows:                         # 이전에 체크돼 있던 것이 섞이지 않게 모두 해제
             if r["checked"]:
-                page.locator(f"[id='{r['id']}']").evaluate("e => e.closest('label') ? e.closest('label').click() : e.click()")
+                page.locator(f"[id='{r['id']}']").evaluate("e => e.click()")
         picked, problems = match_rows(q["줄"], rows)
         if problems:
             print("✗ 장바구니와 견적서가 맞지 않아 멈춥니다 (아무것도 주문하지 않았습니다)")
@@ -113,11 +113,14 @@ def prepare(quote_xls, cap, practice, no=None):
                 print("  -", m)
             return 1
         for r in picked:
-            lab = page.locator(f"label[for='{r['id']}']")
-            (lab if lab.count() else page.locator(f"[id='{r['id']}']")).first.click(force=True)
+            page.locator(f"[id='{r['id']}']").first.evaluate("e => { if (!e.checked) e.click(); }")   # 라벨 클릭은 가려져 안 먹는 경우가 있다
         btn = page.get_by_role("button", name=re.compile(r"^주문하기\s*\d+")).last
         btn.scroll_into_view_if_needed()
-        text = re.sub(r"\s+", "", btn.inner_text())
+        for _ in range(12):                         # 체크 뒤 버튼 숫자가 바뀌는 데 시간이 걸린다
+            text = re.sub(r"\s+", "", btn.inner_text())
+            if text == f"주문하기{len(picked)}":
+                break
+            page.wait_for_timeout(500)
         if text != f"주문하기{len(picked)}":
             print(f"✗ 체크한 물품 수가 다릅니다 (견적 {len(picked)}건, 버튼 «{text}»). 멈춥니다")
             return 1
@@ -150,6 +153,11 @@ def prepare(quote_xls, cap, practice, no=None):
             if not order_guard.consume_approval(no, total, mall="auction"):
                 print("옥션 승인을 다시 확인해 주세요.")
                 return 1
+            try:
+                import order_report
+                order_report.record_pay(no, "auction", "주문서준비", total)
+            except Exception:
+                pass                           # 기록이 안 돼도 결제 흐름은 막지 않는다
             print(f"✓ 주문서 준비 완료 — 물품 {len(picked)}건, 결제 금액 {total:,}원 (승인 사용됨)")
             for n in notes:
                 print("  !", n)

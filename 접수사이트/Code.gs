@@ -9,6 +9,8 @@
  *  - 파일·시트는 이 프로젝트를 배포한 결제 담당 선생님의 드라이브에만 있고, 공유하지 않는다.
  *  - 엉뚱한 사람이 올려도 결제 담당 선생님의 확인(그리고 검증기)을 거쳐야 결제된다. 하루 접수 건수에 상한이 있다.
  *  - 결제완료·반려 후 7일, 처리 안 된 접수는 30일 뒤 파일·이름·전화번호를 지운다.
+ *  - 이름: «전체»·«모두»·«나» 같은 말은 늘 막는다. 결제 컴퓨터가 «조직도 사람만» 을 켜 두었으면(설정 B3 = 조직도)
+ *    «조직도» 탭의 이름만 받는다. 이 검사는 접수 코드를 맞게 넣은 뒤에만 하므로 코드 없이는 명단을 짐작할 수 없다.
  *
  * 처음 설정: 따로 없다. 처음 접수(또는 접수 화면을 처음 연 때)에 시트·폴더·삭제 타이머가 저절로 만들어진다.
  */
@@ -19,6 +21,7 @@ var STALE_DAYS = 30;        // 처리 안 된 접수 보관 일수
 var DAILY_LIMIT = 60;       // 하루 전체 접수 상한 (장난·과다 업로드 방지)
 var HEADERS = ['접수번호', '접수시각', '이름', '전화번호', '품의서파일ID', '견적서파일ID', '상태', '사유', '처리시각', '옥션견적서파일ID'];
 var COL = { NO: 1, TIME: 2, NAME: 3, PHONE: 4, PUNUI: 5, QUOTE: 6, STATUS: 7, NOTE: 8, DONE: 9, QUOTE2: 10 };
+var RESERVED_NAMES = ['전체', '전교직원', '전직원', '모두', '전체메시지', '전체발송', '나', '나에게', '나한테', '본인'];
 
 /** «설정» 탭: 접수 코드. 결제 담당 선생님이 시트에서 B1 칸을 직접 고치면 바로 바뀐다 (편집기를 열 필요 없음) */
 function _makeSettings(ss) {
@@ -79,6 +82,29 @@ function _normPhone(s) {
 /** 시트에 «=함수» 로 해석될 글자로 시작하면 앞에 ' 를 붙여 글자로만 취급 */
 function _safe(s) { return /^[=+\-@\t\r]/.test(s) ? "'" + s : s; }
 
+/** 공백을 뺀 이름 (비교용) */
+function _nname(s) { return String(s || '').replace(/\s+/g, ''); }
+
+/**
+ * 접수자 이름 검사 (접수 코드를 맞게 넣은 뒤에만 부른다).
+ *  - 한글·영문 2~20자가 아니거나 «전체» 같은 말이면 늘 막는다 (쿨메신저에서 전 교직원에게 가는 말이다).
+ *  - 설정 B3 = «조직도» 이고 «조직도» 탭에 이름이 있으면, 그 안의 이름만 받는다. 탭이 비었으면 막지 않는다 (결제 컴퓨터가 확인필요로 돌린다).
+ */
+function _checkName(ss, name) {
+  var n = _nname(name);
+  if (!/^[가-힣A-Za-z·\-]{2,20}$/.test(n) || RESERVED_NAMES.indexOf(n) >= 0) {
+    throw new Error('이름을 확인해 주세요. 실제 이름(한글·영문 2~20자)을 적어 주세요.');
+  }
+  var cfg = ss.getSheetByName('설정');
+  if (String(cfg.getRange('B3').getValue()).trim() !== '조직도') return;
+  var r = ss.getSheetByName('조직도');
+  if (!r || r.getLastRow() < 1) return;
+  var names = r.getRange(1, 1, r.getLastRow(), 1).getValues().map(function (x) { return _nname(x[0]); });
+  if (names.indexOf(n) < 0) {
+    throw new Error('쿨메신저 조직도에 없는 이름입니다. 이름을 다시 확인해 주세요. (결제 결과 알림을 받을 수 있는 분만 접수됩니다)');
+  }
+}
+
 function _savePdf(folder, part, label, no) {
   if (!part || !part.data) throw new Error(label + ' 파일이 없습니다.');
   var bytes = Utilities.base64Decode(part.data);
@@ -118,6 +144,7 @@ function submitOrder(form) {
       cache.put('fails', String(Number(cache.get('fails') || 0) + 1), 600);   // 10분 안에 10번 틀리면 잠깐 막는다
       throw new Error('접수 코드가 맞지 않습니다. 결제 담당 선생님께 코드를 확인해 주세요.');
     }
+    _checkName(ssheet, name);   // 접수 코드를 맞게 넣은 사람에게만 이름 검사 결과를 보여 준다
     var sh = ssheet.getSheetByName('접수');
     var rows = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, COL.TIME).getValues() : [];
     var tz = 'Asia/Seoul', day = Utilities.formatDate(new Date(), tz, 'yyMMdd');

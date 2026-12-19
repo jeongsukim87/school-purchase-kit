@@ -10,7 +10,9 @@ r"""접수함(구글 앱스크립트)에서 새 접수를 받아 order_verify �
 """
 import base64
 import getpass
+import hashlib
 import json
+import re
 import os
 import shutil
 import ssl
@@ -21,6 +23,7 @@ from pathlib import Path
 
 import keyring
 
+import order_guard
 import order_verify
 
 SERVICE, KEYNAME = "neis-automation", "order_inbox_key"
@@ -62,13 +65,81 @@ def call(**req):
     return out
 
 
-def setup():
-    url = input("접수 주소(…/exec 로 끝나는 주소): ").strip()
-    key = getpass.getpass("결제용 컴퓨터 열쇠(시트 «설정» B2 칸, 입력은 안 보입니다): ").strip()
+SEEN = CFG.parent / "order_seen_punui.json"   # 검증통과한 품의번호 장부 (품의번호는 해시로만 적는다)
+
+
+def _pk(num):
+    return hashlib.sha256(str(num).encode("utf-8")).hexdigest()[:24]
+
+
+def _seen():
+    try:
+        return json.loads(SEEN.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def _dup_check(num, no, r):
+    """같은 품의번호가 이미 다른 접수에서 검증통과했거나, 품의번호를 못 읽었으면 안내 문구를 돌려준다."""
+    if not num:
+        return "품의번호를 읽지 못했습니다 (같은 품의서가 두 번 올라왔는지 확인할 수 없음)"
+    prev = _seen().get(_pk(num))
+    if prev is not None and str(prev) != str(no):
+        return "같은 품의번호의 접수가 이미 검증통과했습니다 (중복 접수일 수 있음 — 이전 결제를 확인하세요)"
+    return ""
+
+
+def _dup_remember(num, no):
+    if not num:
+        return
+    d = _seen()
+    d.setdefault(_pk(num), str(no))
+    SEEN.parent.mkdir(parents=True, exist_ok=True)
+    SEEN.write_text(json.dumps(d), encoding="utf-8")
+
+
+def connected():
+    """접수함 주소·열쇠가 저장돼 있는지 (값은 돌려주지 않는다)"""
+    try:
+        return bool(CFG.exists() and json.loads(CFG.read_text(encoding="utf-8")).get("url")
+                    and keyring.get_password(SERVICE, KEYNAME))
+    except Exception:
+        return False
+
+
+def save_connection(url, key):
+    """접수 주소와 열쇠를 저장하고 접수함에 목록을 요청해 맞는지 본다. 틀리면 이전 값으로 되돌리고 InboxError."""
+    url, key = (url or "").strip(), (key or "").strip()
+    if not url.startswith("https://") or not url.split("?")[0].endswith("/exec"):
+        raise InboxError("접수 주소는 https:// 로 시작해 /exec 로 끝나야 합니다.")
+    if not key:
+        raise InboxError("결제용 컴퓨터 열쇠를 적어 주세요.")
+    old_cfg = CFG.read_text(encoding="utf-8") if CFG.exists() else None
+    old_key = keyring.get_password(SERVICE, KEYNAME)
     CFG.parent.mkdir(parents=True, exist_ok=True)
     CFG.write_text(json.dumps({"url": url}), encoding="utf-8")
     keyring.set_password(SERVICE, KEYNAME, key)
-    call(action="list")
+    try:
+        call(action="list")
+    except BaseException:
+        if old_cfg is None:
+            CFG.unlink(missing_ok=True)
+        else:
+            CFG.write_text(old_cfg, encoding="utf-8")
+        if old_key is not None:
+            keyring.set_password(SERVICE, KEYNAME, old_key)
+        else:
+            try:
+                keyring.delete_password(SERVICE, KEYNAME)
+            except Exception:
+                pass
+        raise InboxError("접수함에 연결하지 못했습니다. 주소와 열쇠를 다시 확인해 주세요 (이전 설정은 그대로입니다).") from None
+
+
+def setup():
+    url = input("접수 주소(…/exec 로 끝나는 주소): ").strip()
+    key = getpass.getpass("결제용 컴퓨터 열쇠(시트 «설정» B2 칸, 입력은 안 보입니다): ").strip()
+    save_connection(url, key)
     print("연결 확인 완료")
 
 
@@ -78,6 +149,13 @@ def main(argv):
     try:
         if argv[:1] == ["setup"]:
             return setup()
+        try:      # «조직도 사람만» 이 켜져 있으면 접수 화면의 명단도 최신으로 (실패해도 검증은 계속)
+            import order_teacher
+            if order_guard._cfg().get("requester_mode") == "org":
+                ok_, msg_ = order_teacher.sync_roster()
+                print(("조직도 명단: " if ok_ else "조직도 명단 올리기 실패: ") + msg_)
+        except Exception:
+            pass
         items = call(action="list")["list"]
         todo = [x for x in items if x["status"] == "접수"]
         print(f"대기 {len(todo)}건 (검증 통과해 결제 대기 {len(items) - len(todo)}건)")
@@ -104,9 +182,34 @@ def main(argv):
                 continue
             quotes = [files[k] for k in ("quote", "quote2") if k in files]
             try:
-                r, _, _ = order_verify.verify(files["punui"], quotes, use_ai="--ai" in argv)
+                r, pu, qu = order_verify.verify(files["punui"], quotes, use_ai="--ai" in argv)
+                dup = _dup_check(pu.get("품의번호"), x["no"], r)
+                if dup:      # 같은 품의서로 두 번 결제되는 일을 막는다
+                    r["주의"].append(dup)
+                    if r["판정"] == order_verify.ROW_OK:
+                        r["판정"] = order_verify.ROW_CHECK
+                try:      # 접수자 이름: 한꺼번에/엉뚱한 곳으로 가는 말·조직도에 없는 이름이면 알림을 보낼 수 없다
+                    import order_teacher
+                    v, why = order_teacher.check_requester(x.get("name"))
+                except (Exception, SystemExit):      # 검사 자체가 실패하면 «조직도 사람만» 이 켜진 경우 통과시키지 않고 사람이 보게 한다
+                    v, why = ("unknown", "접수자 이름을 확인하다 오류가 났습니다 — 이름을 직접 확인해 주세요") \
+                        if order_guard._cfg().get("requester_mode") == "org" else ("ok", "")
+                if v == "bad":
+                    r["반려사유"].append(why)
+                    r["판정"] = order_verify.ROW_BAD
+                elif v == "unknown":
+                    r["주의"].append(why)
+                    if r["판정"] == order_verify.ROW_OK:
+                        r["판정"] = order_verify.ROW_CHECK
                 status = {order_verify.ROW_OK: "검증통과", order_verify.ROW_CHECK: "확인필요",
                           order_verify.ROW_BAD: "반려"}[r["판정"]]
+                if status == "검증통과":
+                    _dup_remember(pu.get("품의번호"), x["no"])
+                try:                      # 현황 보고서용 기록 (개인정보 없음) — 실패해도 검증은 계속
+                    import order_report
+                    order_report.record(x["no"], r, pu, qu)
+                except Exception:
+                    pass
                 note = "; ".join(r["반려사유"]) if status == "반려" else (
                     "확인: " + "; ".join(r["주의"])[:400] if r["주의"] else "")
             except Exception:
@@ -116,6 +219,12 @@ def main(argv):
             except Exception:
                 print(f"  대기 {i}번째 → 잘못하신 게 아닙니다. 상태를 저장했는지 확인하지 못했습니다.")
                 continue
+            try:          # 접수한 선생님께 갈 알림을 대기열에 넣는다 (보내기는 order_teacher.py 알림 — 키보드를 쓰므로 여기서 하지 않는다)
+                import order_teacher
+                order_teacher.enqueue(x["no"], x.get("name"), status,
+                                      [s for s in re.sub(r"^확인:\s*", "", note).split("; ") if s])
+            except Exception:
+                pass
             results.append({"순번": i, "상태": status, "사유": note})
             print(f"  대기 {i}번째 → {status}" + (f" — {note[:80]}" if note else ""))
     except InboxError as e:

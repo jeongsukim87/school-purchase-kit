@@ -24,7 +24,8 @@ CONFIG_DIR = Path(os.environ.get("NEIS_CONFIG_DIR") or (Path(os.environ.get("LOC
 
 DEFAULTS = {"approver": "", "max_amount_per_order": 500000, "max_amount_per_day": 1000000,
             "max_orders_per_day": 5, "code_ttl_minutes": 30, "require_amount_retype": True, "paused": False,
-            "pay_mode": "manual", "allow_real_pay": False}
+            "pay_mode": "manual", "allow_real_pay": False,
+            "requester_mode": "free"}                       # "org" = 접수자 이름은 쿨메신저 조직도에 있는 사람만 (order_teacher.py)
 MAX_WRONG = 3
 LOCK_TIMEOUT = 5
 
@@ -175,7 +176,7 @@ def _verify_approval(sender, text, now):
         return no_("승인 대기 중인 건이 아니거나 이미 처리된 건입니다")
     if now.isoformat() > p["expires_iso"]:
         return no_("확인코드가 만료되었습니다 (새로 요청해야 합니다)")
-    if not hmac.compare_digest(a["code"], p["code"]) or a["amount"] != p["amount"]:
+    if not hmac.compare_digest(a["code"], p["code"]) or (a["amount"] is not None and a["amount"] != p["amount"]):   # 금액 되묻기를 끈 설정이면 금액 없는 답장도 인정
         p["wrong"] += 1
         msg = "확인코드 또는 금액이 맞지 않습니다"
         if p["wrong"] >= MAX_WRONG:
@@ -344,6 +345,12 @@ def _run_selftest():
     chk("승인 재사용 불가", not consume_approval("261218-020", 5000) and latest_approval() is None)
     reset(paused=True)
     chk("일시정지", "error" in ask("261218-011", 1000))
+    reset(require_amount_retype=False)                    # 금액 되묻기를 끈 설정: 금액 없는 답장도 인정, 틀린 금액은 여전히 거절
+    r = ask("261218-050", 7000)
+    chk("되묻기 끔: 틀린 금액 거절", not verify_approval("담당자A", f"진행 261218-050 {r['code']} 7001")["ok"])
+    chk("되묻기 끔: 금액 없는 답장 인정", verify_approval("담당자A", f"진행 261218-050 {r['code']}")["ok"])
+    reset()
+    chk("되묻기 켬: 금액 없는 답장 거절", not verify_approval("담당자A", f"진행 261218-051 {ask('261218-051', 7000)['code']}")["ok"])
     reset(approver="")
     chk("담당자 미설정", not verify_approval("담당자A", "진행 261218-010 1234 1000")["ok"])
     reset()

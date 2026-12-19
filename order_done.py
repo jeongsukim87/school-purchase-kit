@@ -104,6 +104,12 @@ def _finish(no, needed):
         return
     order_collect.call(action="status", no=no, status="결제완료", note="")
     print("접수함에 «결제완료»로 적었습니다.")
+    try:
+        import order_teacher
+        if order_teacher.add_event(no, "결제완료"):
+            print("접수한 선생님께 보낼 «결제 완료» 알림을 대기열에 넣었습니다 (order_teacher.py 알림 으로 보냅니다).")
+    except Exception:
+        pass
 
 
 def main():
@@ -121,6 +127,10 @@ def main():
     to = order_guard._cfg()["approver"]
     if not to:
         sys.exit("결제 담당자가 설정되지 않았습니다 (order_guard.json 의 approver).")
+    import order_teacher
+    bad = order_teacher.bad_recipient(to)
+    if bad:
+        sys.exit(f"잘못하신 게 아닙니다. 결제 담당자 칸을 다시 확인해 주세요 — {bad}. 위젯의 «결제 담당자» 에 쿨메신저 표시 이름 한 사람만 넣고 [저장] 하세요.")
     receipt = None
     if a.몰 == "auction":
         try:
@@ -167,6 +177,14 @@ def main():
                 return 0
             step = "발송 완료 기록"
             order_guard.mark_mall_done(a.접수번호, a.몰)
+            try:
+                import order_report
+                # 11번가는 결제 화면에서 이미 «결제완료» 가 적혀 있을 수 있다 (금액 유지). 옥션·직접 결제는 여기서 처음 적는다
+                # total 은 견적서 총합계(짐작값)다 — 이미 적힌 실제 결제 금액이 없을 때만 쓴다
+                order_report.record_pay(a.접수번호, a.몰, "결제완료", total, fallback=True)
+                order_report.record_pay(a.접수번호, a.몰, "서류발송", total, fallback=True)
+            except Exception:
+                pass
         step = "접수함 상태 기록"
         _finish(a.접수번호, set(quotes))
     except Exception:

@@ -4,6 +4,8 @@
  *   list                      → 상태가 «접수»·«검증통과»·«확인필요» 인 건 목록 (접수번호·시각·이름·전화번호·상태)
  *   file  {no, kind}          → kind = 'punui' | 'quote'(11번가 PDF) | 'quote2'(옥션 엑셀) : 파일을 base64 로 (없으면 ok:false)
  *   status{no, status, note}  → 상태(접수·검증통과·확인필요·반려·결제완료)·사유를 적는다
+ *   roster{names[], enforce}  → 쿨메신저 조직도 이름 명단을 «조직도» 탭에 통째로 바꿔 쓰고, 설정 B3 에 접수자 이름 제한(조직도/자유)을 적는다.
+ *                               명단이 비어 있으면 제한을 켜지 않는다 (정상 접수가 모두 막히는 일을 막는다)
  *   feedback{ver, stage, kind, text} → «피드백» 시트에 한 줄 쌓는다 (개인정보는 보내는 쪽과 여기서 한 번씩 더 가린다)
  *   feedback_list             → 아직 «확인» 표시가 없는 피드백 목록 (개발자가 읽는다)
  *   feedback_mark{rows}       → 읽은 피드백(행 번호 목록)에 «확인» 표시
@@ -85,6 +87,19 @@ function doPost(e) {
       var fin = req.status === '반려' || req.status === '결제완료';
       sh.getRange(row, COL.DONE).setValue(fin ? new Date() : '');
       return out({ ok: true });
+    }
+    if (req.action === 'roster') {
+      var seen = {}, names = [];
+      (req.names || []).forEach(function (x) {
+        var t = _nname(x);
+        if (/^[가-힣A-Za-z·\-]{2,20}$/.test(t) && RESERVED_NAMES.indexOf(t) < 0 && !seen[t] && names.length < 3000) { seen[t] = 1; names.push(t); }
+      });
+      var rs = ss.getSheetByName('조직도') || ss.insertSheet('조직도');
+      rs.clearContents();
+      if (names.length) rs.getRange(1, 1, names.length, 1).setValues(names.map(function (t) { return [t]; }));
+      var on = !!req.enforce && names.length > 0;
+      ss.getSheetByName('설정').getRange('A3:B3').setValues([['접수자 이름 제한 — 결제 컴퓨터 위젯이 바꿉니다 (직접 고치지 마세요). «조직도» = 조직도 탭의 이름만 접수, «자유» = 제한 없음', on ? '조직도' : '자유']]);
+      return out({ ok: true, count: names.length, enforced: on });
     }
     if (req.action === 'feedback') {
       var fb = _fbSheet(ss);

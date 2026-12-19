@@ -3,6 +3,7 @@
 import argparse
 import json
 import sys
+import time
 from pathlib import Path
 
 import pymupdf
@@ -134,7 +135,8 @@ def make_punui_pdf(data, path):
         page = _new_page(doc, title)
         top = _draw_table(page, 100, (90, 433),
                           (("제목", data["제목"]),
-                           ("품의금액", f'{data["품의금액"]:,}원')), font)
+                           ("품의금액", f'{data["품의금액"]:,}원'),
+                           ("품의번호", data.get("품의번호") or f"TEST{int(time.time())}")), font)
         top = _draw_table(page, top + 18, (75, 85, 102, 74, 85, 102),
                           (("직위", "이름", "승인일자") * 2,
                            ("담당", "담당자A", "2000-01-01",

@@ -8,6 +8,7 @@
 고칠 수 있는 것: 결제 담당자 · 건당 상한 · 하루 합계 상한 · 하루 건수 상한 · 확인코드 유효 시간 · 금액 되묻기 · 일시정지
   → [저장] 을 누르면 order_guard.json 에 바로 반영된다 (다음 «진행» 검사부터 새 값). 카드·비밀번호는 여기에 없다.
 """
+import re
 import sys
 import threading
 import tkinter as tk
@@ -16,7 +17,7 @@ from tkinter import messagebox, ttk
 
 import order_guard
 
-GREEN, AMBER, INK, MUTED, BG = "#17615b", "#b26a00", "#1e3133", "#4d6265", "#f3f6f3"
+GREEN, AMBER, INK, MUTED, BG = "#17615b", "#8a4f00", "#1e3133", "#4d6265", "#f3f6f3"      # AMBER: 배경 위 글자 대비 4.5:1 이상
 FIELDS = [("approver", "결제 담당자 (쿨메신저 표시 이름)", str),
           ("max_amount_per_order", "건당 상한 (원)", int),
           ("max_amount_per_day", "하루 합계 상한 (원)", int),
@@ -36,25 +37,44 @@ def _pending_counts():
         return None
 
 
+def _pending_counts_raw():
+    """{접수번호: 상태} (열린 건만) — 연결이 없으면 None"""
+    try:
+        import order_collect
+        return {x["no"]: x["status"] for x in order_collect.call(action="list")["list"]}
+    except BaseException:
+        return None
+
+
 class Widget:
     def __init__(self, root):
         self.root = root
         root.title("품의결제 AI 에이전트")
         root.configure(bg=BG)
         root.attributes("-topmost", True)
-        root.resizable(False, False)
+        root.resizable(False, True)
         f = ("Malgun Gothic", 10)
-        self.status = tk.Label(root, font=("Malgun Gothic", 13, "bold"), bg=BG, anchor="w")
+        outer = tk.Frame(root, bg=BG)
+        outer.pack(fill="both", expand=True)
+        self.canvas = tk.Canvas(outer, bg=BG, highlightthickness=0)
+        self.sbar = ttk.Scrollbar(outer, orient="vertical", command=self.canvas.yview)
+        self.canvas.configure(yscrollcommand=self.sbar.set)
+        self.canvas.pack(side="left", fill="both", expand=True)
+        body = tk.Frame(self.canvas, bg=BG)          # 모든 칸은 여기에 쌓는다 — 화면이 낮으면 스크롤된다
+        self.canvas.create_window((0, 0), window=body, anchor="nw")
+        body.bind("<Configure>", lambda e: self._fit())
+        self.body = body
+        self.status = tk.Label(body, font=("Malgun Gothic", 13, "bold"), bg=BG, anchor="w")
         self.status.pack(fill="x", padx=14, pady=(12, 0))
-        self.sub = tk.Label(root, font=f, bg=BG, fg=MUTED, anchor="w")
+        self.sub = tk.Label(body, font=f, bg=BG, fg=MUTED, anchor="w")
         self.sub.pack(fill="x", padx=14)
-        self.stats = tk.Label(root, font=f, bg=BG, fg=INK, anchor="w", justify="left")
+        self.stats = tk.Label(body, font=f, bg=BG, fg=INK, anchor="w", justify="left")
         self.stats.pack(fill="x", padx=14, pady=(8, 4))
-        self.queue = tk.Label(root, font=f, bg=BG, fg=INK, anchor="w", justify="left")
+        self.queue = tk.Label(body, font=f, bg=BG, fg=INK, anchor="w", justify="left")
         self.queue.pack(fill="x", padx=14, pady=(0, 6))
-        ttk.Separator(root).pack(fill="x", padx=14, pady=4)
-        tk.Label(root, text="설정 (결제 담당자)", font=("Malgun Gothic", 10, "bold"), bg=BG, fg=INK, anchor="w").pack(fill="x", padx=14)
-        form = tk.Frame(root, bg=BG)
+        ttk.Separator(body).pack(fill="x", padx=14, pady=4)
+        tk.Label(body, text="설정 (결제 담당자)", font=("Malgun Gothic", 10, "bold"), bg=BG, fg=INK, anchor="w").pack(fill="x", padx=14)
+        form = tk.Frame(body, bg=BG)
         form.pack(fill="x", padx=14, pady=4)
         self.vars = {}
         for r, (k, label, _t) in enumerate(FIELDS):
@@ -63,34 +83,56 @@ class Widget:
             tk.Entry(form, textvariable=v, width=18, font=f, justify="right").grid(row=r, column=1, padx=(10, 0), pady=2)
             self.vars[k] = v
         self.retype = tk.BooleanVar()
-        tk.Checkbutton(root, text="«진행» 에 금액을 다시 적게 함 (권장)", variable=self.retype, bg=BG, font=f, anchor="w").pack(fill="x", padx=12)
+        tk.Checkbutton(body, text="«진행» 에 금액을 다시 적게 함 (권장)", variable=self.retype, bg=BG, font=f, anchor="w").pack(fill="x", padx=12)
+        self.org_only = tk.BooleanVar()
+        tk.Checkbutton(body, text="접수자 이름은 쿨메신저 조직도에 있는 사람만 인정 (꺼 두면 직접 입력한 이름을 그대로 받습니다)",
+                       variable=self.org_only, bg=BG, font=f, anchor="w", justify="left", wraplength=400).pack(fill="x", padx=12)
         self.paused = tk.BooleanVar()
-        tk.Checkbutton(root, text="일시정지 (켜 두면 모든 «진행» 이 거절됩니다)", variable=self.paused, bg=BG, font=f, anchor="w",
+        tk.Checkbutton(body, text="일시정지 (켜 두면 모든 «진행» 이 거절됩니다)", variable=self.paused, bg=BG, font=f, anchor="w",
                        command=self._toggle_pause).pack(fill="x", padx=12)
-        ttk.Separator(root).pack(fill="x", padx=14, pady=4)
-        tk.Label(root, text="결제 방식", font=("Malgun Gothic", 10, "bold"), bg=BG, fg=INK, anchor="w").pack(fill="x", padx=14)
+        ttk.Separator(body).pack(fill="x", padx=14, pady=4)
+        tk.Label(body, text="결제 방식", font=("Malgun Gothic", 10, "bold"), bg=BG, fg=INK, anchor="w").pack(fill="x", padx=14)
         self.mode = tk.StringVar()
         for val, txt in (("manual", "사람이 입력 — 인증서 창까지 자동, 비밀번호·[결제진행] 은 사람이 (보안창이어도 가능)"),
-                         ("web", "자동 입력 — 비밀번호를 CMD 창에서 받아 입력하고 [결제진행] 까지 (웹 화면일 때만)")):
-            tk.Radiobutton(root, text=txt, value=val, variable=self.mode, bg=BG, font=f, anchor="w", justify="left",
+                         ("web", "자동 입력 — 비밀번호를 검은 명령 창에서 받아 입력하고 [결제진행] 까지 (웹 화면일 때만)")):
+            tk.Radiobutton(body, text=txt, value=val, variable=self.mode, bg=BG, font=f, anchor="w", justify="left",
                            wraplength=400, command=self._mode_changed).pack(fill="x", padx=12)
         self.real = tk.BooleanVar()
-        tk.Checkbutton(root, text="실결제 허용 (꺼 두면 «연습» 만 됩니다)", variable=self.real, bg=BG, font=f, anchor="w",
+        tk.Checkbutton(body, text="실결제 허용 (꺼 두면 «연습» 만 됩니다)", variable=self.real, bg=BG, font=f, anchor="w",
                        command=self._real_changed).pack(fill="x", padx=12, pady=(4, 0))
-        self.pay_btn = tk.Button(root, text="승인된 건 결제 진행 (CMD 창이 열립니다)", command=self.start_checkout, font=f,
+        self.pay_btn = tk.Button(body, text="승인된 11번가 건 결제 진행 (검은 명령 창이 열립니다)", command=self.start_checkout, font=f,
                                  relief="flat", bg="#e6efe9", padx=10)
         self.pay_btn.pack(fill="x", padx=14, pady=(6, 0))
-        self.pending = tk.Label(root, font=f, bg=BG, fg=MUTED, anchor="w")
+        self.pending = tk.Label(body, font=f, bg=BG, fg=MUTED, anchor="w")
         self.pending.pack(fill="x", padx=14)
-        row = tk.Frame(root, bg=BG)
-        row.pack(fill="x", padx=14, pady=(6, 12))
+        tk.Button(body, text="승인 요청 보내기 · «진행» 답장 확인 (쿨메신저)…", command=self.open_notify, font=f,
+                  relief="flat", bg="#e6efe9", padx=10).pack(fill="x", padx=14, pady=(6, 0))
+        tk.Button(body, text="계정·연결 설정 (접수함 · 11번가 · 옥션)…", command=self.open_accounts, font=f,
+                  relief="flat", bg="#e6efe9", padx=10).pack(fill="x", padx=14, pady=(6, 0))
+        tk.Button(body, text="이번 달 접수 현황 보고서 (엑셀 파일로 저장)", command=self.show_report, font=f,
+                  relief="flat", bg="#e6efe9", padx=10).pack(fill="x", padx=14, pady=(4, 0))
+        row = tk.Frame(body, bg=BG)
+        row.pack(fill="x", padx=14, pady=(6, 0))
         tk.Button(row, text="저장", command=self.save, bg=GREEN, fg="white", font=f, relief="flat", padx=16).pack(side="left")
         tk.Button(row, text="되돌리기", command=self.load, font=f, relief="flat", padx=10).pack(side="left", padx=6)
-        self.msg = tk.Label(row, text="", font=f, bg=BG, fg=MUTED)
-        self.msg.pack(side="left", padx=6)
+        self.msg = tk.Label(body, text="", font=f, bg=BG, fg=MUTED, anchor="w", justify="left", wraplength=400)
+        self.msg.pack(fill="x", padx=14, pady=(2, 12))
         self.load()
         self.refresh()
         self.poll_queue()
+        self.root.update_idletasks()
+        self._fit()
+
+    def _fit(self, _event=None):
+        """창 크기를 본문에 맞춘다 (본문이 바뀔 때마다 다시 부른다). 화면보다 길면 오른쪽에 스크롤바가 생겨 [저장] 이 잘리지 않는다."""
+        need, w = self.body.winfo_reqheight(), self.body.winfo_reqwidth()
+        avail = max(420, self.root.winfo_screenheight() - 140)
+        self.canvas.configure(scrollregion=(0, 0, w, need), width=w, height=min(need, avail))
+        if need > avail and not self.sbar.winfo_ismapped():
+            self.sbar.pack(side="right", fill="y")
+            self.root.bind_all("<MouseWheel>", lambda e: self.canvas.yview_scroll(int(-e.delta / 120), "units"))
+        elif need <= avail and self.sbar.winfo_ismapped():
+            self.sbar.pack_forget()
 
     # ── 설정 ──
     def load(self):
@@ -98,6 +140,7 @@ class Widget:
         for k, _l, _t in FIELDS:
             self.vars[k].set(str(c[k]))
         self.retype.set(bool(c["require_amount_retype"]))
+        self.org_only.set(c.get("requester_mode") == "org")
         self.paused.set(bool(c["paused"]))
         self.mode.set(c["pay_mode"])
         self.real.set(bool(c["allow_real_pay"]))
@@ -110,16 +153,44 @@ class Widget:
                 raw = self.vars[k].get().strip().replace(",", "")
                 c[k] = t(raw) if t is str else self._positive(label, raw)
         except ValueError as e:
-            messagebox.showerror("확인해 주세요", str(e))
+            messagebox.showerror("확인해 주세요", str(e), parent=self.root)
             return
         if c["max_amount_per_order"] > c["max_amount_per_day"]:
-            messagebox.showerror("확인해 주세요", "건당 상한이 하루 합계 상한보다 클 수 없습니다.")
+            messagebox.showerror("확인해 주세요", "건당 상한이 하루 합계 상한보다 클 수 없습니다.", parent=self.root)
             return
+        if c["approver"]:
+            try:
+                import order_teacher
+                why = order_teacher.bad_recipient(c["approver"])
+            except (Exception, SystemExit):
+                why = ""
+            if why:                                   # «전체»·그룹 이름이면 확인코드가 여러 사람에게 간다
+                messagebox.showerror("확인해 주세요", f"결제 담당자 칸을 다시 확인해 주세요 — {why}.\n쿨메신저에 표시되는 한 사람의 이름만 적어 주세요.", parent=self.root)
+                return
         c["require_amount_retype"] = self.retype.get()
+        c["requester_mode"] = "org" if self.org_only.get() else "free"
         c["paused"] = self.paused.get()
+        before = order_guard._cfg().get("requester_mode", "free")
         order_guard.save_cfg(c)
         self.msg.config(text="저장했습니다 " + datetime.now().strftime("%H:%M:%S"), fg=GREEN)
         self.refresh()
+        if c["requester_mode"] != before or c["requester_mode"] == "org" or getattr(self, "_sync_failed", False):
+            self._sync_roster()                       # 지난번에 올리지 못했으면 다시 시도한다
+
+    def _sync_roster(self):
+        """«조직도 사람만» 설정과 명단을 접수 화면 서버에 올린다 (네트워크라 따로 돌린다)"""
+        self.msg.config(text="접수 화면에 이름 제한을 올리는 중…", fg=MUTED)
+
+        def work():
+            try:
+                import order_teacher
+                ok, text = order_teacher.sync_roster()
+            except (Exception, SystemExit):
+                ok, text = False, "잘못하신 게 아닙니다. 접수함에 올리지 못했습니다. 접수함 연결을 확인하고 [저장] 을 다시 눌러 주세요."
+            self._sync_failed = not ok
+            self.root.after(0, lambda: (self.msg.config(text=text, fg=GREEN if ok else AMBER),
+                                        None if ok else messagebox.showinfo("접수 화면 이름 제한", text, parent=self.root)))
+        threading.Thread(target=work, daemon=True).start()
 
     @staticmethod
     def _positive(label, raw):
@@ -145,13 +216,14 @@ class Widget:
     def start_checkout(self):
         a = order_guard.latest_approval(mall="11st")
         if not a:
-            messagebox.showinfo("승인된 건 없음", "쓸 수 있는 «진행» 승인이 없습니다 (없거나 유효 시간이 지났습니다).")
+            messagebox.showinfo("승인된 건 없음", "쓸 수 있는 11번가 «진행» 승인이 없습니다 (없거나 유효 시간이 지났습니다).\n"
+                                "옥션 건은 이 단추가 아니라 주문서 준비(order_pay_auction.py)로 진행합니다.", parent=self.root)
             return
         c = order_guard._cfg()
         real = c["allow_real_pay"] and not c["paused"]
         if not messagebox.askyesno("결제 진행", f"11번가 · {a['amount']:,}원\n방식: "
                                    f"{'사람이 입력' if c['pay_mode'] == 'manual' else '자동 입력'}\n"
-                                   + ("★ 실결제로 진행합니다." if real else "연습 모드입니다 (아무것도 결제되지 않습니다).") + "\n\n새 CMD 창을 열까요?"):
+                                   + ("★ 실결제로 진행합니다." if real else "연습 모드입니다 (아무것도 결제되지 않습니다).") + "\n\n새 검은 명령 창을 열까요?"):
             return
         import os
         import subprocess
@@ -161,6 +233,206 @@ class Widget:
             cmd.append("--실결제")
         subprocess.Popen(["cmd", "/k"] + cmd, cwd=os.path.dirname(os.path.abspath(__file__)),
                          creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0))
+
+    def show_report(self):
+        import order_report
+        rep = order_report.build(list(order_report._read().values()), datetime.now().strftime("%Y-%m"), _pending_counts_raw())
+        if not rep["건수"]:
+            messagebox.showinfo("접수 현황", "이번 달에 기록된 접수가 없습니다.\n(접수를 «검증» 할 때부터 기록이 쌓입니다)")
+            return
+        p = order_report.save_csv(rep)
+        lines = [f"접수 {rep['건수']}건 · 견적 총액 {rep['견적총액']:,}원", "판정: " + ", ".join(f"{k} {v}건" for k, v in rep["판정"].items())]
+        if rep["주의분류"]:
+            lines.append("확인필요·반려 이유: " + ", ".join(f"{k} {v}번" for k, v in rep["주의분류"].items()))
+        messagebox.showinfo("이번 달 접수 현황", "\n".join(lines) + f"\n\nCSV(엑셀로 열림)를 저장했습니다:\n{p}")
+
+    # ── 승인 요청 · «진행» 답장 확인 창 ──
+    def open_notify(self):
+        if getattr(self, "ntf", None) is not None and self.ntf.winfo_exists():
+            self.ntf.lift()
+            return
+        import os
+        import subprocess
+        f = ("Malgun Gothic", 10)
+        win = self.ntf = tk.Toplevel(self.root)
+        win.title("승인 요청 · 답장 확인")
+        win.configure(bg=BG)
+        win.attributes("-topmost", True)
+        win.resizable(False, False)
+        tk.Label(win, text="결제 담당자에게 «승인 요청» 쪽지를 쓰고, «진행» 답장을 확인합니다.\n확인코드는 화면에 나오지 않고 쪽지 본문에만 들어갑니다.",
+                 font=("Malgun Gothic", 9), bg=BG, fg=MUTED, justify="left", anchor="w").pack(fill="x", padx=14, pady=(10, 4))
+        form = tk.Frame(win, bg=BG)
+        form.pack(fill="x", padx=14)
+        no_v, amt_v, mall_v = tk.StringVar(), tk.StringVar(), tk.StringVar(value="11번가")
+        for r, (label, var) in enumerate((("접수번호 (예 261219-001)", no_v), ("주문서 결제 금액(원)", amt_v))):
+            tk.Label(form, text=label, font=f, bg=BG, anchor="w").grid(row=r, column=0, sticky="w", pady=2)
+            tk.Entry(form, textvariable=var, font=f, width=18).grid(row=r, column=1, padx=6, pady=2)
+        tk.Label(form, text="쇼핑몰", font=f, bg=BG, anchor="w").grid(row=2, column=0, sticky="w", pady=2)
+        tk.OptionMenu(form, mall_v, "11번가", "옥션").grid(row=2, column=1, sticky="w", padx=6)
+        here = os.path.dirname(os.path.abspath(__file__))
+
+        def args():
+            no, amt = no_v.get().strip(), re.sub(r"[,\s원]", "", amt_v.get())
+            if not re.fullmatch(r"\d{6}-\d{3}", no) or not amt.isdigit() or int(amt) <= 0:
+                messagebox.showinfo("입력 확인", "접수번호(예 261219-001)와 금액(숫자)을 확인해 주세요.", parent=win)
+                return None
+            return no, amt, "auction" if mall_v.get() == "옥션" else "11st"
+
+        def request(send):
+            a = args()
+            if not a:
+                return
+            if send and not messagebox.askyesno("보내기 확인", f"접수 {a[0]} · {mall_v.get()} · {int(a[1]):,}원\n승인 요청을 결제 담당자에게 «바로 보냅니다».\n계속할까요?", parent=win):
+                return
+            cmd = [sys.executable, "-X", "utf8", "order_notify.py", "요청", a[0], a[1], "--몰", a[2]] + (["--보내기"] if send else [])
+            subprocess.Popen(["cmd", "/k"] + cmd, cwd=here, creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0))
+
+        def check():
+            import order_notify
+            try:
+                approved, rejected = order_notify.check()
+            except BaseException as e:
+                messagebox.showinfo("답장 확인", "잘못하신 게 아닙니다. 받은 쪽지를 읽지 못했습니다.\n쿨메신저를 켜고 로그인한 뒤 다시 눌러 주세요.", parent=win)
+                return
+            lines = [f"✓ 승인됨 — 접수 {x['no']} · {order_notify.MALL_NAMES.get(x['mall'], '')} · {x['amount']:,}원" for x in approved]
+            lines += [f"✗ 승인 안 됨 — 접수 {x['no'] or '?'}: {x['reason']}" for x in rejected]
+            messagebox.showinfo("«진행» 답장 확인", "\n".join(lines) if lines else "새 «진행» 답장이 없습니다.", parent=win)
+            self.refresh()
+
+        bf = tk.Frame(win, bg=BG)
+        bf.pack(fill="x", padx=14, pady=(8, 0))
+        tk.Button(bf, text="요청 쪽지 쓰기 (보내지 않음)", command=lambda: request(False), font=f, relief="flat", bg="#e6efe9", padx=8).pack(side="left")
+        tk.Button(bf, text="바로 보내기", command=lambda: request(True), font=f, relief="flat", bg="#f3e6d8", padx=8).pack(side="left", padx=6)
+        tk.Button(win, text="«진행» 답장 확인", command=check, bg=GREEN, fg="white", font=f, relief="flat", padx=12).pack(anchor="w", padx=14, pady=(8, 0))
+        ttk.Separator(win).pack(fill="x", padx=14, pady=(10, 4))
+        import order_teacher
+        left = tk.Label(win, font=f, bg=BG, fg=INK, anchor="w")
+        left.pack(fill="x", padx=14)
+
+        def show_left():
+            n = order_teacher.pending()
+            left.config(text=f"접수한 선생님께 보낼 알림: {n}통 밀려 있음" if n else "접수한 선생님께 보낼 알림: 없음")
+
+        def teacher(send):
+            if not order_teacher.pending():
+                messagebox.showinfo("접수자 알림", "보낼 알림이 없습니다.", parent=win)
+                return
+            if send and not messagebox.askyesno("보내기 확인", f"밀린 알림 {order_teacher.pending()}통(최대 10통)을\n접수한 선생님들께 «바로 보냅니다».\n계속할까요?", parent=win):
+                return
+            subprocess.Popen(["cmd", "/k", sys.executable, "-X", "utf8", "order_teacher.py", "알림"] + (["--보내기"] if send else []),
+                             cwd=here, creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0))
+            for ms in (8000, 30000, 90000):
+                win.after(ms, show_left)                  # 보내는 데 걸리는 시간이 달라서 몇 번 다시 센다
+        show_left()
+        tf = tk.Frame(win, bg=BG)
+        tf.pack(fill="x", padx=14, pady=(4, 0))
+        tk.Button(tf, text="접수자 알림 쓰기 (보내지 않음, 한 통씩)", command=lambda: teacher(False), font=f, relief="flat", bg="#e6efe9", padx=8).pack(side="left")
+        tk.Button(tf, text="바로 보내기", command=lambda: teacher(True), font=f, relief="flat", bg="#f3e6d8", padx=8).pack(side="left", padx=6)
+        tk.Button(win, text="닫기", command=win.destroy, font=f, relief="flat", padx=14).pack(pady=(6, 12))
+
+    # ── 계정·연결 설정 창 ──
+    def open_accounts(self):
+        if getattr(self, "acc", None) is not None and self.acc.winfo_exists():
+            self.acc.lift()
+            return
+        import order_account
+        import order_collect
+        f = ("Malgun Gothic", 10)
+        win = self.acc = tk.Toplevel(self.root)
+        win.title("계정·연결 설정")
+        win.configure(bg=BG)
+        win.attributes("-topmost", True)
+        win.resizable(False, False)
+
+        def head(text):
+            tk.Label(win, text=text, font=("Malgun Gothic", 10, "bold"), bg=BG, fg=INK, anchor="w").pack(fill="x", padx=14, pady=(10, 0))
+
+        def note(text):
+            tk.Label(win, text=text, font=("Malgun Gothic", 9), bg=BG, fg=MUTED, anchor="w", justify="left",
+                     wraplength=420).pack(fill="x", padx=14)
+
+        # 1. 접수함 연결
+        head("1. 접수함 연결 (구글 시트 접수함)")
+        conn = tk.Label(win, font=f, bg=BG, anchor="w")
+        conn.pack(fill="x", padx=14)
+        note("주소는 앱스크립트 «웹 앱» 주소(…/exec 로 끝남), 열쇠는 접수함 시트 «설정» 탭 B2 칸입니다. 열쇠는 이 컴퓨터 안에만 저장되고 화면에 다시 보이지 않습니다.")
+        form = tk.Frame(win, bg=BG)
+        form.pack(fill="x", padx=14, pady=4)
+        url_v, key_v = tk.StringVar(), tk.StringVar()
+        tk.Label(form, text="접수 주소", font=f, bg=BG, fg=INK).grid(row=0, column=0, sticky="w", pady=2)
+        tk.Entry(form, textvariable=url_v, width=34, font=f).grid(row=0, column=1, padx=(10, 0))
+        tk.Label(form, text="결제용 열쇠", font=f, bg=BG, fg=INK).grid(row=1, column=0, sticky="w", pady=2)
+        tk.Entry(form, textvariable=key_v, width=34, font=f, show="●").grid(row=1, column=1, padx=(10, 0))
+        msg1 = tk.Label(win, text="", font=("Malgun Gothic", 9), bg=BG, anchor="w", justify="left", wraplength=420)
+
+        def conn_text():
+            ok = order_collect.connected()
+            conn.config(text="연결됨 ✅ (바꾸려면 아래에 새로 적고 저장)" if ok else "아직 연결 안 됨 ⚠️", fg=GREEN if ok else AMBER)
+        conn_text()
+
+        def save_conn():
+            msg1.config(text="접수함에 물어보는 중…", fg=MUTED)
+            win.update_idletasks()
+            try:
+                order_collect.save_connection(url_v.get(), key_v.get())
+            except Exception as e:
+                msg1.config(text=f"잘못하신 게 아닙니다. {e}", fg=AMBER)
+                return
+            key_v.set("")
+            url_v.set("")
+            msg1.config(text="연결을 확인하고 저장했습니다 ✅", fg=GREEN)
+            conn_text()
+            self.poll_queue()
+        tk.Button(win, text="연결 확인하고 저장", command=save_conn, bg=GREEN, fg="white", font=f, relief="flat", padx=12).pack(anchor="w", padx=14, pady=(2, 0))
+        msg1.pack(fill="x", padx=14)
+        ttk.Separator(win).pack(fill="x", padx=14, pady=6)
+
+        # 2. 쇼핑몰 로그인 계정
+        head("2. 쇼핑몰 로그인 계정 (11번가 · 옥션)")
+        note("계정 이름·비밀번호는 이 프로그램이 읽거나 저장하지 않습니다. 전용 크롬 창에서 선생님이 직접 로그인합니다.")
+        labels = {}
+        for mall, m in order_account.MALLS.items():
+            line = tk.Frame(win, bg=BG)
+            line.pack(fill="x", padx=14, pady=3)
+            tk.Label(line, text=m["이름"], font=("Malgun Gothic", 10, "bold"), bg=BG, fg=INK, width=6, anchor="w").pack(side="left")
+            st = tk.Label(line, font=("Malgun Gothic", 9), bg=BG, fg=MUTED, width=16, anchor="w")
+            st.pack(side="left")
+            labels[mall] = st
+
+            def do_open(mall=mall):
+                try:
+                    order_account.open_mall(mall)
+                    msg2.config(text="전용 크롬 창을 열었습니다. 그 창에서 로그인해 주세요.", fg=GREEN)
+                except Exception as e:
+                    msg2.config(text=f"잘못하신 게 아닙니다. {e}", fg=AMBER)
+                refresh_states()
+
+            def do_forget(mall=mall):
+                name = order_account.MALLS[mall]["이름"]
+                if not messagebox.askyesno("계정 바꾸기", f"{name} 전용 창의 로그인 기록을 지웁니다.\n(장바구니·주문 내역은 쇼핑몰에 그대로 있습니다)\n"
+                                           "지운 뒤 «로그인 창 열기» 로 다른 계정으로 로그인하세요.\n\n지울까요?", parent=win):
+                    return
+                try:
+                    order_account.forget_login(mall)
+                    msg2.config(text=f"{name} 로그인 기록을 지웠습니다. «로그인 창 열기» 로 새로 로그인하세요.", fg=GREEN)
+                except Exception as e:
+                    msg2.config(text=f"잘못하신 게 아닙니다. {e}", fg=AMBER)
+                refresh_states()
+            tk.Button(line, text="로그인 창 열기", command=do_open, font=("Malgun Gothic", 9), relief="flat", bg="#e6efe9").pack(side="left", padx=2)
+            tk.Button(line, text="다른 계정으로 바꾸기", command=do_forget, font=("Malgun Gothic", 9), relief="flat", bg="#f3e6d8").pack(side="left", padx=2)
+        msg2 = tk.Label(win, text="", font=("Malgun Gothic", 9), bg=BG, anchor="w", justify="left", wraplength=420)
+        msg2.pack(fill="x", padx=14)
+
+        def refresh_states():
+            if not win.winfo_exists():
+                return
+            for mall, lab in labels.items():
+                lab.config(text=order_account.mall_state(mall))
+            win.after(4000, refresh_states)
+        refresh_states()
+        ttk.Separator(win).pack(fill="x", padx=14, pady=6)
+        note("결제 담당자(쿨메신저 이름)와 상한은 메인 창에서 바꾸고 [저장] 을 누르세요.")
+        tk.Button(win, text="닫기", command=win.destroy, font=f, relief="flat", padx=14).pack(pady=(6, 12))
 
     def _toggle_pause(self):
         c = order_guard._cfg()
@@ -184,8 +456,11 @@ class Widget:
         n, tot = st["오늘_승인건수"], st["오늘_승인합계"]
         self.stats.config(text=f"오늘 승인  {n} / {c['max_orders_per_day']}건\n오늘 합계  {tot:,} / {c['max_amount_per_day']:,}원")
         a = order_guard.latest_approval()
-        self.pending.config(text=(f"승인 대기 결제: {a['amount']:,}원" if a else "승인 대기 결제: 없음"))
-        self.root.after(5000, self.refresh)
+        mall = {"11st": "11번가", "auction": "옥션"}.get((a or {}).get("mall"), "")
+        self.pending.config(text=(f"승인 대기 결제: {mall} {a['amount']:,}원" if a else "승인 대기 결제: 없음"))
+        if getattr(self, "_t_ref", None):
+            self.root.after_cancel(self._t_ref)          # 저장·답장 확인에서 다시 불러도 타이머가 겹쳐 쌓이지 않게
+        self._t_ref = self.root.after(5000, self.refresh)
 
     def poll_queue(self):
         def work():
@@ -196,7 +471,9 @@ class Widget:
                 t = "접수함 대기  " + (", ".join(f"{k} {v}건" for k, v in q.items()) or "없음")
             self.root.after(0, lambda: self.queue.config(text=t))
         threading.Thread(target=work, daemon=True).start()
-        self.root.after(60000, self.poll_queue)
+        if getattr(self, "_t_poll", None):
+            self.root.after_cancel(self._t_poll)
+        self._t_poll = self.root.after(60000, self.poll_queue)
 
 
 def main(argv):
@@ -205,10 +482,13 @@ def main(argv):
     if "--shot" in argv:
         from PIL import ImageGrab
         root.update()
-        root.after(600, lambda: (ImageGrab.grab(bbox=(root.winfo_rootx(), root.winfo_rooty(),
-                                                      root.winfo_rootx() + root.winfo_width(),
-                                                      root.winfo_rooty() + root.winfo_height())).save(argv[argv.index("--shot") + 1]),
-                                 root.destroy()))
+
+        def shot():
+            k = ImageGrab.grab().size[0] / root.winfo_screenwidth()      # 화면 배율(125% 등)을 곱해야 창 전체가 찍힌다
+            x, y, w, h = root.winfo_rootx(), root.winfo_rooty(), root.winfo_width(), root.winfo_height()
+            ImageGrab.grab(bbox=(int(x * k), int(y * k), int((x + w) * k), int((y + h) * k))).save(argv[argv.index("--shot") + 1])
+            root.destroy()
+        root.after(600, shot)
     root.mainloop()
 
 

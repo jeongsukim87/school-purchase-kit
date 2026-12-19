@@ -186,6 +186,12 @@ def main():
     mode = a.방식 or order_guard._cfg()["pay_mode"]
     res = checkout(a.접수번호, a.금액, mode, a.실결제)
     print(res["결과"])
+    if res["결과"].startswith("결제 완료"):
+        try:
+            import order_report
+            order_report.record_pay(a.접수번호, "11st", "결제완료", res["금액"])
+        except Exception:
+            pass                               # 기록이 안 돼도 서류 발송은 막지 않는다
     print("RESULT_JSON=" + json.dumps({k: v for k, v in res.items() if k != "주문번호"}, ensure_ascii=False))
     if res["결과"].startswith("결제 완료") and res["주문번호"] and a.끝나면발송:
         import subprocess

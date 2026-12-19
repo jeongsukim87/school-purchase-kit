@@ -80,6 +80,8 @@ var INDEX_HTML = String.raw`<!DOCTYPE html>
   }
   .file-name { flex: 1 1 8rem; min-width: 0; color: var(--muted); font-size: .875rem; overflow-wrap: anywhere; }
   .file-name.selected { color: var(--ink); font-weight: 650; }
+  .confirm { display: flex; gap: 10px; align-items: flex-start; margin-top: 18px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #f7faf8; font-size: .9375rem; line-height: 1.5; cursor: pointer; }
+  .confirm input { width: 22px; height: 22px; flex: 0 0 auto; margin: 1px 0 0; accent-color: var(--accent); }
   button {
     width: 100%; min-height: 54px; margin-top: 20px; padding: 12px 16px; border: 0;
     border-radius: 11px; background: var(--accent); color: white; font-size: 1.0625rem;
@@ -130,11 +132,11 @@ var INDEX_HTML = String.raw`<!DOCTYPE html>
         </li>
         <li>
           <span class="step-number" aria-hidden="true">2</span>
-          <div><strong>지출품의서 PDF 저장</strong><p>에듀파인에서 결재가 끝난 지출품의서를 PDF로 저장하세요.</p></div>
+          <div><strong>지출품의서 PDF 저장</strong><p>에듀파인에서 <strong style="display:inline">결재가 모두 끝난</strong> 지출품의서를 PDF로 저장하세요. 결재선 마지막 결재자의 승인일자가 보여야 하고, 여러 쪽이면 <strong style="display:inline">모든 쪽</strong>이 들어 있어야 합니다.</p></div>
         </li>
         <li>
           <span class="step-number" aria-hidden="true">3</span>
-          <div><strong>입력 후 접수</strong><p>접수 정보를 입력하고 PDF 2개를 첨부한 뒤 ‘접수’를 누르세요.</p></div>
+          <div><strong>입력 후 접수</strong><p>접수 정보를 입력하고 지출품의서 PDF와 견적서(11번가 PDF 또는 옥션 엑셀)를 첨부한 뒤 ‘접수’를 누르세요.</p></div>
         </li>
       </ol>
       <aside class="privacy" aria-label="개인정보 안내">
@@ -155,7 +157,8 @@ var INDEX_HTML = String.raw`<!DOCTYPE html>
         </div>
         <div class="field">
           <label for="name">이름</label>
-          <input type="text" id="name" maxlength="20" autocomplete="off">
+          <input type="text" id="name" maxlength="20" autocomplete="off" aria-describedby="name-hint">
+          <small class="hint" id="name-hint">쿨메신저에 표시되는 이름으로 적어 주세요. (결제 결과 알림을 받습니다)</small>
         </div>
         <div class="field">
           <label for="phone">전화번호 <small class="limit">(배송 연락용)</small></label>
@@ -170,6 +173,7 @@ var INDEX_HTML = String.raw`<!DOCTYPE html>
             <span class="file-name" id="punui-filename" aria-hidden="true">선택한 파일 없음</span>
             <input type="file" id="punui" accept="application/pdf,.pdf">
           </div>
+          <button type="button" class="clear-file" data-for="punui" style="display:none;width:auto;min-height:0;padding:2px 0;margin-top:4px;background:none;border:0;color:#822c24;text-decoration:underline;cursor:pointer;font-size:13px">선택 취소</button>
         </div>
         <div class="field">
           <label for="quote">11번가 견적서 PDF <small class="limit">(11번가에서 샀다면 · 10MB 이하)</small></label>
@@ -178,6 +182,7 @@ var INDEX_HTML = String.raw`<!DOCTYPE html>
             <span class="file-name" id="quote-filename" aria-hidden="true">선택한 파일 없음</span>
             <input type="file" id="quote" accept="application/pdf,.pdf">
           </div>
+          <button type="button" class="clear-file" data-for="quote" style="display:none;width:auto;min-height:0;padding:2px 0;margin-top:4px;background:none;border:0;color:#822c24;text-decoration:underline;cursor:pointer;font-size:13px">선택 취소</button>
         </div>
         <div class="field">
           <label for="quote2">옥션 견적서 엑셀 <small class="limit">(옥션에서 샀다면 · 10MB 이하)</small></label>
@@ -186,8 +191,13 @@ var INDEX_HTML = String.raw`<!DOCTYPE html>
             <span class="file-name" id="quote2-filename" aria-hidden="true">선택한 파일 없음</span>
             <input type="file" id="quote2" accept=".xls,application/vnd.ms-excel">
           </div>
+          <button type="button" class="clear-file" data-for="quote2" style="display:none;width:auto;min-height:0;padding:2px 0;margin-top:4px;background:none;border:0;color:#822c24;text-decoration:underline;cursor:pointer;font-size:13px">선택 취소</button>
         </div>
       </div>
+      <label class="confirm" for="done">
+        <input type="checkbox" id="done">
+        <span>올리는 지출품의서는 <strong>결재가 모두 끝난</strong> 문서이고, <strong>모든 쪽</strong>이 들어 있습니다.</span>
+      </label>
       <button type="button" id="go" onclick="send()">접수</button>
       <div role="status" aria-live="polite" aria-atomic="true"><div id="msg"></div></div>
     </section>
@@ -197,7 +207,7 @@ var INDEX_HTML = String.raw`<!DOCTYPE html>
 <script>
 var MAX = 10 * 1024 * 1024;
 try { document.getElementById('code').value = localStorage.getItem('orderCode') || ''; document.getElementById('name').value = localStorage.getItem('orderName') || ''; document.getElementById('phone').value = localStorage.getItem('orderPhone') || ''; } catch (e) {}
-function show(text, ok) { var m = document.getElementById('msg'); m.textContent = text; m.className = ok ? 'ok' : 'err'; m.style.display = 'block'; }
+function show(text, ok) { var m = document.getElementById('msg'); m.textContent = text; m.className = ok ? 'ok' : 'err'; m.setAttribute('role', ok ? 'status' : 'alert'); m.style.display = 'block'; try { m.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} }
 function readB64(file) {
   return new Promise(function (res, rej) {
     var r = new FileReader();
@@ -220,7 +230,11 @@ function updateFileName(input) {
   var name = document.getElementById(input.id + '-filename');
   name.textContent = file ? file.name : '선택한 파일 없음';
   name.classList.toggle('selected', Boolean(file));
+  var b = document.querySelector('.clear-file[data-for="' + input.id + '"]'); if (b) b.style.display = file ? 'inline-block' : 'none';
 }
+Array.prototype.forEach.call(document.querySelectorAll('.clear-file'), function (b) {
+  b.addEventListener('click', function () { var i = document.getElementById(b.getAttribute('data-for')); i.value = ''; updateFileName(i); });
+});
 ['punui', 'quote', 'quote2'].forEach(function (id) {
   var input = document.getElementById(id);
   input.addEventListener('change', function () { updateFileName(input); });
@@ -235,6 +249,7 @@ async function send() {
     if (name.length < 2) throw new Error('이름을 적어 주세요.');
     if (!/^01[016789][-\s]?\d{3,4}[-\s]?\d{4}$/.test(phone)) throw new Error('전화번호를 확인해 주세요. (예: 010-1234-5678)');
     check(f1, '지출품의서');
+    if (!document.getElementById('done').checked) throw new Error('지출품의서의 결재가 모두 끝났고 모든 쪽이 들어 있는지 확인한 뒤 체크해 주세요.');
     if (!f2 && !f3) throw new Error('견적서를 하나 이상 골라 주세요. (11번가 PDF 또는 옥션 엑셀)');
     if (f2) check(f2, '11번가 견적서'); if (f3) checkXls(f3, '옥션 견적서');
     btn.disabled = true; btn.textContent = '올리는 중…';
@@ -244,6 +259,7 @@ async function send() {
         try { localStorage.setItem('orderCode', code); localStorage.setItem('orderName', name); localStorage.setItem('orderPhone', phone); } catch (e) {}
         show('접수되었습니다. 접수번호 ' + r.no + ' — 결제 담당 선생님이 확인 후 결제합니다.', true);
         document.getElementById('punui').value = ''; document.getElementById('quote').value = ''; document.getElementById('quote2').value = '';
+        document.getElementById('done').checked = false;
         updateFileName(document.getElementById('punui'));
         updateFileName(document.getElementById('quote')); updateFileName(document.getElementById('quote2'));
         btn.disabled = false; btn.textContent = '접수';

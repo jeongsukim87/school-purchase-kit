@@ -104,6 +104,17 @@ def logged_in(page):
         and page.locator("li.s_cart_prd").count() > 0
 
 
+def click_choice(page, input_id):
+    """주문서의 체크·라디오 선택. 라벨(label[for])이 있으면 라벨을, 화면이 바뀌어 라벨이 없으면 보이는 입력칸을 직접 누른다 (2026-12-19 실측)."""
+    lab = page.locator(f"label[for={input_id}]")
+    if lab.count():
+        lab.first.click()
+    else:
+        # 같은 id 가 둘 있고 꾸민 체크박스라 :visible 로는 못 찾는다 → 화면에 배치된(offsetParent) 쪽을 스크립트로 누른다
+        page.locator(f"#{input_id}").evaluate_all(
+            "els => { const e = els.find(x => x.offsetParent !== null) || els[0]; if (e) e.click(); }")
+
+
 def close_order_page(page, cart):
     try:
         page.goto(cart, wait_until="domcontentloaded", timeout=10000)
@@ -125,18 +136,23 @@ def prepare(quote_pdf, phone, cap, practice=False, no=None):
         ctx = br.contexts[0]
         page = ctx.pages[0] if ctx.pages else ctx.new_page()
         page.goto(CART)
+        try:                                   # 장바구니 줄은 화면이 뜬 뒤 몇 초 있다가 그려진다 (기다리지 않으면 로그인 안 된 걸로 오판한다)
+            page.wait_for_selector("li.s_cart_prd", timeout=15000)
+        except Exception:
+            pass
         t0 = time.time()
         while not logged_in(page):
             if time.time() - t0 > 300:
                 sys.exit("5분 안에 로그인되지 않아 멈춥니다. 크롬 창에서 11번가에 로그인한 뒤 다시 실행해 주세요.")
             print("크롬 창에서 11번가에 로그인해 주세요 (로그인이 끝나면 이어갑니다)…")
             time.sleep(8)                      # 로그인하는 동안 화면을 다시 불러오지 않는다
-            if "11st.co.kr" in page.url and "login" not in page.url.lower() and "member" not in page.url.lower():
-                page.goto(CART)                # 로그인을 마치고 다른 화면에 있을 때만 장바구니로 돌아온다
+            if ("11st.co.kr" in page.url and "login" not in page.url.lower() and "member" not in page.url.lower()
+                    and "getCartList" not in page.url):
+                page.goto(CART)                # 로그인을 마치고 다른 화면에 있을 때만 장바구니로 돌아온다 (이미 장바구니면 다시 불러오지 않는다)
         rows = page.evaluate(JS_ROWS)
         for r in rows:                       # 이전에 체크돼 있던 것이 섞이지 않게 모두 해제
             if page.locator(f"#{r['id']}").is_checked():
-                page.locator(f"#{r['id']}").click(force=True)
+                page.locator(f"#{r['id']}").evaluate("e => e.click()")   # 마우스 클릭은 작은 창에서 «화면 밖» 오류가 난다
         picked, problems = match_rows(q["줄"], rows)
         if problems:
             print("✗ 장바구니와 견적서가 맞지 않아 멈춥니다 (아무것도 주문하지 않았습니다)")
@@ -145,7 +161,7 @@ def prepare(quote_pdf, phone, cap, practice=False, no=None):
             return 1
         for r in picked:
             page.locator(f"#{r['id']}").scroll_into_view_if_needed()
-            page.locator(f"#{r['id']}").click(force=True)
+            page.locator(f"#{r['id']}").evaluate("e => e.click()")
         btn = page.get_by_role("button", name=re.compile(r"총 \d+개 주문하기"))
         btn.scroll_into_view_if_needed()
         text = btn.inner_text()
@@ -175,7 +191,7 @@ def prepare(quote_pdf, phone, cap, practice=False, no=None):
                 return 1
             if phone:
                 d = re.sub(r"\D", "", phone)
-                page.locator("label[for=addTlphn]").click()
+                click_choice(page, "addTlphn")
                 page.locator("#tmprcvrTlphn1").select_option(label=d[:3])   # 처음엔 «전국번호»(값 000) 라서 010 도 꼭 골라야 한다 (2026-12-18 실측)
                 page.locator("#tmprcvrTlphn2").click()
                 page.locator("#tmprcvrTlphn2").press_sequentially(d[3:-4], delay=60)
@@ -184,11 +200,16 @@ def prepare(quote_pdf, phone, cap, practice=False, no=None):
                 if (page.locator("#tmprcvrTlphn1").input_value() != d[:3]
                         or page.locator("#tmprcvrTlphn2").input_value() + page.locator("#tmprcvrTlphn3").input_value() != d[3:]):
                     notes.append("연락처 입력값이 맞지 않습니다. 화면에서 확인해 주세요")
-            page.locator("label[for=payOthers]").click()
+            click_choice(page, "payOthers")
             page.get_by_text("비씨", exact=True).first.click()
             if not order_guard.peek_approval(no, total, "11st"):
                 print("11번가 승인을 다시 확인해 주세요.")
                 return 1
+            try:
+                import order_report
+                order_report.record_pay(no, "11st", "주문서준비", total)
+            except Exception:
+                pass                           # 기록이 안 돼도 결제 흐름은 막지 않는다
             print(f"✓ 주문서 준비 완료 — 물품 {len(picked)}건, 결제 금액 {total:,}원")
             for n in notes:
                 print("  !", n)
