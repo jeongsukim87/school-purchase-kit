@@ -1,11 +1,9 @@
 <!DOCTYPE html>
-<html lang="ko">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>품의결제 AI 에이전트 키트 설치·운영 연수자료</title>
-  <style>
-    :root {
+<html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>품의결제 AI 에이전트 키트 연수자료 (기안자·결제용 PC 담당·결제 담당자)</title>
+<style>
+
+:root {
       --bg: #f3f6f3;
       --surface: #ffffff;
       --surface-soft: #f8fbf9;
@@ -34,16 +32,13 @@
       --radius: 14px;
       --radius-sm: 10px;
     }
-
-    * {
+* {
       box-sizing: border-box;
     }
-
-    html {
+html {
       scroll-behavior: smooth;
     }
-
-    body {
+body {
       margin: 0;
       padding: 0;
       background-color: var(--bg);
@@ -53,18 +48,15 @@
       font-size: 16px;
       -webkit-font-smoothing: antialiased;
     }
-
-    a {
+a {
       color: var(--primary);
       text-decoration: underline;
     }
-
-    :focus-visible {
+:focus-visible {
       outline: 3px solid var(--primary);
       outline-offset: 2px;
     }
-
-    .sr-only {
+.sr-only {
       position: absolute;
       width: 1px;
       height: 1px;
@@ -75,14 +67,12 @@
       white-space: nowrap;
       border: 0;
     }
-
-    .container {
+.container {
       max-width: 920px;
       margin: 0 auto;
       padding: 24px 16px 64px;
     }
-
-    /* 상단 헤더 */
+/* 상단 헤더 */
     .hero {
       background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
       color: #ffffff;
@@ -91,8 +81,7 @@
       box-shadow: 0 6px 20px rgba(16, 73, 68, 0.18);
       margin-bottom: 20px;
     }
-
-    .hero-badge {
+.container > .hero-badge {
       display: inline-block;
       background: rgba(255, 255, 255, 0.18);
       color: #ffffff;
@@ -103,21 +92,18 @@
       margin-bottom: 12px;
       letter-spacing: 0.02em;
     }
-
-    .hero h1 {
+.container > .hero h1 {
       margin: 0 0 10px;
       font-size: 1.75rem;
       line-height: 1.3;
       letter-spacing: -0.01em;
     }
-
-    .hero-desc {
+.container > .hero-desc {
       margin: 0 0 18px;
       font-size: 1.02rem;
       color: #e4f2f0;
     }
-
-    .hero-notice {
+.container > .hero-notice {
       background: rgba(255, 255, 255, 0.14);
       border: 1px solid rgba(255, 255, 255, 0.3);
       border-radius: var(--radius-sm);
@@ -125,12 +111,10 @@
       font-size: 0.94rem;
       color: #ffffff;
     }
-
-    .hero-notice strong {
+.container > .hero-notice strong {
       color: #fff3b0;
     }
-
-    /* 공통 카드 */
+/* 공통 카드 */
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -139,8 +123,7 @@
       margin-bottom: 18px;
       box-shadow: var(--shadow);
     }
-
-    .card h2 {
+.native .card h2 {
       margin: 0 0 14px;
       font-size: 1.24rem;
       color: var(--primary-dark);
@@ -148,48 +131,42 @@
       align-items: center;
       gap: 8px;
     }
-
-    .card h3 {
+.native .card h3 {
       margin: 18px 0 8px;
       font-size: 1.05rem;
       color: var(--text);
     }
-
-    /* 준비물 표 */
+/* 준비물 표 */
     .table-wrap {
       overflow-x: auto;
       border-radius: var(--radius-sm);
       border: 1px solid var(--border);
     }
-
-    table {
+table {
       width: 100%;
       border-collapse: collapse;
       min-width: 520px;
       background: var(--surface);
     }
-
-    th, td {
+th,
+td {
       text-align: left;
       padding: 11px 14px;
       border-bottom: 1px solid var(--border);
       vertical-align: top;
       font-size: 0.95rem;
     }
-
-    th {
+th {
       background: var(--primary-light);
       color: var(--primary-dark);
       font-weight: 700;
       width: 28%;
     }
-
-    tr:last-child th,
-    tr:last-child td {
+tr:last-child th,
+tr:last-child td {
       border-bottom: none;
     }
-
-    /* 절대 하면 안 되는 것 */
+/* 절대 하면 안 되는 것 */
     .danger-box {
       background: var(--danger-bg);
       border: 2px solid var(--danger-border);
@@ -198,28 +175,23 @@
       margin-bottom: 18px;
       color: var(--danger-text);
     }
-
-    .danger-box h2 {
+.native .danger-box h2 {
       margin: 0 0 12px;
       font-size: 1.18rem;
       color: var(--danger-text);
     }
-
-    .danger-list {
+.danger-list {
       margin: 0;
       padding-left: 20px;
     }
-
-    .danger-list li {
+.danger-list li {
       margin-bottom: 8px;
       font-weight: 600;
     }
-
-    .danger-list li:last-child {
+.danger-list li:last-child {
       margin-bottom: 0;
     }
-
-    /* 공통 규칙 박스 */
+/* 공통 규칙 박스 */
     .common-rule-box {
       background: var(--surface-soft);
       border: 1px solid var(--primary-border);
@@ -228,8 +200,7 @@
       font-size: 0.94rem;
       color: var(--text);
     }
-
-    .common-rule-preview {
+.common-rule-preview {
       margin: 12px 0 0;
       background: #eef4f2;
       border: 1px dashed var(--primary-border);
@@ -241,8 +212,7 @@
       word-break: break-word;
       font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
     }
-
-    /* 제어 바 (모두 펼치기 / 접기) */
+/* 제어 바 (모두 펼치기 / 접기) */
     .toolbar {
       display: flex;
       flex-wrap: wrap;
@@ -256,20 +226,17 @@
       margin: 22px 0 16px;
       box-shadow: var(--shadow);
     }
-
-    .toolbar-title {
+.toolbar-title {
       font-weight: 700;
       color: var(--primary-dark);
       font-size: 1.05rem;
     }
-
-    .toolbar-actions {
+.toolbar-actions {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
     }
-
-    .btn {
+.btn {
       appearance: none;
       border: 1px solid var(--primary);
       background: var(--surface);
@@ -282,22 +249,18 @@
       cursor: pointer;
       transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
     }
-
-    .btn:hover {
+.btn:hover {
       background: var(--primary-light);
     }
-
-    .btn-primary {
+.btn-primary {
       background: var(--primary);
       color: #ffffff;
     }
-
-    .btn-primary:hover {
+.btn-primary:hover {
       background: var(--primary-dark);
       border-color: var(--primary-dark);
     }
-
-    /* 장별 details 아코디언 */
+/* 장별 details 아코디언 */
     details.chapter {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -306,12 +269,10 @@
       box-shadow: var(--shadow);
       overflow: hidden;
     }
-
-    details.chapter[open] {
+details.chapter[open] {
       border-color: var(--primary-border);
     }
-
-    details.chapter > summary {
+details.chapter > summary {
       list-style: none;
       cursor: pointer;
       padding: 17px 20px;
@@ -322,28 +283,23 @@
       background: var(--surface);
       transition: background-color 0.15s ease;
     }
-
-    details.chapter > summary::-webkit-details-marker {
+details.chapter > summary::-webkit-details-marker {
       display: none;
     }
-
-    details.chapter > summary:hover {
+details.chapter > summary:hover {
       background: var(--surface-soft);
     }
-
-    details.chapter[open] > summary {
+details.chapter[open] > summary {
       background: var(--primary-light);
       border-bottom: 1px solid var(--primary-border);
     }
-
-    .summary-left {
+.summary-left {
       display: flex;
       align-items: center;
       gap: 12px;
       min-width: 0;
     }
-
-    .chapter-code {
+.chapter-code {
       flex-shrink: 0;
       background: var(--primary);
       color: #ffffff;
@@ -353,22 +309,19 @@
       border-radius: 7px;
       letter-spacing: 0.02em;
     }
-
-    .chapter-title {
+.chapter-title {
       font-size: 1.07rem;
       font-weight: 700;
       color: var(--text);
       word-break: keep-all;
     }
-
-    .summary-right {
+.summary-right {
       display: flex;
       align-items: center;
       gap: 10px;
       flex-shrink: 0;
     }
-
-    .time-badge {
+.time-badge {
       background: #edf3f1;
       color: var(--primary-dark);
       border: 1px solid var(--primary-border);
@@ -378,8 +331,7 @@
       border-radius: 999px;
       white-space: nowrap;
     }
-
-    .chevron {
+.chevron {
       width: 24px;
       height: 24px;
       display: inline-flex;
@@ -389,16 +341,13 @@
       font-size: 0.9rem;
       transition: transform 0.2s ease;
     }
-
-    details.chapter[open] .chevron {
+details.chapter[open] .chevron {
       transform: rotate(180deg);
     }
-
-    .chapter-body {
+.chapter-body {
       padding: 20px 22px 22px;
     }
-
-    /* 선생님이 할 일 */
+/* 선생님이 할 일 */
     .todo-box {
       background: var(--surface-soft);
       border-left: 4px solid var(--primary);
@@ -406,20 +355,17 @@
       padding: 13px 16px;
       margin-bottom: 16px;
     }
-
-    .todo-box .label {
+.todo-box .label {
       font-weight: 700;
       color: var(--primary-dark);
       margin-bottom: 4px;
       font-size: 0.95rem;
     }
-
-    .todo-box p {
+.todo-box p {
       margin: 0;
       font-size: 0.95rem;
     }
-
-    /* 참고 설명 박스 */
+/* 참고 설명 박스 */
     .info-box {
       background: var(--info-bg);
       border: 1px solid var(--info-border);
@@ -429,21 +375,17 @@
       color: var(--info-text);
       font-size: 0.94rem;
     }
-
-    .info-box strong {
+.info-box strong {
       color: #0e2e40;
     }
-
-    .info-box ul {
+.info-box ul {
       margin: 6px 0 0;
       padding-left: 20px;
     }
-
-    .info-box li {
+.info-box li {
       margin-bottom: 4px;
     }
-
-    /* 프롬프트 박스 */
+/* 프롬프트 박스 */
     .prompt-wrap {
       border: 1px solid #2e3d3a;
       border-radius: var(--radius-sm);
@@ -451,8 +393,7 @@
       margin: 16px 0;
       background: var(--code-bg);
     }
-
-    .prompt-header {
+.prompt-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -461,14 +402,12 @@
       background: #141c1a;
       border-bottom: 1px solid #2e3d3a;
     }
-
-    .prompt-label {
+.prompt-label {
       color: #cde3de;
       font-size: 0.88rem;
       font-weight: 700;
     }
-
-    .copy-btn {
+.copy-btn {
       appearance: none;
       border: 1px solid #4d9e95;
       background: var(--primary);
@@ -482,22 +421,18 @@
       transition: background-color 0.15s ease, transform 0.1s ease;
       white-space: nowrap;
     }
-
-    .copy-btn:hover {
+.copy-btn:hover {
       background: #1d7971;
     }
-
-    .copy-btn:active {
+.copy-btn:active {
       transform: translateY(1px);
     }
-
-    .copy-btn.copied {
+.copy-btn.copied {
       background: #2a7c4f;
       border-color: #6fd09b;
       color: #ffffff;
     }
-
-    .prompt-wrap pre {
+.prompt-wrap pre {
       margin: 0;
       padding: 16px;
       color: var(--code-text);
@@ -508,16 +443,14 @@
       word-break: break-word;
       overflow-x: auto;
     }
-
-    /* 성공 / 막혔을 때 박스 */
+/* 성공 / 막혔을 때 박스 */
     .feedback-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 12px;
       margin-top: 16px;
     }
-
-    .success-box {
+.success-box {
       background: var(--success-bg);
       border: 1px solid var(--success-border);
       border-left-width: 5px;
@@ -526,8 +459,7 @@
       color: var(--success-text);
       font-size: 0.94rem;
     }
-
-    .warn-box {
+.warn-box {
       background: var(--warn-bg);
       border: 1px solid var(--warn-border);
       border-left-width: 5px;
@@ -536,35 +468,29 @@
       color: var(--warn-text);
       font-size: 0.94rem;
     }
-
-    .box-title {
+.box-title {
       font-weight: 700;
       margin-bottom: 6px;
       font-size: 0.96rem;
     }
-
-    .success-box p,
-    .warn-box p {
+.success-box p,
+.warn-box p {
       margin: 0;
     }
-
-    .success-box ul,
-    .warn-box ul {
+.success-box ul,
+.warn-box ul {
       margin: 4px 0 0;
       padding-left: 18px;
     }
-
-    .success-box li,
-    .warn-box li {
+.success-box li,
+.warn-box li {
       margin-bottom: 4px;
     }
-
-    .success-box li:last-child,
-    .warn-box li:last-child {
+.success-box li:last-child,
+.warn-box li:last-child {
       margin-bottom: 0;
     }
-
-    code.inline {
+code.inline {
       background: #e6efec;
       color: #103d39;
       padding: 1px 6px;
@@ -573,8 +499,7 @@
       font-size: 0.88em;
       word-break: break-all;
     }
-
-    /* 부록: 평소 하루 흐름 */
+/* 부록: 평소 하루 흐름 */
     .flow-list {
       list-style: none;
       margin: 12px 0 0;
@@ -583,16 +508,14 @@
       grid-template-columns: repeat(3, 1fr);
       gap: 12px;
     }
-
-    .flow-step {
+.flow-step {
       background: var(--surface-soft);
       border: 1px solid var(--primary-border);
       border-radius: var(--radius-sm);
       padding: 14px;
       position: relative;
     }
-
-    .flow-num {
+.flow-num {
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -605,45 +528,38 @@
       font-size: 0.85rem;
       margin-bottom: 8px;
     }
-
-    .flow-step strong {
+.flow-step strong {
       display: block;
       color: var(--primary-dark);
       margin-bottom: 4px;
       font-size: 0.96rem;
     }
-
-    .flow-step p {
+.flow-step p {
       margin: 0;
       font-size: 0.9rem;
       color: var(--text-muted);
     }
-
-    /* 자주 묻는 것 */
+/* 자주 묻는 것 */
     .faq-item {
       border-bottom: 1px solid var(--border);
       padding: 12px 0;
     }
-
-    .faq-item:last-child {
+.faq-item:last-child {
       border-bottom: none;
       padding-bottom: 0;
     }
-
-    .faq-q {
+.faq-q {
       font-weight: 700;
       color: var(--primary-dark);
       margin: 0 0 5px;
       font-size: 0.98rem;
     }
-
-    .faq-a {
+.faq-a {
       margin: 0;
       font-size: 0.94rem;
       color: var(--text);
     }
-
-    /* 마지막 확인 체크리스트 */
+/* 마지막 확인 체크리스트 */
     .checklist-header {
       display: flex;
       flex-wrap: wrap;
@@ -652,12 +568,10 @@
       gap: 8px;
       margin-bottom: 12px;
     }
-
-    .checklist-header h2 {
+.native .checklist-header h2 {
       margin: 0;
     }
-
-    .checklist-progress {
+.native .checklist-progress {
       background: var(--primary-light);
       color: var(--primary-dark);
       border: 1px solid var(--primary-border);
@@ -666,27 +580,23 @@
       padding: 4px 12px;
       border-radius: 999px;
     }
-
-    .checklist {
+.native .checklist {
       list-style: none;
       margin: 0;
       padding: 0;
     }
-
-    .checklist li {
+.native .checklist li {
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
       margin-bottom: 8px;
       background: var(--surface-soft);
       transition: background-color 0.15s ease, border-color 0.15s ease;
     }
-
-    .checklist li.checked {
+.native .checklist li.checked {
       background: var(--success-bg);
       border-color: var(--success-border);
     }
-
-    .checklist label {
+.native .checklist label {
       display: flex;
       align-items: flex-start;
       gap: 11px;
@@ -694,8 +604,7 @@
       cursor: pointer;
       font-size: 0.95rem;
     }
-
-    .checklist input[type="checkbox"] {
+.native .checklist input[type="checkbox"] {
       width: 19px;
       height: 19px;
       margin-top: 2px;
@@ -703,8 +612,7 @@
       flex-shrink: 0;
       cursor: pointer;
     }
-
-    footer {
+footer {
       text-align: center;
       color: var(--text-muted);
       font-size: 0.88rem;
@@ -712,134 +620,882 @@
       padding-top: 16px;
       border-top: 1px solid var(--border);
     }
-
-    /* 모바일 반응형 */
+/* 모바일 반응형 */
     @media (max-width: 720px) {
-      .container {
+
+.container {
         padding: 14px 12px 48px;
       }
-
-      .hero {
+.container > .hero {
         padding: 20px 18px;
       }
-
-      .hero h1 {
+.container > .hero h1 {
         font-size: 1.42rem;
       }
-
-      .card {
+.native .card {
         padding: 18px 16px;
       }
-
-      details.chapter > summary {
+details.chapter > summary {
         padding: 14px 14px;
         flex-wrap: wrap;
       }
-
-      .summary-left {
+.summary-left {
         width: 100%;
       }
-
-      .summary-right {
+.summary-right {
         width: 100%;
         justify-content: flex-end;
       }
-
-      .chapter-body {
+.chapter-body {
         padding: 16px 14px 18px;
       }
-
-      .feedback-grid {
+.feedback-grid {
         grid-template-columns: 1fr;
       }
-
-      .flow-list {
+.flow-list {
         grid-template-columns: 1fr;
       }
-
-      table {
+table {
         min-width: 0;
       }
-
-      th {
+th {
         width: 34%;
       }
     }
 
     @media print {
-      body {
+
+body {
         background: #ffffff;
       }
-      .toolbar,
-      .copy-btn {
+.toolbar,
+.copy-btn {
         display: none;
       }
-      .card,
-      details.chapter {
+.native .card,
+details.chapter {
         box-shadow: none;
         break-inside: avoid;
       }
     }
-  
-    .step-list { margin: 14px 0 18px; padding-left: 0; list-style: none; counter-reset: st; }
-    .step-list li { counter-increment: st; position: relative; padding: 12px 14px 12px 52px; margin-bottom: 10px; background: #fff; border: 1px solid #d8e3de; border-radius: 12px; line-height: 1.7; }
-    .step-list li::before { content: counter(st); position: absolute; left: 14px; top: 12px; width: 26px; height: 26px; border-radius: 50%; background: #17615b; color: #fff; display: grid; place-items: center; font-weight: 700; font-size: .9rem; }
-</style>
-</head>
-<body>
-  <div class="container">
-    <header class="hero">
-      <div class="hero-badge">비전문가 선생님용 · 따라하기 한 장 연수자료</div>
-      <h1>품의결제 AI 에이전트 키트 설치·운영 안내</h1>
-      <p class="hero-desc">
-        새 AI 계정으로 로그인한 뒤, 장마다 <strong>[복사]</strong> 버튼을 눌러 채팅창에 붙여넣기만 하면 설치와 점검이 차례대로 끝납니다.
-      </p>
-      <div class="hero-notice" role="note">
-        <strong>읽기 전에 꼭 확인하세요:</strong> 이 파일은 바탕화면이나 폴더에서 <strong>더블클릭해서 크롬으로 여세요.</strong> 이 HTML 파일 자체를 AI 채팅창에 붙여넣지 마세요.
-      </div>
-    </header>
+.native .step-list { margin: 14px 0 18px; padding-left: 0; list-style: none; counter-reset: st; }
+.native .step-list li { counter-increment: st; position: relative; padding: 12px 14px 12px 52px; margin-bottom: 10px; background: #fff; border: 1px solid #d8e3de; border-radius: 12px; line-height: 1.7; }
+.native .step-list li::before { content: counter(st); position: absolute; left: 14px; top: 12px; width: 26px; height: 26px; border-radius: 50%; background: #17615b; color: #fff; display: grid; place-items: center; font-weight: 700; font-size: .9rem; }
 
-    <!-- 준비물 -->
-    <section class="card" aria-labelledby="sec-prep">
-      <h2 id="sec-prep">1. 시작 전 준비물</h2>
-      <div class="table-wrap">
-        <table>
-          <tbody>
-            <tr>
-              <th scope="row">컴퓨터</th>
-              <td>윈도우(Windows) PC — 실제 결제·인증서 점검용은 학교 업무망 PC를 사용합니다.</td>
-            </tr>
-            <tr>
-              <th scope="row">인터넷</th>
-              <td>처음 설치(키트·파이썬·필요 패키지 내려받기)와 AI 실행에 인터넷 연결이 필요합니다.</td>
-            </tr>
-            <tr>
-              <th scope="row">AI 앱 (택 1)</th>
-              <td>새 계정으로 로그인한 AI 앱: <strong>Google 안티그래비티(Antigravity)</strong> — 이 자료는 안티그래비티 새 계정 기준입니다</td>
-            </tr>
-            <tr>
-              <th scope="row">웹 브라우저</th>
-              <td>구글 크롬(Chrome) — 11번가 로그인 및 주문서 준비에 사용합니다.</td>
-            </tr>
-            <tr>
-              <th scope="row">GitHub 계정</th>
-              <td><strong>필요 없습니다.</strong> 공개 저장소이므로 로그인 없이 바로 내려받습니다.</td>
-            </tr>
-            <tr>
-              <th scope="row">결제용 인증서</th>
-              <td>처음부터 필요하지 않으며, <strong>K-7 «인증서 PC 첫날 점검»</strong> 장에서만 필요합니다.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
+/* 왼쪽 차례창 */
+    body { padding-left: 340px; }
+    .sidebar { position: fixed; left: 0; top: 0; bottom: 0; width: 340px; overflow-y: auto; background: #fbfaf6; border-right: 1px solid var(--border); padding: 22px 14px 32px; z-index: 20; }
+    .sidebar .s-title { font-weight: 800; font-size: 1.2rem; color: var(--text); line-height: 1.35; padding: 0 10px 14px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+    .sidebar a { display: block; text-decoration: none; color: var(--text); border-radius: 10px; font-size: 0.97rem; line-height: 1.45; }
+    .sidebar a.s-top { font-weight: 700; padding: 11px 12px; color: var(--text); }
+    .sidebar a.s-sub { padding: 10px 12px; color: var(--text); }
+    .sidebar a.s-ch { padding: 10px 12px; }
+    .sidebar a.s-ch b { display: inline-block; min-width: 38px; color: var(--text-muted); font-weight: 600; margin-right: 6px; }
+    .sidebar .s-group { font-size: 0.82rem; font-weight: 700; color: var(--text-muted); letter-spacing: .04em; padding: 18px 12px 6px; }
+    .sidebar a:hover { background: var(--surface-soft); }
+    .sidebar a.on { background: #4d7c68; color: #fff; font-weight: 700; }
+    .sidebar a.on b { color: #fff; }
+    .fx { position: fixed; top: 16px; right: 18px; z-index: 15; display: flex; gap: 8px; }
+    .fx button { border: 0; border-radius: 999px; padding: 11px 20px; background: #2f5d52; color: #fff; font-family: inherit; font-weight: 700; font-size: 0.95rem; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+    .fx button + button { background: #2c3e66; }
+    .menu-btn { display: none; }
+    section, details.chapter { scroll-margin-top: 14px; }
+    @media (max-width: 900px) {
+      body { padding-left: 0; }
+      .sidebar { transform: translateX(-102%); transition: transform .2s; box-shadow: 0 0 24px rgba(0,0,0,.25); }
+      body.menu .sidebar { transform: none; }
+      
+      .menu-btn { display: block; position: fixed; z-index: 21; right: 12px; top: 10px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--primary); background: #fff; color: var(--primary); font-weight: 700; font-family: inherit; }
+    }
+    @media print { .sidebar, .menu-btn { display: none; } body { padding-left: 0; } }
 
-    <!-- 절대 하면 안 되는 것 -->
-    <section class="danger-box" aria-labelledby="sec-never">
-      <h2 id="sec-never">★ 절대 하면 안 되는 것 (안전 수칙 5가지)</h2>
+    .rolebtns{display:grid;gap:8px;padding:4px 4px 0}
+    .rolebtns button{text-align:left;border:1px solid var(--primary-border);background:#fff;border-radius:12px;padding:10px 12px;font:inherit;font-weight:700;font-size:.97rem;cursor:pointer;color:var(--text)}
+    .rolebtns button small{display:block;font-weight:400;font-size:.8rem;color:var(--text-muted)}
+    .rolebtns button:hover{background:var(--surface-soft)}
+    .rolebtns button.alt{text-align:center;font-weight:600;color:var(--text-muted)}
+    body[data-role="drafter"] .rolebtns [data-role="drafter"],body[data-role="pc"] .rolebtns [data-role="pc"],body[data-role="payer"] .rolebtns [data-role="payer"],body[data-role="all"] .rolebtns [data-role="all"]{background:#4d7c68;color:#fff;border-color:#4d7c68}
+    body[data-role="drafter"] .rolebtns [data-role="drafter"] small,body[data-role="pc"] .rolebtns [data-role="pc"] small,body[data-role="payer"] .rolebtns [data-role="payer"] small{color:#e6f1ec}
+    .s-hint{font-size:.85rem;color:var(--text-muted);padding:12px 12px 0}
+    body:not([data-role]) .s-role,body[data-role] .s-hint{display:none}
+    .s-role{display:none}
+    body[data-role="drafter"] .s-role[data-for="drafter"],body[data-role="pc"] .s-role[data-for="pc"],body[data-role="payer"] .s-role[data-for="payer"],body[data-role="all"] .s-role{display:block}
+    .pane{display:none}
+    body[data-role="drafter"] #pane-drafter,body[data-role="pc"] #pane-pc,body[data-role="payer"] #pane-payer,body[data-role="all"] .pane{display:block}
+    .pane-head{margin:26px 0 14px;padding:14px 18px;border-radius:12px;background:#e8f0ec;border-left:6px solid #4d7c68;font-size:1.15rem;font-weight:800;color:var(--primary-dark)}
+    .pane-pick{background:var(--info-bg);border:1px dashed var(--info-border);border-radius:12px;padding:14px 18px;color:var(--info-text);margin:18px 0}
+    body[data-role] .pane-pick{display:none}
+    .flow-big{margin:8px 0 0;padding-left:22px}.flow-big li{margin-bottom:10px}
+    .who{display:inline-block;padding:1px 9px;border-radius:999px;font-size:.82rem;font-weight:700;color:#fff;margin-right:4px}
+    .who.d{background:#2f7296}.who.p{background:#6b6b6b}.who.c{background:#b0561d}
+    .rolecards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:14px 0}
+    .rolecards button{border:2px solid var(--primary);background:#fff;border-radius:14px;padding:14px;font:inherit;font-weight:800;font-size:1.05rem;color:var(--primary-dark);cursor:pointer;text-align:left}
+    .rolecards button small{font-weight:400;color:var(--text-muted)}
+    .rolecards button:hover{background:var(--primary-light)}
+    .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}.two h3{margin-top:0}
+    .muted{color:var(--text-muted);font-size:.94rem}
+    .container>.hero .hero-notice{margin-top:10px}
+    .sidebar a.s-top b{color:var(--text-muted);font-weight:600;margin-right:4px}
+    .sidebar a.on b{color:#fff}
+    @media (max-width:900px){.fx{display:none}}
+
+@scope (#ch1) {
+
+  :scope {
+    --bg: #f3f6f3;
+    --surface: #ffffff;
+    --soft: #edf5f1;
+    --ink: #1e3133;
+    --muted: #4d6265;
+    --line: #d6e2dd;
+    --accent: #17615b;
+    --accent-dark: #0f4742;
+    --accent-soft: #e3f2ef;
+    --hi-bg: #17615b;
+    --hi-ink: #ffffff;
+    --hi-border: #0e3f3b;
+    --dim-bg: #f7faf8;
+    --dim-ink: #5a6f72;
+    --dim-border: #cfdcd7;
+    --warn-bg: #fff8e6;
+    --warn-border: #d99714;
+    --warn-ink: #664100;
+    --danger-bg: #fdf1f0;
+    --danger-border: #c94038;
+    --danger-ink: #7a1c17;
+    --ok-bg: #eaf6ee;
+    --ok-border: #2c7d4f;
+    --ok-ink: #15492c;
+    --code-bg: #1c2726;
+    --code-ink: #edf6f4;
+    --radius: 14px;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  :scope {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', system-ui, -apple-system, sans-serif;
+    font-size: 16px;
+    line-height: 1.7;
+  }
+  .wrap { max-width: 940px; margin: 0 auto; padding: 20px 14px 56px; }
+  .hero {
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
+    color: #fff;
+    border-radius: var(--radius);
+    padding: 26px 22px 22px;
+    margin-bottom: 18px;
+    box-shadow: 0 6px 18px rgba(15, 71, 66, 0.18);
+  }
+  .badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.2);
+    font-size: 0.85rem;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .hero h1 { margin: 0 0 8px; font-size: clamp(1.45rem, 4vw, 1.9rem); line-height: 1.3; }
+  .hero p { margin: 0; color: #e6f4f1; font-size: 0.98rem; }
+  .meta-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .meta-item {
+    background: rgba(255,255,255,0.13);
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 0.92rem;
+  }
+  .meta-item strong { display: block; color: #fff3b5; font-size: 0.84rem; margin-bottom: 4px; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 20px 20px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 8px rgba(23, 97, 91, 0.06);
+  }
+  h2 {
+    margin: 0 0 12px;
+    font-size: 1.22rem;
+    color: var(--accent-dark);
+    border-bottom: 2px solid var(--accent-soft);
+    padding-bottom: 8px;
+  }
+  h3 { margin: 18px 0 8px; font-size: 1.05rem; color: var(--ink); }
+  p { margin: 0 0 10px; }
+  ul, ol { margin: 0 0 12px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  .step-list { list-style: none; padding-left: 0; counter-reset: st; }
+  .step-list > li {
+    position: relative;
+    padding: 10px 12px 10px 44px;
+    background: #f9fbfa;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    margin-bottom: 8px;
+  }
+  .step-list > li::before {
+    counter-increment: st;
+    content: counter(st);
+    position: absolute;
+    left: 11px;
+    top: 11px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+  }
+  .box {
+    border-radius: 10px;
+    padding: 13px 15px;
+    margin: 12px 0;
+    border: 1px solid var(--line);
+    border-left-width: 5px;
+    font-size: 0.95rem;
+  }
+  .box-ok { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-ink); }
+  .box-warn { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn-ink); }
+  .box-info { background: var(--soft); border-color: var(--accent); color: var(--ink); }
+  .danger-box {
+    background: var(--danger-bg);
+    border: 2px solid var(--danger-border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    margin-bottom: 16px;
+    color: var(--danger-ink);
+  }
+  .danger-box h2 { color: var(--danger-ink); border-bottom-color: #f0c2be; }
+  .danger-box li { font-weight: 600; }
+  pre {
+    background: var(--code-bg);
+    color: var(--code-ink);
+    padding: 13px 15px;
+    border-radius: 10px;
+    overflow-x: auto;
+    font-family: Consolas, 'D2Coding', monospace;
+    font-size: 0.9rem;
+    line-height: 1.55;
+    margin: 8px 0 12px;
+  }
+  code {
+    background: #e7f0ed;
+    color: #103d39;
+    padding: 2px 6px;
+    border-radius: 5px;
+    font-family: Consolas, 'D2Coding', monospace;
+    font-size: 0.9em;
+  }
+  pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+  .pc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 12px;
+    margin: 10px 0;
+  }
+  .pc-card {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 16px;
+    background: #f8fbf9;
+  }
+  .pc-card.primary { border: 2px solid var(--accent); background: var(--accent-soft); }
+  .pc-card h3 { margin: 0 0 8px; font-size: 1.02rem; }
+  .glossary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 10px;
+  }
+  .term {
+    background: #f8fbf9;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.92rem;
+  }
+  .term strong { color: var(--accent-dark); display: block; margin-bottom: 3px; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; margin: 10px 0; }
+  table { width: 100%; border-collapse: collapse; min-width: 540px; background: #fff; font-size: 0.93rem; }
+  th, td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { background: var(--accent-soft); color: var(--accent-dark); font-weight: 700; }
+  tr:last-child td { border-bottom: none; }
+  .checklist { list-style: none; padding-left: 0; }
+  .checklist li {
+    padding: 9px 12px;
+    background: #f9fbfa;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    margin-bottom: 8px;
+  }
+  .checklist label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+  .checklist input[type=checkbox] { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); flex: 0 0 auto; }
+  .flow-wrap { overflow-x: auto; padding: 6px 0; }
+  .flow-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.88rem; margin-bottom: 8px; color: var(--muted); }
+  .dot { display: inline-block; width: 13px; height: 13px; border-radius: 4px; vertical-align: middle; margin-right: 5px; }
+  .tag-check {
+    display: inline-block;
+    background: var(--warn-bg);
+    color: var(--warn-ink);
+    border: 1px solid var(--warn-border);
+    font-size: 0.82rem;
+    font-weight: 700;
+    padding: 1px 7px;
+    border-radius: 6px;
+  }
+  .nav-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: space-between;
+    padding-top: 10px;
+    font-size: 0.92rem;
+  }
+  .nav-footer a {
+    color: var(--accent-dark);
+    font-weight: 700;
+    text-decoration: none;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    padding: 8px 14px;
+    border-radius: 9px;
+  }
+  .nav-footer a:hover { background: var(--accent-soft); }
+  @media (max-width: 600px) {
+    .card, .hero, .danger-box { padding: 16px 14px; }
+    :scope { font-size: 15px; }
+  }
+
+}
+
+@scope (#ch2) {
+
+  :scope {
+    --bg: #f3f6f3;
+    --surface: #ffffff;
+    --soft: #edf5f1;
+    --ink: #1e3133;
+    --muted: #4d6265;
+    --line: #d6e2dd;
+    --accent: #1d6b57;
+    --accent-dark: #124b3c;
+    --accent-soft: #e4f4ef;
+    --warn-bg: #fff8e6;
+    --warn-border: #d99714;
+    --warn-ink: #664100;
+    --danger-bg: #fdf1f0;
+    --danger-border: #c94038;
+    --danger-ink: #7a1c17;
+    --ok-bg: #eaf6ee;
+    --ok-border: #2c7d4f;
+    --ok-ink: #15492c;
+    --info-bg: #eef5f8;
+    --info-border: #2f7296;
+    --info-ink: #163b4f;
+    --radius: 14px;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  :scope {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', system-ui, -apple-system, sans-serif;
+    font-size: 16px;
+    line-height: 1.72;
+  }
+  .wrap { max-width: 940px; margin: 0 auto; padding: 20px 14px 56px; }
+  .hero {
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
+    color: #fff;
+    border-radius: var(--radius);
+    padding: 26px 22px 22px;
+    margin-bottom: 18px;
+    box-shadow: 0 6px 18px rgba(18, 75, 60, 0.18);
+  }
+  .badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.2);
+    font-size: 0.85rem;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .hero h1 { margin: 0 0 8px; font-size: clamp(1.45rem, 4vw, 1.9rem); line-height: 1.3; }
+  .hero p { margin: 0; color: #e6f5f0; font-size: 0.98rem; }
+  .meta-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .meta-item {
+    background: rgba(255,255,255,0.13);
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 0.92rem;
+  }
+  .meta-item strong { display: block; color: #fff3b5; font-size: 0.84rem; margin-bottom: 4px; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 8px rgba(29, 107, 87, 0.06);
+  }
+  h2 {
+    margin: 0 0 12px;
+    font-size: 1.22rem;
+    color: var(--accent-dark);
+    border-bottom: 2px solid var(--accent-soft);
+    padding-bottom: 8px;
+  }
+  h3 { margin: 18px 0 8px; font-size: 1.05rem; color: var(--ink); }
+  p { margin: 0 0 10px; }
+  ul, ol { margin: 0 0 12px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  .step-list { list-style: none; padding-left: 0; counter-reset: st; }
+  .step-list > li {
+    position: relative;
+    padding: 10px 12px 10px 44px;
+    background: #f9fbfa;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    margin-bottom: 8px;
+  }
+  .step-list > li::before {
+    counter-increment: st;
+    content: counter(st);
+    position: absolute;
+    left: 11px;
+    top: 11px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+  }
+  .box {
+    border-radius: 10px;
+    padding: 13px 15px;
+    margin: 12px 0;
+    border: 1px solid var(--line);
+    border-left-width: 5px;
+    font-size: 0.95rem;
+  }
+  .box-ok { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-ink); }
+  .box-warn { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn-ink); }
+  .box-info { background: var(--info-bg); border-color: var(--info-border); color: var(--info-ink); }
+  .danger-box {
+    background: var(--danger-bg);
+    border: 2px solid var(--danger-border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    margin-bottom: 16px;
+    color: var(--danger-ink);
+  }
+  .danger-box h2 { color: var(--danger-ink); border-bottom-color: #f0c2be; }
+  .danger-box li { font-weight: 600; }
+  code {
+    background: #e7f0ed;
+    color: #103d39;
+    padding: 2px 6px;
+    border-radius: 5px;
+    font-family: Consolas, 'D2Coding', monospace;
+    font-size: 0.9em;
+  }
+  .msg-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 12px;
+    margin: 12px 0;
+  }
+  .msg-card {
+    border: 1px solid var(--line);
+    border-top-width: 4px;
+    border-radius: 11px;
+    padding: 13px 14px;
+    background: #fcfefd;
+    font-size: 0.92rem;
+  }
+  .msg-card.ok { border-top-color: #2c7d4f; }
+  .msg-card.warn { border-top-color: #d99714; }
+  .msg-card.bad { border-top-color: #c94038; }
+  .msg-card.done { border-top-color: #1d6b57; }
+  .msg-title { font-weight: 700; margin-bottom: 6px; font-size: 0.96rem; }
+  .msg-sample {
+    background: #f3f6f5;
+    border: 1px dashed #b9ccc6;
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin: 7px 0;
+    font-size: 0.87rem;
+    white-space: pre-line;
+  }
+  .form-preview {
+    background: #f7faf8;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin: 12px 0;
+    font-size: 0.93rem;
+  }
+  .form-row {
+    display: grid;
+    grid-template-columns: 185px 1fr;
+    gap: 8px;
+    padding: 7px 0;
+    border-bottom: 1px solid #e2ece8;
+    align-items: start;
+  }
+  .form-row:last-child { border-bottom: none; }
+  .form-label { font-weight: 700; color: var(--accent-dark); }
+  .mall-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 12px;
+    margin: 10px 0;
+  }
+  .mall-card {
+    background: #f8fbf9;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    padding: 14px 15px;
+  }
+  .mall-card h3 { margin: 0 0 8px; color: var(--accent-dark); }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; margin: 10px 0; }
+  table { width: 100%; border-collapse: collapse; min-width: 540px; background: #fff; font-size: 0.93rem; }
+  th, td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { background: var(--accent-soft); color: var(--accent-dark); font-weight: 700; }
+  tr:last-child td { border-bottom: none; }
+  .checklist { list-style: none; padding-left: 0; }
+  .checklist li {
+    padding: 9px 12px;
+    background: #f9fbfa;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    margin-bottom: 8px;
+  }
+  .checklist label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+  .checklist input[type=checkbox] { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); flex: 0 0 auto; }
+  .flow-wrap { overflow-x: auto; padding: 6px 0; }
+  .flow-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.88rem; margin-bottom: 8px; color: var(--muted); }
+  .dot { display: inline-block; width: 13px; height: 13px; border-radius: 4px; vertical-align: middle; margin-right: 5px; }
+  .nav-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: space-between;
+    padding-top: 10px;
+    font-size: 0.92rem;
+  }
+  .nav-footer a {
+    color: var(--accent-dark);
+    font-weight: 700;
+    text-decoration: none;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    padding: 8px 14px;
+    border-radius: 9px;
+  }
+  .nav-footer a:hover { background: var(--accent-soft); }
+  @media (max-width: 600px) {
+    .card, .hero, .danger-box { padding: 16px 14px; }
+    .form-row { grid-template-columns: 1fr; }
+    :scope { font-size: 15px; }
+  }
+
+}
+
+@scope (#ch3) {
+
+  :scope {
+    --bg: #f3f6f3;
+    --surface: #ffffff;
+    --soft: #edf5f1;
+    --ink: #1e3133;
+    --muted: #4d6265;
+    --line: #d6e2dd;
+    --accent: #1d5773;
+    --accent-dark: #123c52;
+    --accent-soft: #e4f0f6;
+    --warn-bg: #fff8e6;
+    --warn-border: #d99714;
+    --warn-ink: #664100;
+    --danger-bg: #fdf1f0;
+    --danger-border: #c94038;
+    --danger-ink: #7a1c17;
+    --ok-bg: #eaf6ee;
+    --ok-border: #2c7d4f;
+    --ok-ink: #15492c;
+    --code-bg: #1c262d;
+    --code-ink: #edf5f8;
+    --radius: 14px;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  :scope {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', system-ui, -apple-system, sans-serif;
+    font-size: 16px;
+    line-height: 1.72;
+  }
+  .wrap { max-width: 940px; margin: 0 auto; padding: 20px 14px 56px; }
+  .hero {
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
+    color: #fff;
+    border-radius: var(--radius);
+    padding: 26px 22px 22px;
+    margin-bottom: 18px;
+    box-shadow: 0 6px 18px rgba(18, 60, 82, 0.18);
+  }
+  .badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.2);
+    font-size: 0.85rem;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .hero h1 { margin: 0 0 8px; font-size: clamp(1.45rem, 4vw, 1.9rem); line-height: 1.3; }
+  .hero p { margin: 0; color: #e2f0f7; font-size: 0.98rem; }
+  .meta-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .meta-item {
+    background: rgba(255,255,255,0.13);
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 0.92rem;
+  }
+  .meta-item strong { display: block; color: #fff3b5; font-size: 0.84rem; margin-bottom: 4px; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 8px rgba(29, 87, 115, 0.06);
+  }
+  h2 {
+    margin: 0 0 12px;
+    font-size: 1.22rem;
+    color: var(--accent-dark);
+    border-bottom: 2px solid var(--accent-soft);
+    padding-bottom: 8px;
+  }
+  h3 { margin: 18px 0 8px; font-size: 1.05rem; color: var(--ink); }
+  p { margin: 0 0 10px; }
+  ul, ol { margin: 0 0 12px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  .step-list { list-style: none; padding-left: 0; counter-reset: st; }
+  .step-list > li {
+    position: relative;
+    padding: 10px 12px 10px 44px;
+    background: #f9fbfc;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    margin-bottom: 8px;
+  }
+  .step-list > li::before {
+    counter-increment: st;
+    content: counter(st);
+    position: absolute;
+    left: 11px;
+    top: 11px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+  }
+  .box {
+    border-radius: 10px;
+    padding: 13px 15px;
+    margin: 12px 0;
+    border: 1px solid var(--line);
+    border-left-width: 5px;
+    font-size: 0.95rem;
+  }
+  .box-ok { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-ink); }
+  .box-warn { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn-ink); }
+  .box-info { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-dark); }
+  .danger-box {
+    background: var(--danger-bg);
+    border: 2px solid var(--danger-border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    margin-bottom: 16px;
+    color: var(--danger-ink);
+  }
+  .danger-box h2 { color: var(--danger-ink); border-bottom-color: #f0c2be; }
+  .danger-box li { font-weight: 600; }
+  pre {
+    background: var(--code-bg);
+    color: var(--code-ink);
+    padding: 13px 15px;
+    border-radius: 10px;
+    overflow-x: auto;
+    font-family: Consolas, 'D2Coding', monospace;
+    font-size: 0.9rem;
+    line-height: 1.55;
+    margin: 8px 0 12px;
+  }
+  code {
+    background: #e6eff4;
+    color: #123c52;
+    padding: 2px 6px;
+    border-radius: 5px;
+    font-family: Consolas, 'D2Coding', monospace;
+    font-size: 0.9em;
+  }
+  pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+  .msg-sample {
+    background: #f5f9fb;
+    border: 1.5px dashed #8eb2c4;
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin: 10px 0;
+    font-size: 0.92rem;
+    white-space: pre-line;
+  }
+  .reply-box {
+    background: #eaf6ee;
+    border: 2px solid #2c7d4f;
+    border-radius: 10px;
+    padding: 12px 15px;
+    margin: 10px 0;
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: #15492c;
+    font-family: Consolas, 'Malgun Gothic', monospace;
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 12px;
+    margin: 10px 0;
+  }
+  .sub-card {
+    background: #f8fbfc;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    padding: 14px 15px;
+  }
+  .sub-card h3 { margin: 0 0 8px; color: var(--accent-dark); }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; margin: 10px 0; }
+  table { width: 100%; border-collapse: collapse; min-width: 540px; background: #fff; font-size: 0.93rem; }
+  th, td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { background: var(--accent-soft); color: var(--accent-dark); font-weight: 700; }
+  tr:last-child td { border-bottom: none; }
+  .checklist { list-style: none; padding-left: 0; }
+  .checklist li {
+    padding: 9px 12px;
+    background: #f9fbfc;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    margin-bottom: 8px;
+  }
+  .checklist label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+  .checklist input[type=checkbox] { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); flex: 0 0 auto; }
+  .flow-wrap { overflow-x: auto; padding: 6px 0; }
+  .flow-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.88rem; margin-bottom: 8px; color: var(--muted); }
+  .dot { display: inline-block; width: 13px; height: 13px; border-radius: 4px; vertical-align: middle; margin-right: 5px; }
+  .tag-check {
+    display: inline-block;
+    background: var(--warn-bg);
+    color: var(--warn-ink);
+    border: 1px solid var(--warn-border);
+    font-size: 0.82rem;
+    font-weight: 700;
+    padding: 1px 7px;
+    border-radius: 6px;
+  }
+  .nav-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: space-between;
+    padding-top: 10px;
+    font-size: 0.92rem;
+  }
+  .nav-footer a {
+    color: var(--accent-dark);
+    font-weight: 700;
+    text-decoration: none;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    padding: 8px 14px;
+    border-radius: 9px;
+  }
+  .nav-footer a:hover { background: var(--accent-soft); }
+  @media (max-width: 600px) {
+    .card, .hero, .danger-box { padding: 16px 14px; }
+    :scope { font-size: 15px; }
+  }
+
+}
+
+</style></head><body>
+<div class="fx"><button type="button" id="fx-ex">＋ 모두 펼치기</button><button type="button" id="fx-co">－ 모두 접기</button></div>
+<button class="menu-btn" type="button" id="menu-btn">☰ 목차</button>
+<nav class="sidebar" aria-label="연수자료 차례"><div class="s-title">품의결제 AI 에이전트 키트<br>연수자료</div><div class="s-group">① 먼저 읽기 (모두)</div><a class="s-top" href="#top" data-t="top">시스템 개요</a><a class="s-sub" href="#ov-what" data-t="ov-what">이 시스템은 무엇인가</a><a class="s-sub" href="#ov-flow" data-t="ov-flow">전체 흐름 한눈에</a><a class="s-sub" href="#ov-roles" data-t="ov-roles">세 주체가 하는 일</a><a class="s-sub" href="#ov-two" data-t="ov-two">두 가지 PC 구분</a><a class="s-sub" href="#ov-safe" data-t="ov-safe">★ 절대 하면 안 되는 것</a><div class="s-group">② 내 역할 고르기</div><div class="rolebtns"><button type="button" data-role="drafter">✍ 기안자<small>품의서를 올리는 선생님</small></button><button type="button" data-role="pc">🖥 결제용 PC 담당<small>설치·연결·운영 관리자</small></button><button type="button" data-role="payer">💳 결제 담당자<small>승인·결제 진행</small></button><button type="button" data-role="all" class="alt">전체 보기</button></div><div class="s-hint" id="s-hint">위에서 내 역할을 고르면 그 안내의 차례가 여기에 나옵니다.</div><div class="s-role" data-for="drafter"><div class="s-group">✍ 기안자 안내</div><a class="s-top" href="#chap2" data-t="chap2" data-open="chap2"><b>기안자</b> 접수하고 알림 확인</a><a class="s-sub" href="#ch2-s1" data-t="ch2-s1" data-open="chap2">한눈에 보는 업무 흐름 (2장: 내가 하는 단계)</a><a class="s-sub" href="#ch2-s2" data-t="ch2-s2" data-open="chap2">1단계. 결재 끝난 지출품의서를 PDF로 저장하기</a><a class="s-sub" href="#ch2-s3" data-t="ch2-s3" data-open="chap2">2단계. 견적서 저장하기 (11번가 PDF / 옥션 원본 엑셀)</a><a class="s-sub" href="#ch2-s4" data-t="ch2-s4" data-open="chap2">3단계. 접수 화면에 올리고 접수번호 메모하기</a><a class="s-sub" href="#ch2-s5" data-t="ch2-s5" data-open="chap2">4단계. 쿨메신저로 오는 알림 읽는 법</a><a class="s-sub" href="#ch2-s6" data-t="ch2-s6" data-open="chap2">5단계. «반려» 쪽지를 받으면 이렇게 고쳐 다시 접수하세요</a><a class="s-sub" href="#ch2-s7" data-t="ch2-s7" data-open="chap2">접수 전 지금 확인 체크리스트</a><a class="s-sub" href="#ch2-s8" data-t="ch2-s8" data-open="chap2">자주 막히는 곳</a><a class="s-sub" href="#ch2-s9" data-t="ch2-s9" data-open="chap2">절대 하면 안 되는 것</a></div><div class="s-role" data-for="pc"><div class="s-group">🖥 결제용 PC 담당 안내</div><a class="s-top" href="#chap1" data-t="chap1" data-open="chap1"><b>이해·준비</b> 설치 전 개요</a><a class="s-sub" href="#ch1-s1" data-t="ch1-s1" data-open="chap1">한눈에 보는 업무 흐름 (1장: 관리자가 설치·연결하는 구간)</a><a class="s-sub" href="#ch1-s2" data-t="ch1-s2" data-open="chap1">시작 전에 꼭 구분하세요: 두 가지 PC와 어려운 용어</a><a class="s-sub" href="#ch1-s3" data-t="ch1-s3" data-open="chap1">0단계. 설치 전에 챙길 준비물</a><a class="s-sub" href="#ch1-s4" data-t="ch1-s4" data-open="chap1">1단계. 결제용 PC에 AI 도구와 키트 설치하기</a><a class="s-sub" href="#ch1-s5" data-t="ch1-s5" data-open="chap1">2단계. 구글 접수 화면 배포하기 (처음 한 번)</a><a class="s-sub" href="#ch1-s6" data-t="ch1-s6" data-open="chap1">3단계. 위젯으로 구글·11번가·옥션·쿨메신저 연결하고 한도 지정하기</a><a class="s-sub" href="#ch1-s7" data-t="ch1-s7" data-open="chap1">4단계. 설치 후 점검 (인증서 PC 첫날 점검)</a><a class="s-sub" href="#ch1-s8" data-t="ch1-s8" data-open="chap1">지금 확인 체크리스트</a><a class="s-sub" href="#ch1-s9" data-t="ch1-s9" data-open="chap1">자주 막히는 곳 (문제가 났을 때 보는 곳)</a><a class="s-sub" href="#ch1-s10" data-t="ch1-s10" data-open="chap1">절대 하면 안 되는 것</a><div class="s-group">따라하기 (복사→붙여넣기)</div><a class="s-sub" href="#sec-prep" data-t="sec-prep">시작 전 준비물</a><a class="s-sub" href="#sec-common" data-t="sec-common">공통 규칙 안내</a><a class="s-ch" href="#ch-k0" data-t="ch-k0" data-open="ch-k0"><b>K-0</b> 처음 한 번만 — 안티그래비티 설치·로그인·폴더 열기</a><a class="s-ch" href="#ch-k1" data-t="ch-k1" data-open="ch-k1"><b>K-1</b> 폴더 만들고 키트 내려받기</a><a class="s-ch" href="#ch-k2" data-t="ch-k2" data-open="ch-k2"><b>K-2</b> 한방 설치: 파이썬·필요한 것·자체 시험</a><a class="s-ch" href="#ch-k3" data-t="ch-k3" data-open="ch-k3"><b>K-3</b> 쿨메신저 연결(MCP) 확인</a><a class="s-ch" href="#ch-k4" data-t="ch-k4" data-open="ch-k4"><b>K-4</b> 접수함 연결</a><a class="s-ch" href="#ch-k5" data-t="ch-k5" data-open="ch-k5"><b>K-5</b> 결제 담당자·상한 설정과 위젯</a><a class="s-ch" href="#ch-k6" data-t="ch-k6" data-open="ch-k6"><b>K-6</b> 11번가 로그인과 주문서 준비 연습</a><a class="s-ch" href="#ch-k7" data-t="ch-k7" data-open="ch-k7"><b>K-7</b> 인증서 PC 첫날 점검</a><a class="s-ch" href="#ch-k8" data-t="ch-k8" data-open="ch-k8"><b>K-8</b> 결제 후 서류 3종 쿨메신저 발송</a><a class="s-ch" href="#ch-k9" data-t="ch-k9" data-open="ch-k9"><b>K-9</b> 옥션에서도 사기</a><a class="s-ch" href="#chapter-practice" data-t="chapter-practice" data-open="chapter-practice"><b>연습</b> 실제 결제 전 한 번에 따라 해 보는 전체 연습 순서</a><a class="s-sub" href="#sec-daily" data-t="sec-daily">부록 · 평소 하루 운영 흐름</a><a class="s-sub" href="#sec-faq" data-t="sec-faq">자주 묻는 것</a><a class="s-sub" href="#sec-check" data-t="sec-check">마지막 확인 체크리스트</a></div><div class="s-role" data-for="payer"><div class="s-group">💳 결제 담당자 안내</div><a class="s-top" href="#chap3" data-t="chap3" data-open="chap3"><b>결제 담당</b> 승인·결제 진행·서류</a><a class="s-sub" href="#ch3-s1" data-t="ch3-s1" data-open="chap3">한눈에 보는 업무 흐름 (3장: 내가 하는 단계)</a><a class="s-sub" href="#ch3-s2" data-t="ch3-s2" data-open="chap3">1단계. 쿨메신저 «결제 승인 요청»을 받고 «진행» 답장 쓰기</a><a class="s-sub" href="#ch3-s3" data-t="ch3-s3" data-open="chap3">2단계. 위젯에서 건당 한도·하루 한도·일시정지 관리하기</a><a class="s-sub" href="#ch3-s4" data-t="ch3-s4" data-open="chap3">3단계. 승인 뒤 실제 결제 진행 (자동 결제 · 직접 입력)</a><a class="s-sub" href="#ch3-s5" data-t="ch3-s5" data-open="chap3">4단계. 결제 뒤 서류 3종 발송 확인 &amp; 선생님께 알림 보내기</a><a class="s-sub" href="#ch3-s6" data-t="ch3-s6" data-open="chap3">5단계. 접수 현황 보고서 확인하기 (엑셀 CSV 저장)</a><a class="s-sub" href="#ch3-s7" data-t="ch3-s7" data-open="chap3">지금 확인 체크리스트</a><a class="s-sub" href="#ch3-s8" data-t="ch3-s8" data-open="chap3">자주 막히는 곳</a><a class="s-sub" href="#ch3-s9" data-t="ch3-s9" data-open="chap3">절대 하면 안 되는 것</a></div></nav>
+<div id="copy-live" class="sr-only" aria-live="polite"></div>
+<div class="container" id="top">
+<header class="hero"><div class="hero-badge">비전문가 선생님용 · 역할별로 골라 읽는 연수자료</div>
+<h1>품의결제 AI 에이전트 키트 연수자료</h1>
+<p class="hero-desc">먼저 <strong>시스템 개요</strong>를 읽고, 내 역할(기안자·결제용 PC 담당·결제 담당자)을 고르면 그 안내만 보입니다. 왼쪽 차례를 누르면 그 자리로 바로 이동합니다.</p>
+<div class="hero-notice" role="note"><strong>이 파일은 더블클릭해서 크롬으로 여세요.</strong> 인터넷 없이 열립니다. 이 HTML 파일 자체를 AI 채팅창에 붙여넣지 마세요.</div></header>
+<div class="native"><section class="card" id="ov-what"><h2>이 시스템은 무엇인가</h2>
+<p>학교에서 11번가·옥션으로 물품을 살 때, <strong>품의서 접수 → 서류 대조 → 결제 직전 주문서 준비 → 결제 담당자 승인(«진행») → 결제 진행 → 서류 발송</strong>까지의 반복 작업을 AI 에이전트가 도와주는 키트입니다. 알림은 쿨메신저로 오갑니다.</p>
+<p><strong>결제 단추(결제하기·결제진행)는 승인된 건에만 눌립니다.</strong> 결제 담당 선생님이 쿨메신저로 <code>진행 접수번호 확인코드 금액</code>을 보내 승인이 확인되면 결제가 진행됩니다. 11번가에서 위젯의 <strong>«자동 결제»</strong>와 <strong>«자동 결제 감시 켜기 (검은 창)»</strong>를 켜 두었다면, 위젯 단추를 누르지 않아도 주문서 준비부터 결제 완료·서류 3종 발송까지 끝까지 진행됩니다. 승인이 없거나 금액이 다르거나 한도를 넘으면 아무 단추도 누르지 않고 멈춥니다. 결제 비밀번호는 <strong>나이스 인증서 비밀번호를 저장해 쓰는 것과 같은 방식</strong>으로 선생님이 위젯에서 이 PC의 윈도우 자격 증명(keyring)에만 직접 저장해 두고 쓰거나, 자동 결제를 끄고 결제할 때마다 직접 입력합니다. <strong>AI에게 비밀번호를 알려 주거나 AI가 대신 입력하게 하는 것은 절대 안 됩니다.</strong> (옥션은 자동 결제를 하지 않고 사람이 직접 진행합니다.)</p></section>
+<section class="card" id="ov-flow"><h2>전체 흐름 한눈에</h2><ol class="flow-big">
+<li><span class="who d">기안자</span> 에듀파인에서 결재가 끝난 <strong>지출품의서 PDF</strong>와 <strong>견적서</strong>(11번가 PDF·옥션 원본 엑셀)를 저장해 접수 화면에 올립니다. → 접수번호가 나옵니다.</li>
+<li><span class="who p">결제용 PC · 자동</span> 서류를 대조해 <strong>검증 통과 / 확인 필요 / 반려</strong>로 가르고, 기안자에게 쿨메신저로 알립니다. 반려면 고쳐서 다시 접수합니다.</li>
+<li><span class="who p">결제용 PC · 자동</span> 통과한 건의 주문서를 <strong>결제 직전까지</strong> 준비합니다.</li>
+<li><span class="who c">결제 담당자</span> 쿨메신저로 온 승인 요청의 서류·금액을 눈으로 확인하고 <code>진행 접수번호 확인코드 금액</code>으로 답장합니다.</li>
+<li><span class="who p">결제용 PC · 승인 뒤</span> 승인(«진행»)이 확인되고 한도·금액이 맞으면 결제를 진행합니다. 11번가에서 <strong>자동 결제</strong>와 감시 창을 켜 두었다면 위젯 단추를 누르지 않아도 주문서 준비 → [결제하기] → 인증서 선택 → 저장된 비밀번호 입력 → [결제진행] → 서류 3종 발송까지 끝까지 진행됩니다(결제 담당자가 결제용 PC 앞에 없어도 됩니다). <span class="who c">결제 담당자</span> 자동 결제를 껐거나 «사람이 입력» 방식(또는 옥션)이라면 예전처럼 결제용 PC 앞에서 위젯 단추를 누르고 인증서 선택과 결제비밀번호를 직접 입력합니다.</li>
+<li><span class="who p">결제용 PC · 자동</span> 결제가 끝나면 서류 3종(품의서·견적서·영수증)을 쿨메신저로 보내고, 접수 시트를 완료로 바꾸고 현황 보고서를 만듭니다. (11번가 자동 결제 시 끝나면 «자동 결제 완료», 도중 멈추면 «자동 결제 멈춤» 쪽지가 결제 담당자에게 옵니다.)</li></ol></section>
+<section class="card" id="ov-roles"><h2>세 주체가 하는 일 — 내가 읽을 곳</h2><div class="table-wrap"><table><tbody>
+<tr><th>✍ 기안자<br><small>품의서를 올리는 선생님</small></th><td>내 PC에 <strong>아무것도 설치하지 않습니다.</strong> 접수 링크를 열어 서류를 올리고, 쿨메신저 알림(확인 완료·확인 중·반려·결제 완료)에 대응합니다. <em>읽는 시간 약 8분</em></td></tr>
+<tr><th>🖥 결제용 PC 담당<br><small>설치·연결·운영 관리자</small></th><td>학교에 1대 있는 결제용 PC에 AI 도구와 키트를 설치하고, 접수 화면 배포·쿨메신저·11번가·옥션 연결, 결제 담당자·한도 지정, 인증서 PC 첫날 점검(ISP 결제창 종류 확인 포함)을 합니다. 평소에는 위젯을 켜 두고 운영하며, 11번가 자동 결제를 쓸 때는 위젯에서 «실결제 허용»·«자동 입력»·결제 비밀번호 저장·«자동 결제»를 설정한 뒤 «자동 결제 감시 켜기 (검은 창)»를 켜 두고 PC와 11번가 전용 크롬 로그인 상태를 유지합니다. <em>이해 약 25분 + 따라하기(설치 실습 40~60분)</em></td></tr>
+<tr><th>💳 결제 담당자<br><small>승인·결제 진행</small></th><td>승인 요청의 서류·금액을 눈으로 확인해 «진행»으로 승인하고, 한도·일시정지를 관리합니다. 11번가 자동 결제를 켜 두었다면 쿨메신저로 승인 답장만 보내면 PC 앞에 없어도 끝까지 결제되며 «자동 결제 완료/멈춤» 쪽지로 결과를 확인합니다. 자동 결제를 껐거나 «사람이 입력» 방식(또는 옥션)이면 위젯 [승인된 11번가 건 결제 진행]으로 진행하고 인증서·결제비밀번호를 직접 입력합니다. 서류 3종 발송과 월별 보고서를 확인합니다. <em>읽는 시간 약 15분</em></td></tr>
+</tbody></table></div>
+<div class="rolecards"><button type="button" data-role="drafter">✍ 나는 기안자<br><small>접수·알림 안내 보기</small></button><button type="button" data-role="pc">🖥 나는 결제용 PC 담당<br><small>설치·운영 안내 보기</small></button><button type="button" data-role="payer">💳 나는 결제 담당자<br><small>승인·결제 안내 보기</small></button></div>
+<p class="muted">한 사람이 역할을 겹쳐 맡으면 «전체 보기»를 고르세요. 권장 도입 순서는 <strong>결제용 PC 담당 → 결제 담당자 → 전 교직원(기안자)</strong>입니다. 기안자에게는 2장과 함께 접수 주소와 접수 코드(시트 «설정» 탭 B1)를 알려 드립니다.</p></section>
+<section class="card" id="ov-two"><h2>두 가지 PC 구분</h2><div class="two">
+<div><h3>① 결제용 PC (학교에 1대)</h3><p>행정실·업무 담당자가 쓰는 윈도우 PC입니다. AI 도구, 파이썬, 키트, 위젯, 쿨메신저, 결제용 인증서를 <strong>모두 여기 한 대에만</strong> 설치합니다. 학교 업무망(랜선)에 연결되어 있어야 합니다.</p></div>
+<div><h3>② 각자 선생님의 개인 PC (설치 없음)</h3><p>품의를 올리는 선생님 PC에는 <strong>아무것도 설치하지 않습니다.</strong> 관리자가 알려 준 접수 링크를 크롬이나 엣지로 열기만 하면 됩니다.</p></div></div></section><section class="danger-box" aria-labelledby="ov-safe">
+      <h2 id="ov-safe">★ 절대 하면 안 되는 것 (안전 수칙 5가지)</h2>
       <ol class="danger-list">
-        <li>[결제하기]·[결제진행] 누르기, 카드번호·인증서 비밀번호 입력은 AI에게 시키지 않습니다. (반드시 사람이 직접)</li>
-        <li><strong>개인정보(이름·전화번호·접수번호·창 제목)·접수코드·결제용 열쇠·확인코드·비밀번호·카드정보</strong>는 AI 채팅창에 절대 적지 않습니다. (접수함 주소·열쇠·비밀번호는 새로 열리는 CMD/PowerShell 창에만 직접 입력)</li>
+        <li>«진행» 승인(코드·금액 일치·한도) 없이는 어떤 결제 단추도 누르지 않습니다. 승인된 11번가 건은 위젯 [승인된 11번가 건 결제 진행] 또는 조건을 모두 맞춘 «자동 결제»로만 진행하며, <strong>카드번호·인증서·결제 비밀번호는 AI에게 알려 주거나 AI가 대신 입력하게 하지 않습니다.</strong> (비밀번호는 나이스 인증서 비밀번호처럼 선생님이 위젯의 «결제 비밀번호 저장…» 단추를 눌러 뜨는 창에서 이 PC의 윈도우 자격 증명에만 직접 저장해 두고 쓰거나, 결제할 때마다 사람이 직접 입력합니다.)</li>
+        <li><strong>개인정보(이름·전화번호·접수번호·창 제목)·접수코드·결제용 열쇠·확인코드·비밀번호·카드정보</strong>는 AI 채팅창·파일·메신저에 절대 적지 않습니다. (접수함 주소·열쇠는 위젯 설정이나 새로 열리는 CMD/PowerShell 창에만, 결제 비밀번호는 위젯의 «결제 비밀번호 저장…» 단추를 눌러 뜨는 창이나 <code>order_secret.py</code> 실행 창에만 직접 입력)</li>
         <li><strong>연수 화면 공유(줌·팀즈·구글 미트·빔프로젝터·원격 지원)와 화면 캡처</strong>에도 위 정보(구글 시트 [설정] 탭의 B1·B2, 쿨메신저 확인코드·대화창, 카드·인증서 창)가 보이지 않게 합니다.</li>
         <li>처음에는 항상 «연습» 으로 실행해 결과를 눈으로 먼저 확인합니다.</li>
         <li>쿨메신저 «보내기» 는 항상 초안으로 먼저 만들고, 확인한 뒤에만 보냅니다.</li>
@@ -860,32 +1516,828 @@
           </li>
         </ol>
       </div>
-    </section>
+    </section></div>
+<div class="pane-pick"><strong>이제 내 역할을 고르세요.</strong> 위 «세 주체가 하는 일» 카드의 단추나 왼쪽 «② 내 역할 고르기»를 누르면 그 안내가 아래에 나타납니다.</div>
+<div class="toolbar"><div class="toolbar-title">역할별 안내</div><div class="toolbar-actions"><button type="button" class="btn btn-primary" id="ex">모두 펼치기</button><button type="button" class="btn" id="co">모두 접기</button></div></div>
+<div class="pane" id="pane-drafter"><div class="pane-head">✍ 기안자 안내 — 품의서를 올리는 선생님</div><details class="chapter" id="chap2" open>
+<summary><div class="summary-left"><span class="chapter-code">2장</span><span class="chapter-title">품의한 선생님 — 접수하고 알림 확인</span></div>
+<div class="summary-right"><span class="time-badge">약 8분</span><span class="chevron" aria-hidden="true">▼</span></div></summary>
+<div class="chapter-body"><div id="ch2" class="chbox">
+<div class="wrap">
+  <header class="hero">
+    <span class="badge">품의결제 AI 에이전트 키트 · 2장 (품의를 한 선생님용)</span>
+    <h1>품의한 선생님 안내: 서류 저장부터 결제 접수·알림 확인까지</h1>
+    <p>내 컴퓨터에 프로그램을 깔지 않고, 접수 링크만 열어 지출품의서와 견적서를 올리는 방법입니다.</p>
+    <div class="meta-grid">
+      <div class="meta-item">
+        <strong>이 장은 누구를 위한 것인가</strong>
+        11번가·옥션에서 학교 물품을 사기 위해 지출품의를 올리고 결제를 신청하는 모든 선생님
+      </div>
+      <div class="meta-item">
+        <strong>읽는 데 걸리는 시간</strong>
+        약 8분
+      </div>
+      <div class="meta-item">
+        <strong>끝나면 할 수 있는 것</strong>
+        품의서 PDF와 견적서(11번가 PDF·옥션 원본 엑셀)를 알맞게 저장해 접수하고, 쿨메신저 알림을 보고 반려 재접수·결제 완료까지 확인할 수 있습니다.
+      </div>
+    </div>
+  </header>
 
-    <!-- 공통 규칙 설명 -->
-    <section class="card" aria-labelledby="sec-common">
+  <!-- 전체 흐름도 -->
+  <section class="card">
+    <h2 id="ch2-s1">한눈에 보는 업무 흐름 (2장: 내가 하는 단계)</h2>
+    <p>세 장 모두 같은 전체 업무 흐름입니다. 품의를 한 선생님은 진한 색으로 표시된 <strong>접수 → (반려 시) 고쳐서 재접수 → 결제 완료 알림 확인</strong> 단계만 하시면 됩니다.</p>
+    <div class="flow-legend">
+      <span><span class="dot" style="background:#1d6b57"></span>내가 하는 단계 (품의한 선생님)</span>
+      <span><span class="dot" style="background:#c94038"></span>반려 알림 받으면 고쳐서 다시 접수</span>
+      <span><span class="dot" style="background:#f7faf8;border:1.5px solid #cfdcd7"></span>결제용 PC · 결제 담당 선생님이 처리하는 단계</span>
+    </div>
+    <div class="flow-wrap">
+      <svg viewBox="0 0 880 240" width="100%" role="img" aria-label="전체 업무 흐름도와 품의한 선생님 단계" style="min-width:680px;display:block">
+        <defs>
+          <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#4d6265"/>
+          </marker>
+          <marker id="arrHi2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#1d6b57"/>
+          </marker>
+        </defs>
+
+        <!-- 1행: 접수(강조) → 검증 → 판정 분기(반려 강조) → 주문서 준비 → 승인 요청 쪽지 -->
+        <rect x="15" y="28" width="132" height="66" rx="10" fill="#1d6b57" stroke="#124b3c" stroke-width="2.2"/>
+        <text x="81" y="50" text-anchor="middle" fill="#fff3b5" font-size="10.5" font-weight="700">★ 내가 하는 단계</text>
+        <text x="81" y="68" text-anchor="middle" fill="#ffffff" font-size="13.5" font-weight="700">1. 접수</text>
+        <text x="81" y="84" text-anchor="middle" fill="#e0f3ed" font-size="10">품의서·견적서 올리기</text>
+
+        <line x1="147" y1="61" x2="177" y2="61" stroke="#1d6b57" stroke-width="2" marker-end="url(#arrHi2)"/>
+
+        <rect x="181" y="28" width="134" height="66" rx="10" fill="#f7faf8" stroke="#cfdcd7" stroke-width="1.5"/>
+        <text x="248" y="54" text-anchor="middle" fill="#4d6265" font-size="13" font-weight="700">2. 검증</text>
+        <text x="248" y="72" text-anchor="middle" fill="#5a6f72" font-size="10">결제용 PC가 서류 대조</text>
+
+        <line x1="315" y1="61" x2="348" y2="61" stroke="#4d6265" stroke-width="1.8" marker-end="url(#arr2)"/>
+
+        <!-- 분기 3개 -->
+        <rect x="352" y="16" width="158" height="27" rx="7" fill="#eaf6ee" stroke="#2c7d4f" stroke-width="1.5"/>
+        <text x="431" y="34" text-anchor="middle" fill="#15492c" font-size="11.2" font-weight="700">3-A. 검증통과 (알림 수신)</text>
+
+        <rect x="352" y="48" width="158" height="27" rx="7" fill="#fff8e6" stroke="#d99714" stroke-width="1.5"/>
+        <text x="431" y="66" text-anchor="middle" fill="#664100" font-size="11.2" font-weight="700">3-B. 확인필요 (알림 수신)</text>
+
+        <rect x="352" y="80" width="158" height="29" rx="7" fill="#c94038" stroke="#7a1c17" stroke-width="2"/>
+        <text x="431" y="99" text-anchor="middle" fill="#ffffff" font-size="11.2" font-weight="700">3-C. 반려 ★ 고쳐 재접수</text>
+
+        <!-- 반려에서 1. 접수로 돌아가는 점선 화살표 -->
+        <path d="M 431 109 L 431 124 L 81 124 L 81 98" fill="none" stroke="#c94038" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr2)"/>
+
+        <path d="M 510 30 L 538 30 L 538 61 L 558 61" fill="none" stroke="#4d6265" stroke-width="1.6" marker-end="url(#arr2)"/>
+        <path d="M 510 61 L 558 61" fill="none" stroke="#4d6265" stroke-width="1.4" stroke-dasharray="4 3"/>
+
+        <rect x="562" y="28" width="138" height="66" rx="10" fill="#f7faf8" stroke="#cfdcd7" stroke-width="1.5"/>
+        <text x="631" y="54" text-anchor="middle" fill="#4d6265" font-size="13" font-weight="700">4. 주문서 준비</text>
+        <text x="631" y="72" text-anchor="middle" fill="#5a6f72" font-size="10">결제용 PC</text>
+
+        <line x1="700" y1="61" x2="725" y2="61" stroke="#4d6265" stroke-width="1.8" marker-end="url(#arr2)"/>
+
+        <rect x="729" y="28" width="136" height="66" rx="10" fill="#f7faf8" stroke="#cfdcd7" stroke-width="1.5"/>
+        <text x="797" y="54" text-anchor="middle" fill="#4d6265" font-size="12.5" font-weight="700">5. 승인 요청 쪽지</text>
+        <text x="797" y="72" text-anchor="middle" fill="#5a6f72" font-size="10">결제 PC → 담당자</text>
+
+        <!-- 1행→2행 -->
+        <path d="M 797 94 L 797 136 L 117 136 L 117 152" fill="none" stroke="#4d6265" stroke-width="1.6" marker-end="url(#arr2)"/>
+
+        <!-- 2행 -->
+        <rect x="35" y="156" width="165" height="66" rx="10" fill="#f7faf8" stroke="#cfdcd7" stroke-width="1.5"/>
+        <text x="117" y="182" text-anchor="middle" fill="#4d6265" font-size="13" font-weight="700">6. «진행» 답장</text>
+        <text x="117" y="200" text-anchor="middle" fill="#5a6f72" font-size="10">결제 담당 선생님</text>
+
+        <line x1="200" y1="189" x2="238" y2="189" stroke="#4d6265" stroke-width="1.6" marker-end="url(#arr2)"/>
+
+        <rect x="242" y="156" width="175" height="66" rx="10" fill="#f7faf8" stroke="#cfdcd7" stroke-width="1.5"/>
+        <text x="329" y="182" text-anchor="middle" fill="#4d6265" font-size="13" font-weight="700">7. 결제</text>
+        <text x="329" y="200" text-anchor="middle" fill="#5a6f72" font-size="10">승인 뒤 진행 (자동·직접)</text>
+
+        <line x1="417" y1="189" x2="455" y2="189" stroke="#4d6265" stroke-width="1.6" marker-end="url(#arr2)"/>
+
+        <rect x="459" y="156" width="175" height="66" rx="10" fill="#f7faf8" stroke="#cfdcd7" stroke-width="1.5"/>
+        <text x="546" y="182" text-anchor="middle" fill="#4d6265" font-size="13" font-weight="700">8. 서류 발송</text>
+        <text x="546" y="200" text-anchor="middle" fill="#5a6f72" font-size="10">결제 PC → 담당자 3종</text>
+
+        <line x1="634" y1="189" x2="672" y2="189" stroke="#1d6b57" stroke-width="2" marker-end="url(#arrHi2)"/>
+
+        <rect x="676" y="156" width="188" height="66" rx="10" fill="#1d6b57" stroke="#124b3c" stroke-width="2.2"/>
+        <text x="770" y="176" text-anchor="middle" fill="#fff3b5" font-size="10.5" font-weight="700">★ 완료 알림 확인</text>
+        <text x="770" y="194" text-anchor="middle" fill="#ffffff" font-size="13.5" font-weight="700">9. 결제완료</text>
+        <text x="770" y="210" text-anchor="middle" fill="#e0f3ed" font-size="10">쿨메신저 완료 쪽지 수신</text>
+      </svg>
+    </div>
+    <div class="box box-ok">
+      <strong>내 PC에 아무것도 설치하지 않습니다.</strong> 구글 로그인도 필요 없습니다. 결제 담당 선생님께 받은 <strong>접수 링크</strong>와 <strong>6자리 접수 코드</strong>만 있으면 바로 접수할 수 있습니다.
+    </div>
+  </section>
+
+  <!-- 1단계: 지출품의서 PDF 저장 -->
+  <section class="card">
+    <h2 id="ch2-s2">1단계. 결재 끝난 지출품의서를 PDF로 저장하기</h2>
+    <p>지출품의서는 반드시 <strong>최종 결재까지 모두 끝난 문서</strong>여야 합니다. (PDF는 문서를 그림처럼 그대로 저장하는 파일 형식입니다.)</p>
+    <ol class="step-list">
+      <li>에듀파인에서 <strong>결재가 모두 끝난 지출품의서</strong>를 엽니다.</li>
+      <li>결재선 맨 끝 결재자 칸에 <strong>승인일자</strong>가 찍혀 있는지 눈으로 확인합니다. (결재가 끝나지 않았으면 «확인 중»으로 보류됩니다.)</li>
+      <li>오른쪽 위(또는 메뉴)의 <strong>[인쇄]</strong>를 누릅니다.</li>
+      <li>프린터 선택에서 <strong>[PDF로 저장]</strong>을 고릅니다.</li>
+      <li>쪽 범위가 <strong>«모두»</strong>로 되어 있는지 확인합니다. (품의서가 2쪽 이상이면 <strong>모든 쪽</strong>이 다 들어가야 합니다. 일부 쪽만 저장하면 확인 중이 됩니다.)</li>
+      <li><strong>[저장]</strong>을 눌러 바탕화면이나 찾기 쉬운 폴더에 저장합니다. (파일 크기 <strong>10MB 이하</strong>)</li>
+    </ol>
+  </section>
+
+  <!-- 2단계: 견적서 저장 -->
+  <section class="card">
+    <h2 id="ch2-s3">2단계. 견적서 저장하기 (11번가 PDF / 옥션 원본 엑셀)</h2>
+    <p>물품을 산 쇼핑몰에 따라 저장하는 파일 형식이 다릅니다. <strong>한 품의를 11번가와 옥션에 나눠 샀다면 두 곳 견적서를 모두 준비</strong>합니다.</p>
+    <div class="mall-grid">
+      <div class="mall-card">
+        <h3>11번가에서 샀다면 → PDF</h3>
+        <ol>
+          <li>학교 공용 11번가 계정의 <strong>장바구니</strong>를 엽니다.</li>
+          <li>이번 품의에서 살 물품과 옵션·수량이 맞는지 보고, 살 물품에만 <strong>체크</strong>합니다.</li>
+          <li><strong>[견적서출력]</strong>을 누릅니다.</li>
+          <li>인쇄 창에서 프린터를 <strong>[PDF로 저장]</strong>으로 고르고 <strong>[저장]</strong>을 누릅니다.</li>
+        </ol>
+      </div>
+      <div class="mall-card">
+        <h3>옥션에서 샀다면 → 원본 엑셀 (.xls)</h3>
+        <ol>
+          <li>옥션 장바구니에서 이번 품의에서 살 물품을 고릅니다.</li>
+          <li><strong>[견적서 출력] → [견적서 저장]</strong>을 누릅니다.</li>
+          <li>다운로드 폴더에 <code>Estimation.xls</code> 파일이 받아집니다.</li>
+          <li><strong>중요:</strong> 이 파일을 <strong>엑셀로 열어 다시 저장하지 마세요.</strong> 내려받은 원본 <code>.xls</code> 파일 그대로 올려야 합니다.</li>
+        </ol>
+      </div>
+    </div>
+    <div class="box box-warn">
+      <strong>장바구니에 그대로 두세요!</strong> 견적서를 저장한 뒤 장바구니에서 물품을 지우거나 수량·옵션을 바꾸면, 나중에 결제할 때 장바구니와 견적서가 달라져 결제가 멈춥니다.
+    </div>
+  </section>
+
+  <!-- 3단계: 접수 화면에 올리기 -->
+  <section class="card">
+    <h2 id="ch2-s4">3단계. 접수 화면에 올리고 접수번호 메모하기</h2>
+    <p>크롬 또는 엣지 브라우저 주소창에 <strong>(관리자에게 받은 접수 주소)</strong>를 열어 <strong>«물품 결제 접수»</strong> 화면을 띄웁니다. 오른쪽 «접수 정보» 카드의 칸을 위에서부터 채웁니다.</p>
+
+    <div class="form-preview" aria-label="접수 화면 입력 항목 안내">
+      <div class="form-row">
+        <div class="form-label">접수 코드</div>
+        <div>결제 담당 선생님께 받은 <strong>6자리 숫자</strong>를 적습니다. 한 번 접수하면 같은 브라우저가 자동으로 기억합니다.</div>
+      </div>
+      <div class="form-row">
+        <div class="form-label">이름</div>
+        <div><strong>쿨메신저에 표시되는 내 이름</strong>을 그대로 적습니다 (예: <code>홍길동</code>). 이 이름으로 결과 알림 쪽지가 옵니다. «전체»·«본인» 같은 말은 접수되지 않습니다.</div>
+      </div>
+      <div class="form-row">
+        <div class="form-label">전화번호 (배송 연락용)</div>
+        <div>택배 연락을 받을 휴대전화 번호를 적습니다 (예: <code>010-0000-0000</code>).</div>
+      </div>
+      <div class="form-row">
+        <div class="form-label">지출품의서 PDF (10MB 이하)</div>
+        <div><strong>[파일 선택]</strong>을 눌러 1단계에서 저장한 지출품의서 PDF를 고릅니다. 잘못 골랐으면 아래 빨간 글씨 <strong>[선택 취소]</strong>를 누르고 다시 고릅니다.</div>
+      </div>
+      <div class="form-row">
+        <div class="form-label">11번가 견적서 PDF</div>
+        <div>11번가에서 샀다면 <strong>[파일 선택]</strong>을 눌러 11번가 견적서 PDF를 고릅니다. (11번가 물품이 없으면 비워 둡니다.)</div>
+      </div>
+      <div class="form-row">
+        <div class="form-label">옥션 견적서 엑셀</div>
+        <div>옥션에서 샀다면 <strong>[파일 선택]</strong>을 눌러 옥션 원본 <code>.xls</code> 파일을 고릅니다. (둘 다 샀으면 두 칸 다 올립니다. 최소 한 칸은 올려야 합니다.)</div>
+      </div>
+      <div class="form-row">
+        <div class="form-label">확인 체크칸 (필수)</div>
+        <div><strong>☑ 올리는 지출품의서는 결재가 모두 끝난 문서이고, 모든 쪽이 들어 있습니다.</strong> 칸을 클릭해 체크합니다.</div>
+      </div>
+    </div>
+
+    <ol class="step-list">
+      <li>모든 칸을 확인한 뒤 맨 아래 초록색 <strong>[접수]</strong> 단추를 누릅니다. 버튼이 «올리는 중…»으로 바뀔 때까지 잠시 기다립니다.</li>
+      <li>초록색 상자에 <strong>«접수되었습니다. 접수번호 261201-001 — 결제 담당 선생님이 확인 후 결제합니다.»</strong>가 뜨면 접수 끝입니다.</li>
+      <li>화면에 나온 <strong>접수번호(예: <code>261201-001</code>)</strong>를 수첩이나 메모장에 적어 둡니다. 문의하거나 다시 확인할 때 이 번호로 이야기합니다.</li>
+    </ol>
+    <div class="box box-info">
+      <strong>개인정보는 안전하게 지워집니다:</strong> 올린 이름·전화번호·서류는 결제 담당 선생님만 볼 수 있으며, 다른 선생님은 볼 수 없습니다. 결제완료나 반려 후 <strong>7일</strong>(미처리 건은 30일)이 지나면 자동으로 삭제됩니다.
+    </div>
+  </section>
+
+  <!-- 4단계: 쿨메신저 알림 읽는 법 -->
+  <section class="card">
+    <h2 id="ch2-s5">4단계. 쿨메신저로 오는 알림 읽는 법</h2>
+    <p>결제용 PC가 서류를 확인하거나 결제를 마치면, 쿨메신저로 아래 4가지 중 하나의 쪽지가 옵니다. (알림에는 금액·전화번호·확인코드가 들어가지 않습니다.)</p>
+
+    <div class="msg-grid">
+      <div class="msg-card ok">
+        <div class="msg-title">① 서류 확인 완료 (검증통과)</div>
+        <div class="msg-sample">제목: [물품 결제 접수] 261201-001 서류 확인 완료
+접수하신 물품 결제 건(접수번호 261201-001)의 서류 확인이 끝났습니다.
+결제 담당 선생님이 결제를 진행합니다. 따로 하실 일은 없습니다.</div>
+        <p style="margin:0"><strong>할 일:</strong> 없음. 결제가 끝날 때까지 기다리시면 됩니다.</p>
+      </div>
+
+      <div class="msg-card warn">
+        <div class="msg-title">② 확인 중 (확인필요)</div>
+        <div class="msg-sample">제목: [물품 결제 접수] 261201-001 확인 중
+접수하신 물품 결제 건(접수번호 261201-001)은 담당 선생님이 한 번 더 확인합니다.
+확인할 내용: - (이유 표시)
+필요하면 담당 선생님이 따로 연락드립니다.</div>
+        <p style="margin:0"><strong>할 일:</strong> 먼저 다시 접수하지 말고 기다리세요. 담당 선생님이 원본을 확인한 뒤 필요하면 연락합니다.</p>
+      </div>
+
+      <div class="msg-card bad">
+        <div class="msg-title">③ 반려 (고쳐서 다시 접수)</div>
+        <div class="msg-sample">제목: [물품 결제 접수] 261201-001 반려
+접수하신 물품 결제 건(접수번호 261201-001)이 반려되었습니다.
+이유: - (반려 사유 표시)
+서류를 바로잡아 접수 화면에서 다시 접수해 주세요.</div>
+        <p style="margin:0"><strong>할 일:</strong> 아래 5단계를 따라 이유를 고친 뒤 다시 접수합니다.</p>
+      </div>
+
+      <div class="msg-card done">
+        <div class="msg-title">④ 결제 완료</div>
+        <div class="msg-sample">제목: [물품 결제 접수] 261201-001 결제 완료
+접수하신 물품 결제 건(접수번호 261201-001)의 결제가 끝났습니다.
+배송과 수령은 쇼핑몰 안내에 따라 진행됩니다.</div>
+        <p style="margin:0"><strong>할 일:</strong> 결제 완료! 배송 안내에 따라 물품을 수령하시면 됩니다. (학교에서 11번가 자동 결제를 켜 두고 운영하는 경우에는 승인 직후 결제가 바로 끝나 완료 알림이 평소보다 빨리 올 수 있습니다.)</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5단계: 반려되면 고쳐서 다시 접수 -->
+  <section class="card">
+    <h2 id="ch2-s6">5단계. «반려» 쪽지를 받으면 이렇게 고쳐 다시 접수하세요</h2>
+    <ol class="step-list">
+      <li>쿨메신저 반려 쪽지의 <strong>«이유:»</strong> 줄을 먼저 읽습니다. (이유가 잘 이해되지 않으면 접수번호를 적어 결제 담당 선생님께 물어보세요.)</li>
+      <li><strong>장바구니(견적서)가 틀렸다면:</strong> 11번가·옥션 장바구니에서 품목·옵션·수량을 품의서와 똑같이 고친 뒤 <strong>견적서를 새로 저장</strong>합니다.</li>
+      <li><strong>지출품의서가 틀렸다면:</strong> 품의서를 고쳐 <strong>결재까지 다시 마친 뒤</strong> 지출품의서 PDF를 새로 저장합니다.</li>
+      <li>같은 접수 화면 <strong>(관리자에게 받은 접수 주소)</strong>를 열어 고친 서류 파일들을 올리고 <strong>[접수]</strong>를 누릅니다.</li>
+      <li>새로 받은 <strong>새 접수번호</strong>를 메모해 둡니다.</li>
+    </ol>
+
+    <h3>선생님들이 자주 하는 실수 TOP 5</h3>
+    <ul>
+      <li><strong>옥션 <code>.xls</code> 파일을 엑셀로 열었다가 저장함:</strong> 엑셀에서 «저장»을 누르면 파일 구조가 바뀌어 접수 화면에서 거절됩니다. 반드시 내려받은 원본 그대로 올리세요.</li>
+      <li><strong>결재가 덜 끝난 품의서나 1쪽만 저장함:</strong> 최종 결재자 승인일자가 빠져 있거나 2쪽 중 1쪽만 저장되면 «확인 중»에 걸립니다.</li>
+      <li><strong>품의서 금액보다 견적서 금액(또는 배송비 포함 총액)이 더 큼:</strong> 10원이라도 품의금액을 넘으면 자동 반려됩니다.</li>
+      <li><strong>장바구니에서 여러 옵션을 헷갈리게 담음:</strong> 색상·크기가 다른 물품은 품의서에도 옵션을 적어 두고, 장바구니에 정확히 같은 옵션만 체크해 견적서를 뽑으세요.</li>
+      <li><strong>쿨메신저 이름과 다르게 적음:</strong> 별명이나 «전체», 오타를 넣으면 접수가 막히거나 결과 알림 쪽지를 못 받습니다.</li>
+    </ul>
+  </section>
+
+  <!-- 지금 확인 체크리스트 -->
+  <section class="card">
+    <h2 id="ch2-s7">접수 전 지금 확인 체크리스트</h2>
+    <ul class="checklist">
+      <li><label><input type="checkbox"><span>지출품의서는 <strong>최종 결재자 승인일자</strong>가 보이고, 여러 쪽일 경우 <strong>모든 쪽</strong>이 PDF에 들어 있다.</span></label></li>
+      <li><label><input type="checkbox"><span>견적서 총합계(배송비 포함)가 지출품의서 <strong>품의금액 이하</strong>이고, 단가·수량도 품의서를 넘지 않는다.</span></label></li>
+      <li><label><input type="checkbox"><span>옥션 견적서는 엑셀로 열어 다시 저장하지 않은 <strong>원본 <code>.xls</code> 파일</strong> 그대로다.</span></label></li>
+      <li><label><input type="checkbox"><span>두 쇼핑몰(11번가·옥션)에 나눠 샀다면 <strong>두 견적서를 모두</strong> 올린다.</span></label></li>
+      <li><label><input type="checkbox"><span>견적서를 뽑은 물품과 수량을 <strong>장바구니에 그대로</strong> 남겨 두었다.</span></label></li>
+      <li><label><input type="checkbox"><span>접수 화면에 <strong>쿨메신저 표시 이름</strong>과 연락 가능한 <strong>전화번호</strong>를 정확히 적었다.</span></label></li>
+      <li><label><input type="checkbox"><span>[접수]를 누른 뒤 화면에 뜬 <strong>접수번호(예: 261201-001)</strong>를 메모했다.</span></label></li>
+    </ul>
+  </section>
+
+  <!-- 자주 막히는 곳 -->
+  <section class="card">
+    <h2 id="ch2-s8">자주 막히는 곳</h2>
+    <div class="box box-info">
+      <strong>잘못하신 게 아닙니다.</strong> 접수 화면에 빨간 안내 상자가 뜨면 아래 표에서 비슷한 문구를 찾아 그대로 고쳐 보세요.
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th style="width:30%">화면에 나온 증상</th><th style="width:30%">원인</th><th>해결 방법</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>접수 코드가 맞지 않습니다.</code></td>
+            <td>접수 코드 6자리 오타 또는 코드가 바뀐 경우입니다.</td>
+            <td>결제 담당 선생님께 현재 접수 코드를 확인해 다시 넣습니다. (10번 틀리면 10분간 잠기니 그 전에 확인하세요.)</td>
+          </tr>
+          <tr>
+            <td><code>쿨메신저 조직도에 없는 이름입니다.</code></td>
+            <td>학교가 «조직도 사람만 접수»를 켜 둔 상태에서 이름에 오타가 있거나 띄어쓰기·직책이 섞였습니다.</td>
+            <td>쿨메신저 조직도에 보이는 내 이름(한글·영문 2~20자) 그대로 적습니다. 계속 막히면 결제 담당 선생님께 문의하세요.</td>
+          </tr>
+          <tr>
+            <td><code>옥션 견적서는 옥션에서 저장한 원본 파일 그대로 올려 주세요.</code></td>
+            <td>내려받은 <code>.xls</code> 파일을 엑셀에서 열어 다시 저장했거나 <code>.xlsx</code>로 바뀐 경우입니다.</td>
+            <td>옥션 장바구니에서 [견적서 출력] → [견적서 저장]을 다시 눌러 새로 받은 <code>.xls</code> 파일을 열지 말고 바로 올립니다.</td>
+          </tr>
+          <tr>
+            <td><code>파일이 10MB 를 넘습니다.</code></td>
+            <td>스캔 이미지 PDF 등 파일 용량이 10MB를 넘었습니다.</td>
+            <td>에듀파인·11번가 화면에서 스캔하지 말고 [인쇄] → [PDF로 저장]으로 다시 저장하세요. 그래도 크면 결제 담당 선생님께 문의하세요.</td>
+          </tr>
+          <tr>
+            <td><code>지출품의서의 결재가 모두 끝났고 모든 쪽이 들어 있는지 확인한 뒤 체크해 주세요.</code></td>
+            <td>[접수] 버튼 바로 위 확인 체크칸에 체크를 빠뜨렸습니다.</td>
+            <td>품의서 결재 완료·전체 쪽을 확인하고 체크칸을 눌러 ☑ 표시를 만든 뒤 [접수]를 누릅니다.</td>
+          </tr>
+          <tr>
+            <td>접수번호를 잊어버렸어요</td>
+            <td>접수 화면은 보안상 조회 기능이 없습니다.</td>
+            <td>결제 담당 선생님께 내 이름과 접수한 날짜를 알려 드리면 접수번호를 확인해 주십니다.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 하면 안 되는 것 -->
+  <section class="danger-box">
+    <h2 id="ch2-s9">절대 하면 안 되는 것</h2>
+    <ul>
+      <li><strong>접수 링크와 6자리 접수 코드를 외부(학교 밖 사람·공개 채팅방·블로그)에 올리지 마세요.</strong> 학교 교직원만 사용합니다.</li>
+      <li><strong>접수 코드·전화번호·품의서가 찍힌 화면 캡처를 공개 대화방에 올리지 마세요.</strong></li>
+      <li><strong>옥션 견적서(<code>.xls</code>)를 엑셀로 열어 고치거나 다시 저장하지 마세요.</strong></li>
+      <li><strong>결재가 끝나지 않은 지출품의서(결재 중·기안 중)로 접수하지 마세요.</strong></li>
+      <li><strong>접수한 뒤 결제 완료 전에 장바구니 물품·수량·옵션을 마음대로 바꾸거나 삭제하지 마세요.</strong></li>
+      <li><strong>다른 사람 이름으로 대신 접수하거나 이름 칸에 «전체»·«본인»을 적지 마세요.</strong></li>
+    </ul>
+  </section>
+
+  
+</div>
+</div></div></details></div>
+<div class="pane" id="pane-pc"><div class="pane-head">🖥 결제용 PC 담당 안내 — 설치·연결·운영</div><details class="chapter" id="chap1" open>
+<summary><div class="summary-left"><span class="chapter-code">1장</span><span class="chapter-title">관리자 — 결제용 PC 설치·연결</span></div>
+<div class="summary-right"><span class="time-badge">약 25분</span><span class="chevron" aria-hidden="true">▼</span></div></summary>
+<div class="chapter-body"><div id="ch1" class="chbox">
+<div class="wrap">
+  <header class="hero">
+    <span class="badge">품의결제 AI 에이전트 키트 · 1장 (관리자용)</span>
+    <h1>관리자 안내: 결제용 PC에 처음 한 번 설치·연결하기</h1>
+    <p>결제용 PC 한 대에 AI 도구와 키트를 설치하고, 접수 화면 배포부터 위젯·한도·결제 담당자 지정까지 차근차근 끝내는 안내입니다.</p>
+    <div class="meta-grid">
+      <div class="meta-item">
+        <strong>이 장은 누구를 위한 것인가</strong>
+        결제용 PC에 키트를 처음 설치하고 접수 화면·쇼핑몰·쿨메신저를 연결하는 관리자(정보부장·업무 담당 선생님)
+      </div>
+      <div class="meta-item">
+        <strong>읽는 데 걸리는 시간</strong>
+        읽기 약 25분 (직접 설치·점검까지 40~60분)
+      </div>
+      <div class="meta-item">
+        <strong>끝나면 할 수 있는 것</strong>
+        접수 화면 배포, 결제용 PC 연결, 위젯 설정, 결제 담당자·한도 지정, 인증서 PC 첫날 점검까지 끝내고 학교 운영을 시작할 수 있습니다.
+      </div>
+    </div>
+  </header>
+
+  <!-- 전체 흐름도 -->
+  <section class="card">
+    <h2 id="ch1-s1">한눈에 보는 업무 흐름 (1장: 관리자가 설치·연결하는 구간)</h2>
+    <p>세 장 모두 같은 전체 업무 흐름을 씁니다. 관리자는 <strong>처음 한 번</strong> 결제용 PC와 접수함을 연결해 두며, 진한 초록색 단계가 결제용 PC가 맡아 돌아가는 구간입니다.</p>
+    <div class="flow-legend">
+      <span><span class="dot" style="background:#17615b"></span>관리자가 설치·연결·점검하는 구간 (결제용 PC·접수함)</span>
+      <span><span class="dot" style="background:#f7faf8;border:1.5px solid #cfdcd7"></span>품의한 선생님 / 결제 담당 선생님 단계</span>
+    </div>
+    <div class="flow-wrap">
+      <svg viewBox="0 0 880 285" width="100%" role="img" aria-label="전체 업무 흐름도와 관리자 구간" style="min-width:680px;display:block">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#4d6265"/>
+          </marker>
+          <marker id="arrHi" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#17615b"/>
+          </marker>
+        </defs>
+        <!-- 상단 관리자 기반 막대 -->
+        <rect x="10" y="8" width="860" height="44" rx="10" fill="#17615b" stroke="#0f4742" stroke-width="2"/>
+        <text x="440" y="26" text-anchor="middle" fill="#fff3b5" font-size="12" font-weight="700">★ 관리자가 처음 한 번 끝내는 준비 (이 장의 핵심)</text>
+        <text x="440" y="43" text-anchor="middle" fill="#ffffff" font-size="11.5">결제용 PC에 AI 도구·키트 설치 · 접수 화면 배포 · 쿨메신저·11번가·옥션 연결 · 위젯 한도·결제 담당자 지정</text>
+
+        <!-- 1행: 접수 → 검증 → 판정 분기 -->
+        <rect x="15" y="76" width="128" height="62" rx="10" fill="#f7faf8" stroke="#cfdcd7" stroke-width="1.5"/>
+        <text x="79" y="99" text-anchor="middle" fill="#1e3133" font-size="13" font-weight="700">1. 접수</text>
+        <text x="79" y="117" text-anchor="middle" fill="#5a6f72" font-size="10.5">품의한 선생님</text>
+        <text x="79" y="131" text-anchor="middle" fill="#5a6f72" font-size="10">접수 화면에 서류 올림</text>
+
+        <line x1="143" y1="107" x2="173" y2="107" stroke="#17615b" stroke-width="2" marker-end="url(#arrHi)"/>
+
+        <rect x="177" y="76" width="142" height="62" rx="10" fill="#17615b" stroke="#0f4742" stroke-width="2"/>
+        <text x="248" y="98" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">2. 검증</text>
+        <text x="248" y="115" text-anchor="middle" fill="#dff2ef" font-size="10.5">결제용 PC (연결됨)</text>
+        <text x="248" y="130" text-anchor="middle" fill="#fff3b5" font-size="10">order_collect.py</text>
+
+        <line x1="319" y1="107" x2="352" y2="107" stroke="#4d6265" stroke-width="1.8" marker-end="url(#arr)"/>
+
+        <!-- 분기 3개 -->
+        <rect x="356" y="64" width="148" height="27" rx="7" fill="#eaf6ee" stroke="#2c7d4f" stroke-width="1.5"/>
+        <text x="430" y="82" text-anchor="middle" fill="#15492c" font-size="11.5" font-weight="700">3-A. 검증통과</text>
+
+        <rect x="356" y="96" width="148" height="27" rx="7" fill="#fff8e6" stroke="#d99714" stroke-width="1.5"/>
+        <text x="430" y="114" text-anchor="middle" fill="#664100" font-size="11.5" font-weight="700">3-B. 확인필요 (담당자 검토)</text>
+
+        <rect x="356" y="128" width="148" height="27" rx="7" fill="#fdf1f0" stroke="#c94038" stroke-width="1.5"/>
+        <text x="430" y="146" text-anchor="middle" fill="#7a1c17" font-size="11.5" font-weight="700">3-C. 반려 → 알림·재접수</text>
+
+        <path d="M 504 77 L 534 77 L 534 107 L 555 107" fill="none" stroke="#17615b" stroke-width="1.8" marker-end="url(#arrHi)"/>
+        <path d="M 504 109 L 555 109" fill="none" stroke="#4d6265" stroke-width="1.5" stroke-dasharray="4 3"/>
+
+        <!-- 4. 주문서 준비 -->
+        <rect x="559" y="76" width="146" height="62" rx="10" fill="#17615b" stroke="#0f4742" stroke-width="2"/>
+        <text x="632" y="98" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">4. 주문서 준비</text>
+        <text x="632" y="115" text-anchor="middle" fill="#dff2ef" font-size="10.5">결제용 PC (연결됨)</text>
+        <text x="632" y="130" text-anchor="middle" fill="#fff3b5" font-size="10">order_pay*.py</text>
+
+        <line x1="705" y1="107" x2="730" y2="107" stroke="#17615b" stroke-width="2" marker-end="url(#arrHi)"/>
+
+        <!-- 5. 승인 요청 쪽지 -->
+        <rect x="734" y="76" width="132" height="62" rx="10" fill="#17615b" stroke="#0f4742" stroke-width="2"/>
+        <text x="800" y="98" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="700">5. 승인 요청 쪽지</text>
+        <text x="800" y="115" text-anchor="middle" fill="#dff2ef" font-size="10.5">결제 PC → 담당자</text>
+        <text x="800" y="130" text-anchor="middle" fill="#fff3b5" font-size="10">order_notify.py</text>
+
+        <!-- 1행→2행 연결선 -->
+        <path d="M 800 138 L 800 166 L 115 166 L 115 190" fill="none" stroke="#4d6265" stroke-width="1.8" marker-end="url(#arr)"/>
+
+        <!-- 2행: 6. 진행 답장 → 7. 결제 → 8. 서류 발송 → 9. 결제완료 -->
+        <rect x="35" y="194" width="165" height="66" rx="10" fill="#f7faf8" stroke="#cfdcd7" stroke-width="1.5"/>
+        <text x="117" y="217" text-anchor="middle" fill="#1e3133" font-size="13" font-weight="700">6. «진행» 답장</text>
+        <text x="117" y="234" text-anchor="middle" fill="#5a6f72" font-size="10.5">결제 담당 선생님</text>
+        <text x="117" y="249" text-anchor="middle" fill="#5a6f72" font-size="10">order_guard 검사</text>
+
+        <line x1="200" y1="227" x2="238" y2="227" stroke="#4d6265" stroke-width="1.8" marker-end="url(#arr)"/>
+
+        <rect x="242" y="194" width="180" height="66" rx="10" fill="#f7faf8" stroke="#cfdcd7" stroke-width="1.5"/>
+        <text x="332" y="217" text-anchor="middle" fill="#1e3133" font-size="13" font-weight="700">7. 결제 (승인 뒤 진행)</text>
+        <text x="332" y="234" text-anchor="middle" fill="#5a6f72" font-size="10.5">11번가 자동 / 직접 입력</text>
+        <text x="332" y="249" text-anchor="middle" fill="#5a6f72" font-size="10">order_autopay.py · 위젯</text>
+
+        <line x1="422" y1="227" x2="460" y2="227" stroke="#17615b" stroke-width="2" marker-end="url(#arrHi)"/>
+
+        <rect x="464" y="194" width="175" height="66" rx="10" fill="#17615b" stroke="#0f4742" stroke-width="2"/>
+        <text x="551" y="217" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">8. 서류 발송 (3종)</text>
+        <text x="551" y="234" text-anchor="middle" fill="#dff2ef" font-size="10.5">결제용 PC (연결됨)</text>
+        <text x="551" y="249" text-anchor="middle" fill="#fff3b5" font-size="10">order_done.py</text>
+
+        <line x1="639" y1="227" x2="677" y2="227" stroke="#17615b" stroke-width="2" marker-end="url(#arrHi)"/>
+
+        <rect x="681" y="194" width="180" height="66" rx="10" fill="#17615b" stroke="#0f4742" stroke-width="2"/>
+        <text x="771" y="217" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">9. 결제완료</text>
+        <text x="771" y="234" text-anchor="middle" fill="#dff2ef" font-size="10.5">시트 기록 + 선생님 알림</text>
+        <text x="771" y="249" text-anchor="middle" fill="#fff3b5" font-size="10">7일 뒤 개인정보 자동 삭제</text>
+      </svg>
+    </div>
+    <p style="font-size:0.88rem;color:var(--muted);margin-top:6px">※ 실제 운영에서는 <code>--연습</code>으로 주문서 금액을 먼저 확인한 뒤 승인 요청 쪽지를 보냅니다. «진행» 답장이 승인되면 11번가에서 «자동 결제»와 감시 창(<code>order_autopay.py</code>)을 켜 둔 경우 위젯 단추 없이 결제와 서류 3종 발송까지 이어지며, 자동 결제를 껐거나 «사람이 입력» 방식(또는 옥션)이면 위젯 단추로 진행해 사람이 직접 입력합니다.</p>
+  </section>
+
+  <!-- 두 가지 PC 구분 & 용어 풀이 -->
+  <section class="card">
+    <h2 id="ch1-s2">시작 전에 꼭 구분하세요: 두 가지 PC와 어려운 용어</h2>
+    <div class="pc-grid">
+      <div class="pc-card primary">
+        <h3>① 결제용 PC (학교에 1대만 설치)</h3>
+        <ul>
+          <li>행정실·업무 담당자가 쓰는 <strong>윈도우 PC 한 대</strong>입니다.</li>
+          <li>이 장에서 설명하는 AI 도구, 파이썬, 키트, 위젯, 쿨메신저, 결제용 인증서를 <strong>모두 여기 한 대에만</strong> 설치합니다.</li>
+          <li>학교 업무망(랜선)에 연결되어 있어야 쿨메신저가 작동합니다.</li>
+        </ul>
+      </div>
+      <div class="pc-card">
+        <h3>② 각자 선생님의 개인 PC (설치 없음)</h3>
+        <ul>
+          <li>품의를 올리는 일반 선생님 PC에는 <strong>아무것도 설치하지 않습니다.</strong></li>
+          <li>관리자가 알려 준 <strong>접수 링크</strong>를 크롬이나 엣지로 열기만 하면 됩니다.</li>
+          <li>구글 로그인도 필요 없으며, 접수 코드와 서류 파일만 올립니다.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>처음 나오는 용어 한 줄 풀이</h3>
+    <div class="glossary">
+      <div class="term"><strong>AI 에이전트 (클로드 코드 등)</strong>말로 시키면 키트 안의 검사·준비 프로그램을 대신 실행해 주는 AI 도구입니다. 단, «진행» 승인이 없으면 결제 단추를 누르지 않고, 카드·비밀번호는 입력하지 않습니다.</div>
+      <div class="term"><strong>MCP (도구 연결 규격)</strong>AI가 쿨메신저 같은 학교 PC 도구와 정해진 방식으로 안전하게 연결되도록 이어 주는 통로입니다. 키트의 <code>.mcp.json</code>에 들어 있습니다.</div>
+      <div class="term"><strong>PowerShell (파워셸)</strong>윈도우에 기본으로 들어 있는 파란색·검은색 명령 입력 창입니다. 키트 명령을 붙여넣고 <strong>Enter</strong>를 눌러 실행합니다.</div>
+      <div class="term"><strong>가상환경 (.venv)</strong>이 키트가 쓸 파이썬과 부품만 따로 모아 두는 폴더입니다. PC의 다른 프로그램과 부딪히지 않게 해 줍니다.</div>
+      <div class="term"><strong>구글 앱스크립트 배포</strong>구글에 올린 접수 화면 코드를 실제 웹 주소(<code>…/exec</code>)로 열어 선생님들이 접속할 수 있게 만드는 작업입니다.</div>
+      <div class="term"><strong>위젯 (order_widget.py)</strong>결제용 PC 화면 맨 위에 작게 띄워 두는 관리 창입니다. 명령어를 외우지 않아도 설정·승인·보고서·결제 비밀번호 저장·자동 결제 스위치·자동 결제 감시 창 켜기를 버튼으로 쓸 수 있습니다.</div>
+    </div>
+  </section>
+
+  <!-- 준비물 -->
+  <section class="card">
+    <h2 id="ch1-s3">0단계. 설치 전에 챙길 준비물</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th style="width:26%">준비물</th><th>확인할 내용</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>윈도우 결제용 PC 1대</strong></td><td>학교 업무망 연결, 결제용 인증서(행정실) 설치, 맑은 고딕 글꼴(윈도우 기본 포함) 확인.</td></tr>
+          <tr><td><strong>구글 크롬 · 쿨메신저</strong></td><td>크롬을 시작 메뉴에서 한 번 열어 둡니다. 쿨메신저는 로그인해 조직도가 열리는지 확인합니다.</td></tr>
+          <tr><td><strong>파이썬 3.11 이상</strong></td><td>없으면 키트의 <code>설치.ps1</code>이 설치를 돕거나 직접 설치합니다(설치 시 <strong>Add Python to PATH</strong> 체크).</td></tr>
+          <tr><td><strong>구글 개인 계정 1개</strong></td><td>접수함(시트·드라이브) 소유자 계정입니다. 접수함에는 접수한 선생님의 <strong>이름·전화번호</strong>와 품의서 PDF가 쌓입니다. 시작 전에 정보부장님께 «접수함을 이 계정에 두어도 되는지»를 한 번 여쭙고, 허락받은 내용은 메모해 두세요. 허락이 어려우면 학교에서 허용한 계정으로 바꿔 같은 순서로 만들면 됩니다.</td></tr>
+          <tr><td><strong>11번가·옥션 공용 계정</strong></td><td>학교 공용 계정 아이디·비밀번호를 확인합니다. (로그인은 전용 크롬 창에 사람이 직접 입력합니다.)</td></tr>
+          <tr><td><strong>AI 도구 (클로드 코드 등)</strong></td><td>클로드 코드(Claude Code)·안티그래비티·Codex 중 학교에서 허용된 도구 1개와 계정을 준비합니다.</td></tr>
+          <tr><td><strong>결제 담당자 · 한도 기준</strong></td><td>결제 담당자 1명의 <strong>쿨메신저 표시 이름</strong>과 학교에서 정한 <strong>건당 상한·하루 합계 상한·하루 건수 상한</strong>을 미리 정합니다.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 1단계: 클로드 코드와 키트 설치 -->
+  <section class="card">
+    <h2 id="ch1-s4">1단계. 결제용 PC에 AI 도구와 키트 설치하기</h2>
+    <h3>① 키트 폴더 준비하고 PowerShell 열기</h3>
+    <ol class="step-list">
+      <li>받은 키트 파일(<code>키트.zip</code>)을 마우스 오른쪽 버튼으로 클릭하고 <strong>[압축 풀기]</strong>를 누릅니다.</li>
+      <li>키보드에서 <strong>Windows 키 + E</strong>를 눌러 파일 탐색기를 엽니다.</li>
+      <li>압축을 푼 <code>키트</code> 폴더로 들어갑니다. 안에 <code>order_collect.py</code>와 <code>설치.ps1</code>, <code>안내</code> 폴더가 함께 보여야 맞는 폴더입니다.</li>
+      <li>파일 탐색기 맨 위 <strong>주소 표시줄</strong>을 클릭하고 <code>powershell</code>을 입력한 뒤 <strong>Enter</strong>를 누릅니다. 파란색 또는 검은색 창이 열립니다.</li>
+    </ol>
+
+    <h3>② 한 번에 설치 스크립트 실행하기 (권장)</h3>
+    <p>열린 PowerShell 창에 아래 한 줄을 복사해 붙여넣고 <strong>Enter</strong>를 누릅니다. (git 확인 → 파이썬 3.11 이상 확인 → <code>.venv</code> 생성 → 패키지 설치 → 자체 시험 3개 → 쿨메신저 도구 확인까지 자동으로 진행합니다.)</p>
+    <pre><code>powershell -ExecutionPolicy Bypass -File .\설치.ps1</code></pre>
+    <div class="box box-ok">
+      <strong>성공하면 이렇게 보입니다:</strong> 마지막에 초록색으로 <code>✅ 설치 끝 — 자체 시험과 도구 확인이 모두 통과했습니다.</code>가 나옵니다.
+    </div>
+    <p>만약 파이썬을 새로 설치했다는 안내가 나오면 PowerShell 창을 닫았다가 다시 열고 같은 명령을 한 번 더 실행합니다. 수동으로 한 줄씩 설치하려면 아래 명령을 순서대로 붙여넣고 각 줄마다 <strong>Enter</strong>를 누릅니다.</p>
+    <pre><code>python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r .\requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r .\쿨메신저\requirements.txt
+.\.venv\Scripts\python.exe -m pip check</code></pre>
+
+    <h3>③ AI 도구 설치 및 키트 연결</h3>
+    <ol class="step-list">
+      <li>AI 도구는 <strong>Antigravity(안티그래비티)·Codex·클로드 코드 중 하나</strong>면 됩니다. 이미 쓰는 도구가 있으면 그것을 씁니다. 설치 파일은 각 도구의 공식 누리집에서 내려받고(검색창에 도구 이름 + «다운로드»), 설치가 막히거나 접속이 안 되면 <strong>«오류가 났습니다. 잘못하신 게 아닙니다»</strong> 라고 생각하고 화면을 사진으로 찍어 학교 전산 담당자에게 «이 사이트 접속을 열어 주세요»라고 부탁합니다. 로그인은 선생님 본인 계정으로 직접 합니다.</li>
+      <li>설치한 도구를 열고 로그인한 뒤, <strong>[폴더 열기]</strong>(또는 [프로젝트 열기])로 <code>키트</code> 폴더를 고릅니다. 폴더를 믿겠냐고 물으면 <strong>[예]</strong>를 선택합니다. (터미널에서 클로드 코드를 쓴다면 <code>키트</code> 폴더에서 연 PowerShell 창에 <code>claude</code> 를 입력하고 Enter를 누른 뒤 로그인 안내를 따릅니다.)</li>
+      <li>키트 폴더 안에는 <code>CLAUDE.md</code>·<code>AGENTS.md</code>·<code>GEMINI.md</code>(작업 규칙, 내용은 같습니다)와 <code>.mcp.json</code>(쿨메신저 MCP 연결 설정)이 이미 들어 있습니다. 쿨메신저 MCP 사용 허가를 물으면 <strong>[허용]</strong>을 누릅니다.</li>
+      <li>처음 시작할 때는 <code>안내\03_AI에게_붙여넣을_프롬프트.md</code> 파일을 메모장으로 열어 <strong>(가) 새 컴퓨터에서 첫 시작</strong> 상자를 복사해 AI 도구의 입력창에 붙여넣고 <strong>Enter</strong>를 누릅니다.</li>
+    </ol>
+  </section>
+
+  <!-- 2단계: 구글 접수 화면 배포 -->
+  <section class="card">
+    <h2 id="ch1-s5">2단계. 구글 접수 화면 배포하기 (처음 한 번)</h2>
+    <p>선생님들이 서류를 올리는 웹 화면과 구글 시트 접수함을 만듭니다. 접수함 소유자의 구글 계정으로 크롬에 로그인한 상태에서 진행합니다.</p>
+    <ol class="step-list">
+      <li>크롬 주소창에 <code>script.google.com</code>을 입력해 구글 앱스크립트 편집기를 열고 새 프로젝트(이름 예: <code>물품결제접수</code>)를 만듭니다. 기존 프로젝트를 이어 쓴다면 그 프로젝트를 엽니다.</li>
+      <li>편집기 왼쪽 톱니바퀴(<strong>프로젝트 설정</strong>)를 눌러 <strong>«편집기에서 "appsscript.json" 매니페스트 파일 표시»</strong>를 켭니다.</li>
+      <li>키트의 <code>접수사이트</code> 폴더 안에 있는 파일 4개(<code>Code.gs</code>, <code>Screen.gs</code>, <code>Api.gs</code>, <code>appsscript.json</code>)를 메모장으로 각각 열어 전체 복사한 뒤, 앱스크립트 편집기의 같은 이름 탭에 붙여넣고(새 프로젝트에는 <code>Code.gs</code>만 있으므로 왼쪽 [파일] 옆 [+] → [스크립트]로 <code>Screen</code>, <code>Api</code>를 먼저 만듭니다) 위쪽 <strong>[저장]</strong>(디스켓 모양)을 누릅니다.</li>
+      <li>편집기 왼쪽 <strong>[서비스] → [+]</strong>를 누르고 <strong>Drive API → v3 → [추가]</strong>를 눌러 둡니다. (이 설정이 빠지면 접수 때 «Drive 오류»가 납니다.)</li>
+      <li>오른쪽 위 <strong>[배포] → [새 배포]</strong>를 누릅니다. «유형 선택» 옆 톱니바퀴를 눌러 <strong>웹 앱</strong>을 고릅니다.
+        <ul>
+          <li>다음 사용자 인증정보로 실행: <strong>나</strong></li>
+          <li>액세스 권한이 있는 사용자: <strong>모든 사용자</strong></li>
+        </ul>
+      </li>
+      <li><strong>[배포]</strong>를 누릅니다. «승인이 필요합니다» 창이 뜨면 <strong>[액세스 승인] → 내 계정 선택 → [고급] → «물품결제접수(안전하지 않음)로 이동» → [허용]</strong>을 누릅니다.
+        <div class="box box-info"><strong>잘못하신 게 아닙니다.</strong> 내가 만든 프로그램이라 구글이 «확인하지 않은 앱» 경고를 띄우는 것입니다. 본인 프로젝트와 계정인지 확인하고 진행하세요.</div>
+      </li>
+      <li>화면에 나온 <strong>웹 앱 URL</strong>(끝이 <code>/exec</code>인 주소)을 복사해 새 크롬 탭에 붙여넣어 엽니다. «물품 결제 접수» 화면이 뜨면 성공입니다.</li>
+      <li>구글 드라이브를 열어 자동으로 생긴 <strong>«물품결제 접수 (개인정보 — 공유 금지)»</strong> 시트를 엽니다. 아래쪽 <strong>[설정]</strong> 탭을 누릅니다.
+        <ul>
+          <li><strong>B1 칸 (6자리 숫자):</strong> 학교 선생님들께 알려 줄 <strong>접수 코드</strong>입니다. 바꾸려면 이 칸의 숫자를 고치고 엔터를 누르면 바로 적용됩니다.</li>
+          <li><strong>B2 칸 (32자리 글자):</strong> 결제용 PC에만 넣는 <strong>결제용 열쇠</strong>입니다. 선생님들께 절대 알리지 마세요. (처음에 비어 있으면 다음 단계에서 연결할 때 자동으로 만들어집니다.)</li>
+        </ul>
+      </li>
+    </ol>
+    <div class="box box-warn">
+      <strong>코드를 나중에 고쳤을 때 반영하는 법:</strong> 파일만 저장해서는 접수 화면이 바뀌지 않습니다. 반드시 오른쪽 위 <strong>[배포] → [배포 관리] → 연필 모양 → 버전 «새 버전» → [배포]</strong>를 눌러야 새 화면이 반영됩니다. (웹 앱 주소는 그대로 유지됩니다.)
+    </div>
+  </section>
+
+  <!-- 3단계: 위젯 열기 및 연결 -->
+  <section class="card">
+    <h2 id="ch1-s6">3단계. 위젯으로 구글·11번가·옥션·쿨메신저 연결하고 한도 지정하기</h2>
+    <p>명령어를 외우지 않아도 키트 안의 <strong>위젯</strong>에서 대부분의 연결과 설정을 끝낼 수 있습니다.</p>
+
+    <h3>① 위젯 띄우기</h3>
+    <p>파일 탐색기에서 <code>키트</code> 폴더 안의 <code>위젯_열기.bat</code>을 더블클릭합니다. (또는 PowerShell에서 아래 명령을 실행합니다.)</p>
+    <pre><code>.\.venv\Scripts\python.exe -X utf8 order_widget.py</code></pre>
+    <p>화면 맨 위에 <strong>«품의결제 AI 에이전트»</strong> 작은 창이 열립니다.</p>
+
+    <h3>② 구글 접수함 연결하기</h3>
+    <ol class="step-list">
+      <li>위젯 가운데의 <strong>[계정·연결 설정 (접수함 · 11번가 · 옥션)…]</strong> 단추를 누릅니다.</li>
+      <li>«1. 접수함 연결 (구글 시트 접수함)» 아래의 <strong>접수 주소</strong> 칸에 2단계에서 복사한 웹 앱 주소(<code>(배포 후 복사한 웹 앱 주소, …/exec)</code>)를 붙여넣습니다.</li>
+      <li><strong>결제용 열쇠</strong> 칸에 접수 시트 <strong>[설정] 탭 B2</strong>의 값을 붙여넣습니다. (보안을 위해 동그라미 <code>●</code>로 가려집니다.)</li>
+      <li><strong>[연결 확인하고 저장]</strong>을 누릅니다. «연결을 확인하고 저장했습니다 ✅»가 뜨면 완료입니다.</li>
+    </ol>
+    <div class="box box-info">
+      <strong>B2 칸이 처음에 비어 있다면?</strong> 잘못하신 게 아닙니다. 위젯의 «결제용 열쇠» 칸에 임시로 숫자 <code>1</code>을 넣고 <strong>[연결 확인하고 저장]</strong>을 한 번 누르세요(«접수함에 연결하지 못했습니다»가 뜨면 정상입니다 — 이 첫 요청 때 시트에 B2가 자동으로 만들어집니다. 열쇠 칸을 빈 채로 누르면 요청이 나가지 않아 B2가 생기지 않습니다). 그다음 시트를 새로고침(F5)해 생긴 32자리 B2 값을 복사해 다시 붙여넣고 <strong>[연결 확인하고 저장]</strong>을 누르세요.
+    </div>
+
+    <h3>③ 11번가 · 옥션 전용 크롬 로그인하기</h3>
+    <ol class="step-list">
+      <li>같은 <strong>«계정·연결 설정»</strong> 창의 «2. 쇼핑몰 로그인 계정 (11번가 · 옥션)» 줄에서 11번가 옆의 <strong>[로그인 창 열기]</strong>를 누릅니다.</li>
+      <li>새 전용 크롬 창이 열리면 학교 공용 11번가 계정으로 <strong>사람이 직접 로그인</strong>합니다. (프로그램은 아이디·비밀번호를 읽거나 저장하지 않습니다.)</li>
+      <li>옥션도 함께 쓴다면 옥션 옆의 <strong>[로그인 창 열기]</strong>를 눌러 옥션 공용 계정으로 직접 로그인합니다.</li>
+      <li>나중에 계정을 바꿀 때는 먼저 해당 전용 크롬 창을 닫고, <strong>[다른 계정으로 바꾸기]</strong>를 누른 뒤 다시 <strong>[로그인 창 열기]</strong>로 로그인합니다.</li>
+    </ol>
+
+    <h3>④ 결제 담당자 · 결제 한도 · 조직도 이름 제한 설정하기</h3>
+    <p>«계정·연결 설정» 창을 <strong>[닫기]</strong>로 닫고 메인 위젯 화면으로 돌아옵니다.</p>
+    <ol class="step-list">
+      <li><strong>결제 담당자 (쿨메신저 표시 이름)</strong> 칸에 결제 담당 선생님 1명의 쿨메신저 표시 이름을 적습니다(예: <code>담당자A</code>). «전체»나 그룹 이름은 넣을 수 없습니다.</li>
+      <li><strong>건당 상한 (원)</strong>, <strong>하루 합계 상한 (원)</strong>, <strong>하루 건수 상한 (건)</strong>, <strong>확인코드 유효 시간 (분)</strong>을 학교 기준에 맞게 적습니다. (기본값: 건당 500,000원 / 하루 합계 1,000,000원 / 하루 5건 / 30분)</li>
+      <li><strong>«진행» 에 금액을 다시 적게 함 (권장)</strong>에 체크되어 있는지 확인합니다.</li>
+      <li>(선택) 학교 교직원 외 엉뚱한 이름 접수를 막으려면 <strong>접수자 이름은 쿨메신저 조직도에 있는 사람만 인정</strong>에 체크합니다. (쿨메신저가 켜져 있어야 조직도 명단이 접수 화면에 올라갑니다.)</li>
+      <li>결제 방식은 처음에 기본값인 <strong>사람이 입력 — 인증서 창까지 자동, 비밀번호·[결제진행] 은 사람이 (보안창이어도 가능)</strong>을 선택합니다. <strong>실결제 허용</strong>과 <strong>자동 결제</strong> 스위치는 모두 기본 꺼짐 상태이며, 연습이 끝날 때까지 <strong>꺼 둡니다.</strong></li>
+      <li>맨 아래 초록색 <strong>[저장]</strong> 단추를 누릅니다. 위쪽 상태가 초록색 <strong>● 품의결제 AI 에이전트 운영중</strong>으로 바뀌어야 반영된 것입니다.</li>
+    </ol>
+
+    <h3>⑤ 쿨메신저 연결 확인하기</h3>
+    <p>결제용 PC에서 쿨메신저를 켜고 로그인한 뒤(화면 잠금 해제 상태), PowerShell에서 아래 명령을 붙여넣고 <strong>Enter</strong>를 누릅니다. (쪽지는 보내지 않고 연결만 확인합니다.)</p>
+    <pre><code>.\.venv\Scripts\python.exe -X utf8 -c "import sys; sys.path.insert(0, '쿨메신저'); import coolmessenger_mcp as cm; cm.find_coolmessenger_pid(); print('쿨메신저 도구 확인 완료')"</code></pre>
+    <div class="box box-ok"><strong>성공하면 이렇게 보입니다:</strong> <code>쿨메신저 도구 확인 완료</code>가 출력됩니다.</div>
+
+    <h3>⑥ (선택) 11번가 «자동 결제» 설정하고 감시 창 켜기</h3>
+    <p>11번가에서 «자동 결제»를 켜 두면, 결제 담당자가 쿨메신저로 <code>진행 접수번호 확인코드 금액</code> 답장만 보내도 결제용 PC가 위젯 단추 없이 주문서 준비 → [결제하기] → 인증서 선택 → 저장된 비밀번호 입력 → [결제진행] → 서류 3종 발송까지 끝까지 진행합니다(<code>order_autopay.py</code>). <strong>옥션은 자동 결제를 하지 않고 사람이 직접 진행합니다.</strong></p>
+    <div class="box box-warn">
+      <strong>켜기 전에 먼저 할 일 2가지:</strong> ① 자동 결제가 학교 회계 기준과 맞는지 <strong>행정실과 정해 두세요.</strong> ② 자동 입력은 결제창(ISP)이 <strong>«웹 화면»</strong>일 때만 되며 은행 보안 프로그램(가상 키패드) 창이면 안 되므로, 첫날 <code>order_probe.py</code>로 먼저 확인하세요(보안 프로그램 창이면 «사람이 입력» 방식으로 운영합니다).
+    </div>
+    <ol class="step-list">
+      <li><strong>한도를 낮게 시작하기:</strong> 위젯의 <strong>건당 상한</strong>과 <strong>하루 합계 상한</strong>을 먼저 낮게 정해 <strong>[저장]</strong>합니다. 소액 한 건으로 시험해 문제가 없을 때 조금씩 올립니다.</li>
+      <li><strong>«실결제 허용» 켜기:</strong> 위젯에서 <strong>«실결제 허용»</strong> 스위치를 켭니다. (나중에 «실결제 허용»을 끄면 «자동 결제»도 같이 꺼집니다.)</li>
+      <li><strong>결제 방식을 «자동 입력»으로 고르기:</strong> 위젯의 결제 방식을 <strong>«자동 입력»</strong>으로 바꿉니다.</li>
+      <li><strong>결제 비밀번호 저장하기:</strong> 위젯의 <strong>[결제 비밀번호 저장…]</strong> 단추를 눌러 뜨는 창에 선생님이 직접 결제 비밀번호를 <strong>두 번 입력</strong>해 저장합니다. 비밀번호는 이 PC의 <strong>윈도우 자격 증명(keyring)</strong>에만 저장되며, 나이스 인증서 비밀번호를 저장해 쓰는 것과 같은 방식입니다. <strong>AI 채팅창·파일·메신저에는 절대 적지 마세요.</strong> 저장된 비밀번호는 위젯의 <strong>[지우기]</strong> 단추로 언제든 지울 수 있습니다. (명령으로는 <code>.\.venv\Scripts\python.exe -X utf8 order_secret.py 저장</code> / <code>확인</code> / <code>삭제</code>를 씁니다.)</li>
+      <li><strong>«자동 결제» 스위치 켜기:</strong> 위젯의 <strong>«자동 결제»</strong> 스위치를 켭니다(기본 꺼짐). 앞의 ① «실결제 허용» 켜짐 ② «자동 입력» 방식 ③ 결제 비밀번호 저장 중 하나라도 빠져 있으면 위젯이 무엇이 부족한지 알려 주고 켜지지 않습니다.</li>
+      <li><strong>«자동 결제 감시 켜기 (검은 창)» 누르기:</strong> 위젯의 <strong>[자동 결제 감시 켜기 (검은 창)]</strong> 단추를 누릅니다. 열린 검은 창(<code>order_autopay.py</code>)이 <strong>20초마다</strong> «진행» 답장을 확인합니다. <strong>이 검은 창이 켜져 있는 동안만 자동 결제가 작동하고, 창을 닫으면 즉시 멈춥니다.</strong></li>
+      <li><strong>PC와 로그인 상태 유지하기:</strong> 자동 결제를 켜 둔 동안에는 <strong>결제용 PC를 켜 두고, 11번가 전용 크롬의 로그인 상태를 유지</strong>해야 합니다(쿨메신저도 로그인 유지).</li>
+    </ol>
+    <div class="box box-info">
+      <strong>자동 결제 시작 조건 7가지와 안전장치:</strong>
+      <ul style="margin:6px 0 0;padding-left:20px">
+        <li><strong>7가지가 모두 맞아야 시작됩니다:</strong> ① «진행» 승인 유효(담당자 본인·확인코드·금액 되묻기·만료·건당/하루 한도) ② 실결제 허용 켜짐 ③ 자동 결제 켜짐 ④ 자동 입력 방식 ⑤ 비밀번호 저장됨 ⑥ 일시정지 아님 ⑦ 11번가 건. 하나라도 아니면 아무것도 누르지 않고 멈추며, 위젯 <strong>[승인된 11번가 건 결제 진행]</strong> 단추로 진행하면 됩니다.</li>
+        <li><strong>안전장치:</strong> 한 승인으로는 <strong>한 번만 시도</strong>합니다(실패해도 같은 건을 다시 시도하지 않음). 주문서 금액과 승인 금액이 다르면 멈춥니다. 주문서 준비나 결제 도중 멈추면 결제 담당자에게 쿨메신저로 <strong>«자동 결제 멈춤»</strong> 쪽지가 가고, 끝나면 <strong>«자동 결제 완료»</strong> 쪽지가 갑니다. 기록(<code>order_autopay.log</code>)에는 접수번호와 결과만 남고 비밀번호는 남지 않습니다.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 4단계: 설치 후 점검 -->
+  <section class="card">
+    <h2 id="ch1-s7">4단계. 설치 후 점검 (인증서 PC 첫날 점검)</h2>
+    <p>실제 돈을 결제하기 전에 아래 순서대로 연습 점검을 끝내세요.</p>
+    <ol class="step-list">
+      <li><strong>자체 시험 3종 확인:</strong> PowerShell에 아래 세 줄을 한 줄씩 붙여넣고 <strong>Enter</strong>를 누릅니다. 모두 «통과»가 나와야 합니다.
+        <pre><code>.\.venv\Scripts\python.exe -X utf8 order_verify.py --selftest
+.\.venv\Scripts\python.exe -X utf8 order_guard.py --selftest
+.\.venv\Scripts\python.exe -X utf8 order_testpdf.py selftest</code></pre>
+      </li>
+      <li><strong>접수함 목록 연결 확인:</strong> 아래 명령을 실행해 오류가 없는지 봅니다. (0건이어도 정상입니다.)
+        <pre><code>.\.venv\Scripts\python.exe -X utf8 order_collect.py --list</code></pre>
+      </li>
+      <li><strong>가짜 자료로 시험 접수 후 지우기:</strong> 접수 화면에 연습용 PDF 2개와 가짜 정보(이름 <code>홍길동</code>, 전화 <code>010-0000-0000</code> — 단, 3단계에서 «조직도 사람만 인정»을 켰다면 조직도에 있는 본인 이름으로 시험)를 올려 접수번호(예: <code>261201-001</code>)가 뜨고 시트에 줄이 생기는지 확인한 뒤, 그 시험 줄과 드라이브 파일은 지웁니다.</li>
+      <li><strong>ISP 결제창 종류 확인:</strong> 11번가 전용 크롬에 소액 물품 1개를 담아 주문서에서 사람이 <strong>[결제하기] → [기타 결제] → [인증서 등록/결제]</strong>를 눌러 «일반결제(ISP)» 창이 뜬 상태([결제진행]은 누르지 않음)로 둔 뒤 아래 명령을 실행합니다.
+        <pre><code>.\.venv\Scripts\python.exe -X utf8 order_probe.py</code></pre>
+        결과가 은행 보안 프로그램 창(가상 키패드)이면 자동 입력이 되지 않으므로 위젯 결제 방식을 <strong>사람이 입력</strong>으로 고정해 운영합니다. <strong>«웹 화면»</strong>으로 나왔다면 아래 권장 도입 순서에 따라 소액부터 단계적으로 자동 결제를 도입할 수 있습니다. 결과는 메모해 두면 다음에 이어받는 AI와 선생님이 헷갈리지 않습니다. (자세한 순서: <code>안내\06_인증서PC_첫날_점검.md</code>)
+      </li>
+      <li><strong>연습 결제 확인:</strong> 승인 요청과 «진행» 답장을 한 번 시험한 뒤, <strong>실결제 허용을 끈 상태</strong>에서 전용 크롬에 11번가 주문서 화면이 열려 있는지(주문서 결제 금액 = 승인 금액) 확인하고 아래 연습 명령으로 «연습 완료»가 나오는지 확인합니다. (서류 3종 초안 <code>order_done.py --초안</code>은 6번 소액 수동 결제 뒤에 확인합니다.)
+        <pre><code>.\.venv\Scripts\python.exe -X utf8 order_checkout.py --최근승인</code></pre>
+      </li>
+      <li><strong>권장 도입 순서 (수동 → 자동 결제 단계별 시험):</strong> 자동 결제가 학교 회계 기준과 맞는지 먼저 <strong>행정실과 정해 두세요.</strong> 도입은 꼭 다음 순서대로 진행합니다: <strong>① <code>order_probe.py</code>로 ISP 결제창 종류 확인 → ② 연습(<code>--실결제</code> 없이) → ③ 소액 한 건 수동 결제(위젯 단추) → ④ 건당·하루 한도를 낮게 두고 자동 결제 켜기(«실결제 허용»·«자동 입력»·«결제 비밀번호 저장…»·«자동 결제»·감시 창 켜기) → ⑤ 소액 한 건 자동 결제로 시험 → ⑥ 이상이 없으면 한도를 조금씩 올림.</strong></li>
+      <li><strong>학교 품의서 양식·옥션 영수증 확인:</strong> 접수 단계에서 시험 품의서(결재 완료본 PDF)를 한 번 올려 금액·품의번호가 맞게 읽히는지 봅니다. 읽힌 값이 이상하면 임의로 고치지 말고 <code>안내\08_피드백_보내기.md</code> 대로 정리해 보냅니다. 옥션을 쓰는 경우 본인인증과 영수증 저장 절차는 <code>안내\07_옥션_추가.md</code> 를 따르고, 우리 학교에서 다른 점이 있으면 메모해 둡니다.</li>
+    </ol>
+  </section>
+
+  <!-- 지금 확인 체크리스트 -->
+  <section class="card">
+    <h2 id="ch1-s8">지금 확인 체크리스트</h2>
+    <ul class="checklist">
+      <li><label><input type="checkbox"><span>결제용 PC 1대에만 키트를 설치했고, 일반 선생님께는 접수 링크와 접수 코드(B1)만 안내할 준비가 되었다.</span></label></li>
+      <li><label><input type="checkbox"><span><code>설치.ps1</code> 또는 자체 시험 3개(<code>order_verify</code> · <code>order_guard</code> · <code>order_testpdf</code>)가 모두 «통과»로 끝났다.</span></label></li>
+      <li><label><input type="checkbox"><span>구글 앱스크립트에 Drive API v3 서비스를 추가하고 웹 앱 배포(실행: 나, 액세스: 모든 사용자)를 마쳤다.</span></label></li>
+      <li><label><input type="checkbox"><span>접수 시트와 드라이브 파일 폴더가 <strong>공유되지 않은(비공개)</strong> 상태임을 확인했다.</span></label></li>
+      <li><label><input type="checkbox"><span>위젯의 «계정·연결 설정»에서 접수함이 «연결됨 ✅»이고, 11번가(및 옥션) 전용 크롬에 직접 로그인했다.</span></label></li>
+      <li><label><input type="checkbox"><span>위젯에 결제 담당자 1명의 쿨메신저 표시 이름과 한도를 넣고 <strong>[저장]</strong>을 눌러 «운영중»(초록)을 확인했다.</span></label></li>
+      <li><label><input type="checkbox"><span>쿨메신저 도구 확인 명령에서 <code>쿨메신저 도구 확인 완료</code>가 나왔고, <code>order_probe.py</code>로 ISP 창 종류를 확인했다.</span></label></li>
+      <li><label><input type="checkbox"><span>(11번가 자동 결제를 쓰는 경우) 행정실과 회계 기준을 정하고, ISP «웹 화면» 확인 → 연습 → 소액 수동 결제 → 낮은 한도로 자동 결제 설정(«실결제 허용»·«자동 입력»·비밀번호 저장·«자동 결제»·감시 창 켜기) → 소액 자동 결제 시험 순서를 지키며, 운영 중 PC와 11번가 전용 크롬 로그인을 유지한다.</span></label></li>
+    </ul>
+  </section>
+
+  <!-- 자주 막히는 곳 -->
+  <section class="card">
+    <h2 id="ch1-s9">자주 막히는 곳 (문제가 났을 때 보는 곳)</h2>
+    <div class="box box-info">
+      <strong>잘못하신 게 아닙니다.</strong> 빨간 글씨나 오류가 뜨면 당황하지 말고 아래 표와 <code>안내\04_문제해결.md</code>를 먼저 찾아보세요. AI에게 오류를 물어볼 때는 이름·학교명·전화번호·접수 코드·열쇠·카드 정보를 먼저 가린 뒤 <code>안내\03_AI에게_붙여넣을_프롬프트.md</code>의 <strong>(마)</strong>를 쓰세요.
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th style="width:27%">증상</th><th style="width:31%">원인</th><th>해결 방법</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>python</code>을 찾을 수 없거나 Microsoft Store가 뜸</td>
+            <td>파이썬 3.11 이상이 없거나 설치 직후 창이 경로를 아직 못 읽은 상태입니다.</td>
+            <td>PowerShell 창을 닫고 다시 열거나, <code>설치.ps1</code>을 실행해 파이썬을 설치한 뒤 새 창에서 다시 실행합니다.</td>
+          </tr>
+          <tr>
+            <td>접수 화면에서 <code>Drive 오류</code>가 남</td>
+            <td>구글 앱스크립트에 Drive API 고급 서비스가 추가되지 않았습니다.</td>
+            <td>편집기 왼쪽 <strong>[서비스] → [+] → Drive API → v3 → [추가]</strong> 후 <strong>[배포 관리] → 연필 → [새 버전] → [배포]</strong>를 누릅니다.</td>
+          </tr>
+          <tr>
+            <td><code>열쇠를 여러 번 틀렸습니다. 10분 뒤 다시.</code></td>
+            <td>결제용 열쇠(B2)를 10번 틀려 앱스크립트가 10분간 보호 차단을 걸었습니다.</td>
+            <td>10분 기다린 뒤 시트 <strong>[설정] B1(접수 코드)</strong>이 아니라 <strong>B2(결제용 열쇠)</strong>를 복사해 위젯에서 다시 저장합니다.</td>
+          </tr>
+          <tr>
+            <td><code>상태 값 오류</code> 또는 명단 올리기 «알 수 없는 요청»</td>
+            <td>앱스크립트에 옛날 코드가 배포되어 있습니다.</td>
+            <td><code>접수사이트</code> 폴더의 최신 4개 파일을 붙여넣고 저장한 뒤 <strong>[배포 관리] → 연필 → [새 버전] → [배포]</strong>를 누릅니다.</td>
+          </tr>
+          <tr>
+            <td><code>CoolMessenger가 실행 중이지 않습니다.</code></td>
+            <td>쿨메신저가 꺼져 있거나 결제용 PC 화면이 잠겨 있습니다.</td>
+            <td>학교 업무망에서 쿨메신저를 켜고 로그인한 뒤 화면 잠금을 풀고 다시 시도합니다.</td>
+          </tr>
+          <tr>
+            <td>SSL 오류 <code>Missing Authority Key Identifier</code></td>
+            <td>학교 보안 프로그램과 Python 3.13의 엄격한 인증서 검사 충돌입니다.</td>
+            <td>반드시 현재 키트 폴더의 <code>order_collect.py</code>로 실행하세요. 계속되면 오류 문구를 전산 담당자에게 보여 줍니다.</td>
+          </tr>
+          <tr>
+            <td><code>order_testpdf.py selftest</code> 글꼴 오류</td>
+            <td>윈도우 맑은 고딕 글꼴(<code>C:\Windows\Fonts\malgun.ttf</code>)을 못 찾은 경우입니다.</td>
+            <td>PC에 맑은 고딕 글꼴이 설치되어 있는지 확인하고 다시 실행합니다.</td>
+          </tr>
+          <tr>
+            <td>위젯의 «자동 결제» 스위치가 켜지지 않음</td>
+            <td>사전 조건 3가지(① 실결제 허용 켜짐 ② 결제 방식 «자동 입력» ③ «결제 비밀번호 저장…» 완료) 중 하나 이상이 빠져 있습니다.</td>
+            <td><strong>잘못하신 게 아닙니다.</strong> 위젯이 알려 주는 부족한 항목을 먼저 마친 뒤 다시 켭니다. («실결제 허용»을 끄면 자동 결제도 같이 꺼집니다.)</td>
+          </tr>
+          <tr>
+            <td>자동 결제가 시작되지 않거나 «자동 결제 멈춤» 쪽지가 옴</td>
+            <td>7가지 조건 중 하나가 맞지 않았거나, «자동 결제 감시 켜기 (검은 창)»가 닫혀 있거나, 11번가 로그인 풀림·주문서 금액 불일치로 안전장치가 멈춘 것입니다.</td>
+            <td><strong>잘못하신 게 아닙니다.</strong> 한 승인으로는 한 번만 시도하므로 중복 결제되지 않습니다. <code>order_autopay.log</code>(접수번호와 결과만 기록)와 11번가 전용 크롬 화면을 확인하세요. <strong>결제 도중 멈췄다면 먼저 11번가 주문내역에서 결제됐는지 확인</strong>하세요(이중 결제 방지). 주문서 준비에서 멈췄다면 주문서를 연 뒤 유효 시간 안에 위젯 <strong>[승인된 11번가 건 결제 진행]</strong> 단추로 진행할 수 있고, 결제 도중 멈춰 1회용 승인이 이미 사용됐다면 결제되지 않은 것을 확인한 뒤 새 승인을 받아 진행하세요.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>키트 오류·불편한 점을 개발자에게 알릴 때</h3>
+    <p>쓰다가 막힌 점이나 어려운 문구는 <code>안내\08_피드백_보내기.md</code>를 참고해 선생님이 직접 연 PowerShell 창에서 보낼 수 있습니다. (AI는 대신 보낼 수 없으며, 개인정보·접수번호·금액·학교명은 절대 적지 않습니다.)</p>
+    <pre><code>.\.venv\Scripts\python.exe -X utf8 feedback.py 보내기 --단계 설치 --종류 불편 --내용 "여기에 개인정보 없이 내용 입력"</code></pre>
+  </section>
+
+  <!-- 하면 안 되는 것 -->
+  <section class="danger-box">
+    <h2 id="ch1-s10">절대 하면 안 되는 것</h2>
+    <ul>
+      <li><strong>접수 시트·파일 폴더를 다른 사람에게 공유하지 마세요.</strong> 개인정보(이름·전화번호·품의서)가 들어 있으므로 소유자 1명만 봅니다.</li>
+      <li><strong>시트 [설정] B2(결제용 열쇠)를 선생님들께 알리지 마세요.</strong> 선생님들께는 접수 주소와 <strong>B1(접수 코드)</strong>만 안내합니다.</li>
+      <li><strong>접수 코드·열쇠·확인코드·카드번호·인증서 이름·비밀번호를 AI 대화창·파일·메신저·사진(캡처)에 남기지 마세요.</strong> (자동 결제용 비밀번호는 선생님이 직접 위젯의 «결제 비밀번호 저장…» 단추를 눌러 뜨는 창이나 <code>order_secret.py</code> 실행 창에만 입력합니다.)</li>
+      <li><strong>결제 담당자 칸에 «전체»·그룹 이름을 넣지 마세요.</strong> 확인코드가 여러 사람에게 갈 수 있어 한 사람의 표시 이름만 넣습니다.</li>
+      <li><strong>승인(«진행») 없이 [결제하기]·[결제진행]을 누르게 하거나, AI에게 [삭제]·[결재취소]·커밋·푸시를 시키지 마세요.</strong></li>
+      <li><strong>연습이 끝나기 전에 위젯의 «실결제 허용»과 «자동 결제»를 켜 두지 마세요.</strong> 처음에는 반드시 꺼 둔 상태(연습)로 점검하고, 자동 결제는 한도를 낮게 두고 소액 한 건부터 시험합니다.</li>
+    </ul>
+  </section>
+
+  
+</div>
+</div></div></details>
+<div class="native"><div class="pane-head" style="font-size:1.02rem">따라하기 — 복사 → 붙여넣기 → Enter</div><section class="card" aria-labelledby="sec-prep">
+      <h2 id="sec-prep">1. 시작 전 준비물</h2>
+      <div class="table-wrap">
+        <table>
+          <tbody>
+            <tr>
+              <th scope="row">컴퓨터</th>
+              <td>윈도우(Windows) PC — 실제 결제·인증서 점검용은 학교 업무망 PC를 사용합니다.</td>
+            </tr>
+            <tr>
+              <th scope="row">인터넷</th>
+              <td>처음 설치(키트·파이썬·필요 패키지 내려받기)와 AI 실행에 인터넷 연결이 필요합니다.</td>
+            </tr>
+            <tr>
+              <th scope="row">AI 앱 (택 1)</th>
+              <td>새 계정으로 로그인한 AI 앱: <strong>Google 안티그래비티(Antigravity)</strong> — 이 자료는 안티그래비티 새 계정 기준입니다</td>
+            </tr>
+            <tr>
+              <th scope="row">웹 브라우저</th>
+              <td>구글 크롬(Chrome) — 11번가·옥션 로그인 및 주문서 준비에 사용합니다. (각 단계에서 쿨메신저 로그인, 11번가·옥션 공용 계정, 접수함 주소·열쇠도 필요합니다.)</td>
+            </tr>
+            <tr>
+              <th scope="row">GitHub 계정</th>
+              <td><strong>필요 없습니다.</strong> 공개 저장소이므로 로그인 없이 바로 내려받습니다.</td>
+            </tr>
+            <tr>
+              <th scope="row">결제용 인증서</th>
+              <td>처음부터 필요하지 않으며, <strong>K-7 «인증서 PC 첫날 점검»</strong> 장에서만 필요합니다.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section><section class="card" aria-labelledby="sec-common">
       <h2 id="sec-common">2. 공통 규칙 안내 (따로 붙일 필요 없음)</h2>
       <div class="common-rule-box">
         아래 <strong>[공통]</strong> 규칙은 <strong>K-1부터 K-9까지 모든 프롬프트 맨 앞에 이미 들어 있습니다.</strong>
         선생님께서는 따로 앞부분을 붙이실 필요 없이, 각 장의 <strong>[복사]</strong> 버튼을 한 번만 눌러 그대로 붙여넣으시면 됩니다.
         <div class="common-rule-preview">[공통]
-너는 지금 어느 학교 선생님의 윈도우 컴퓨터에서 켜졌어. 이 선생님은 개발자가 아니야. 전부 한국어 존댓말로 쉬운 말로, 한 번에 한 단계씩, 끝나면 «다음 갈까요?» 하고 물어봐. 명령은 네가 직접 실행하고, 선생님께는 붙여넣기·[허용] 누르기·로그인·앱 껐다 켜기만 부탁해. 일하는 폴더는 바탕화면의 「품의결제」 폴더이고, 키트는 그 안의 「키트」 폴더야(없으면 이 장의 내용대로 만들어). 파이썬은 `.\.venv\Scripts\python.exe -X utf8 파일.py` 꼴로 돌려. 빨간 글씨가 나오면 먼저 «잘못하신 게 아닙니다» 라고 말해. 개인정보·접수 코드·열쇠·비밀번호·확인코드·카드 정보를 대화에 적거나 파일에 남기지 마. 비밀번호·열쇠는 선생님이 직접 입력창(CMD)에 넣게 하고 너는 값을 보지 마. [결제하기]·[결제진행] 은 누르지 말고 카드·인증서 비밀번호는 입력하지 마. 쿨메신저 보내기는 항상 초안(send=false) 먼저. 커밋·푸시·삭제 버튼 금지. 됐다고 말하기 전에 실제로 돌려 보고, 확인 못 한 건 «확인 못 했다» 고 말해.</div>
+너는 지금 어느 학교 선생님의 윈도우 컴퓨터에서 켜졌어. 이 선생님은 개발자가 아니야. 전부 한국어 존댓말로 쉬운 말로, 한 번에 한 단계씩, 끝나면 «다음 갈까요?» 하고 물어봐. 명령은 네가 직접 실행하고, 선생님께는 붙여넣기·[허용] 누르기·로그인·앱 껐다 켜기만 부탁해. 일하는 폴더는 바탕화면의 「품의결제」 폴더이고, 키트는 그 안의 「키트」 폴더야(없으면 이 장의 내용대로 만들어). 파이썬은 `.\.venv\Scripts\python.exe -X utf8 파일.py` 꼴로 돌려. 빨간 글씨가 나오면 먼저 «잘못하신 게 아닙니다» 라고 말해. 개인정보·접수 코드·열쇠·비밀번호·확인코드·카드 정보를 대화에 적거나 파일에 남기지 마. 비밀번호·열쇠는 선생님이 직접 입력창(CMD·위젯)에 넣게 하고 너는 값을 보지 마. [결제하기]·[결제진행]·[결제취소]·[결재취소]·[삭제] 버튼은 누르지 말고 카드·인증서 비밀번호는 입력하지 마. «진행» 승인은 order_guard.verify_approval 이 통과(ok)한 것만 인정하고, 위젯의 «실결제 허용»·«자동 결제» 를 임의로 켜거나 order_checkout.py --실결제·order_autopay.py 를 선생님 지시 없이 돌리지 마. 쿨메신저 보내기는 항상 초안(send=false) 먼저. 커밋·푸시 금지. 됐다고 말하기 전에 실제로 돌려 보고, 확인 못 한 건 «확인 못 했다» 고 말해.</div>
       </div>
-    </section>
-
-    <!-- 장별 제어 바 -->
-    <div class="toolbar" role="region" aria-label="단계별 안내 펼치기 및 접기">
-      <div class="toolbar-title">단계별 설치·운영 안내 (K-0 ~ K-9)</div>
-      <div class="toolbar-actions">
-        <button type="button" class="btn btn-primary" id="btn-expand-all">모두 펼치기</button>
-        <button type="button" class="btn" id="btn-collapse-all">모두 접기</button>
-      </div>
-    </div>
-
-    <div id="copy-live" class="sr-only" aria-live="polite"></div>
-
-    <!-- K-0 -->
-    <details class="chapter" open>
+    </section><details class="chapter" id="ch-k0" open>
       <summary>
         <div class="summary-left">
           <span class="chapter-code">K-0</span>
@@ -899,7 +2351,7 @@
       <div class="chapter-body">
         <div class="info-box">
           <strong>여기만 AI 없이 직접 하십니다.</strong> 안티그래비티가 켜져야 AI에게 붙여넣을 수 있기 때문입니다. 이 장만 끝나면 나머지는 전부 <strong>[복사] → 붙여넣기 → Enter</strong> 입니다.
-          화면 모양이 아래 설명과 조금 달라도 잘못하신 게 아닙니다. 안티그래비티는 자주 바뀝니다. 막히면 화면을 캡처해서 안티그래비티 채팅창에 올리고 «이 화면에서 뭘 눌러야 해?» 하고 물으세요.
+          화면 모양이 아래 설명과 조금 달라도 잘못하신 게 아닙니다. 안티그래비티는 자주 바뀝니다. 막히면 개인정보·비밀번호가 안 보이게 화면을 캡처해서 안티그래비티 채팅창에 올리고 «이 화면에서 뭘 눌러야 해?» 하고 물으세요.
         </div>
         <ol class="step-list">
           <li><strong>안티그래비티 받기.</strong> 크롬을 열고 주소창에 <code class="inline">antigravity.google</code> 을 입력해 Enter → <strong>[Download]</strong> 에서 <strong>Windows</strong> 용을 받습니다. 받은 설치 파일을 더블클릭하고 <strong>[다음]</strong> 을 계속 눌러 설치합니다. (학교 컴퓨터가 설치를 막으면 «관리자 권한 필요» 창이 뜹니다 → 정보부장님께 요청하세요.)</li>
@@ -925,9 +2377,7 @@
         </div>
       </div>
     </details>
-
-    <!-- K-1 -->
-<details class="chapter">
+<details class="chapter" id="ch-k1">
       <summary>
         <div class="summary-left">
           <span class="chapter-code">K-1</span>
@@ -950,9 +2400,9 @@
             <button type="button" class="copy-btn" data-target="prompt-k1" aria-label="K-1 프롬프트 복사">복사</button>
           </div>
           <pre id="prompt-k1">[공통]
-너는 지금 어느 학교 선생님의 윈도우 컴퓨터에서 켜졌어. 이 선생님은 개발자가 아니야. 전부 한국어 존댓말로 쉬운 말로, 한 번에 한 단계씩, 끝나면 «다음 갈까요?» 하고 물어봐. 명령은 네가 직접 실행하고, 선생님께는 붙여넣기·[허용] 누르기·로그인·앱 껐다 켜기만 부탁해. 일하는 폴더는 바탕화면의 「품의결제」 폴더이고, 키트는 그 안의 「키트」 폴더야(없으면 이 장의 내용대로 만들어). 파이썬은 `.\.venv\Scripts\python.exe -X utf8 파일.py` 꼴로 돌려. 빨간 글씨가 나오면 먼저 «잘못하신 게 아닙니다» 라고 말해. 개인정보·접수 코드·열쇠·비밀번호·확인코드·카드 정보를 대화에 적거나 파일에 남기지 마. 비밀번호·열쇠는 선생님이 직접 입력창(CMD)에 넣게 하고 너는 값을 보지 마. [결제하기]·[결제진행] 은 누르지 말고 카드·인증서 비밀번호는 입력하지 마. 쿨메신저 보내기는 항상 초안(send=false) 먼저. 커밋·푸시·삭제 버튼 금지. 됐다고 말하기 전에 실제로 돌려 보고, 확인 못 한 건 «확인 못 했다» 고 말해.
+너는 지금 어느 학교 선생님의 윈도우 컴퓨터에서 켜졌어. 이 선생님은 개발자가 아니야. 전부 한국어 존댓말로 쉬운 말로, 한 번에 한 단계씩, 끝나면 «다음 갈까요?» 하고 물어봐. 명령은 네가 직접 실행하고, 선생님께는 붙여넣기·[허용] 누르기·로그인·앱 껐다 켜기만 부탁해. 일하는 폴더는 바탕화면의 「품의결제」 폴더이고, 키트는 그 안의 「키트」 폴더야(없으면 이 장의 내용대로 만들어). 파이썬은 `.\.venv\Scripts\python.exe -X utf8 파일.py` 꼴로 돌려. 빨간 글씨가 나오면 먼저 «잘못하신 게 아닙니다» 라고 말해. 개인정보·접수 코드·열쇠·비밀번호·확인코드·카드 정보를 대화에 적거나 파일에 남기지 마. 비밀번호·열쇠는 선생님이 직접 입력창(CMD·위젯)에 넣게 하고 너는 값을 보지 마. [결제하기]·[결제진행]·[결제취소]·[결재취소]·[삭제] 버튼은 누르지 말고 카드·인증서 비밀번호는 입력하지 마. «진행» 승인은 order_guard.verify_approval 이 통과(ok)한 것만 인정하고, 위젯의 «실결제 허용»·«자동 결제» 를 임의로 켜거나 order_checkout.py --실결제·order_autopay.py 를 선생님 지시 없이 돌리지 마. 쿨메신저 보내기는 항상 초안(send=false) 먼저. 커밋·푸시 금지. 됐다고 말하기 전에 실제로 돌려 보고, 확인 못 한 건 «확인 못 했다» 고 말해.
 
-바탕화면에 「품의결제」 폴더가 없으면 만들어. git 이 있는지 `git --version` 으로 봐. 없으면 `winget install --id Git.Git -e --accept-package-agreements --accept-source-agreements` 로 설치하고(선생님께 [예]/[허용] 부탁), 설치 직후 git 이 안 잡히면 `C:\Program Files\Git\cmd\git.exe` 를 전체 경로로 써. 「품의결제」 안에서 `git clone https://github.com/jeongsukim87/school-purchase-kit.git 키트` 를 실행해. git 을 못 쓰는 상황이면 대신 https://github.com/jeongsukim87/school-purchase-kit/archive/refs/heads/main.zip 을 PowerShell 로 내려받아(내려받기 전에 선생님께 파일 이름·주소·용도를 말하고 허락을 받아) 압축을 풀고, 풀고 나서 열린 폴더 안에 설치.ps1 과 order_collect.py 가 함께 보이도록 정리해(폴더가 한 겹 더 있으면 그 안쪽 폴더를 써). 학교 PC 에서 설치·USB 가 막히면 전산 담당 선생님께 요청하시라고 안내해. 끝나면 키트 폴더 안 AGENTS.md(없으면 CLAUDE.md)와 안내/00_읽어보세요.md 를 읽고, 앞으로 그 규칙을 따를 거라고 알려줘. 폴더 안에 설치.ps1 과 order_collect.py 가 함께 있는지 파일 목록(이름만)을 보여주고, 내가 이 안티그래비티 창에서 [파일] → [폴더 열기] 로 그 폴더를 열어야 하면, 눌러야 할 메뉴를 한 단계씩 알려줘(폴더가 한 겹 더 있으면 설치.ps1 과 order_collect.py 가 함께 보이는 안쪽 폴더를 열고, 열고 나면 «이 폴더를 신뢰하시겠습니까?» 같은 창에 [예] 를 누르라고도 알려줘).</pre>
+바탕화면에 「품의결제」 폴더가 없으면 만들어. 이미 「품의결제\키트」 폴더가 있으면 덮어쓰지 말고 안에 설치.ps1 과 order_collect.py 가 함께 있는지 먼저 확인해. 아직 없으면 git 이 있는지 `git --version` 으로 봐. 없으면 `winget install --id Git.Git -e --accept-package-agreements --accept-source-agreements` 로 설치하고(선생님께 [예]/[허용] 부탁), 설치 직후 git 이 안 잡히면 `C:\Program Files\Git\cmd\git.exe` 를 전체 경로로 써. 「품의결제」 안에서 `git clone https://github.com/jeongsukim87/school-purchase-kit.git 키트` 를 실행해. git 을 못 쓰는 상황이면 대신 https://github.com/jeongsukim87/school-purchase-kit/archive/refs/heads/main.zip 을 PowerShell 로 내려받아(내려받기 전에 선생님께 파일 이름·주소·용도를 말하고 허락을 받아) 압축을 풀고, 풀고 나서 열린 폴더 안에 설치.ps1 과 order_collect.py 가 함께 보이도록 정리해(폴더가 한 겹 더 있으면 그 안쪽 폴더를 써). 학교 PC 에서 설치·USB 가 막히면 전산 담당 선생님께 요청하시라고 안내해. 끝나면 키트 폴더 안 AGENTS.md(없으면 CLAUDE.md)와 안내/00_읽어보세요.md 를 읽고, 앞으로 그 규칙을 따를 거라고 알려줘. 폴더 안에 설치.ps1 과 order_collect.py 가 함께 있는지 파일 목록(이름만)을 보여주고, 내가 이 안티그래비티 창에서 [파일] → [폴더 열기] 로 그 폴더를 열어야 하면, 눌러야 할 메뉴를 한 단계씩 알려줘(폴더가 한 겹 더 있으면 설치.ps1 과 order_collect.py 가 함께 보이는 안쪽 폴더를 열고, 열고 나면 «이 폴더를 신뢰하시겠습니까?» 같은 창에 [예] 를 누르라고도 알려줘).</pre>
         </div>
 
         <div class="feedback-grid">
@@ -972,9 +2422,7 @@
         </div>
       </div>
     </details>
-
-    <!-- K-2 -->
-    <details class="chapter">
+<details class="chapter" id="ch-k2">
       <summary>
         <div class="summary-left">
           <span class="chapter-code">K-2</span>
@@ -997,7 +2445,7 @@
             <button type="button" class="copy-btn" data-target="prompt-k2" aria-label="K-2 프롬프트 복사">복사</button>
           </div>
           <pre id="prompt-k2">[공통]
-너는 지금 어느 학교 선생님의 윈도우 컴퓨터에서 켜졌어. 이 선생님은 개발자가 아니야. 전부 한국어 존댓말로 쉬운 말로, 한 번에 한 단계씩, 끝나면 «다음 갈까요?» 하고 물어봐. 명령은 네가 직접 실행하고, 선생님께는 붙여넣기·[허용] 누르기·로그인·앱 껐다 켜기만 부탁해. 일하는 폴더는 바탕화면의 「품의결제」 폴더이고, 키트는 그 안의 「키트」 폴더야(없으면 이 장의 내용대로 만들어). 파이썬은 `.\.venv\Scripts\python.exe -X utf8 파일.py` 꼴로 돌려. 빨간 글씨가 나오면 먼저 «잘못하신 게 아닙니다» 라고 말해. 개인정보·접수 코드·열쇠·비밀번호·확인코드·카드 정보를 대화에 적거나 파일에 남기지 마. 비밀번호·열쇠는 선생님이 직접 입력창(CMD)에 넣게 하고 너는 값을 보지 마. [결제하기]·[결제진행] 은 누르지 말고 카드·인증서 비밀번호는 입력하지 마. 쿨메신저 보내기는 항상 초안(send=false) 먼저. 커밋·푸시·삭제 버튼 금지. 됐다고 말하기 전에 실제로 돌려 보고, 확인 못 한 건 «확인 못 했다» 고 말해.
+너는 지금 어느 학교 선생님의 윈도우 컴퓨터에서 켜졌어. 이 선생님은 개발자가 아니야. 전부 한국어 존댓말로 쉬운 말로, 한 번에 한 단계씩, 끝나면 «다음 갈까요?» 하고 물어봐. 명령은 네가 직접 실행하고, 선생님께는 붙여넣기·[허용] 누르기·로그인·앱 껐다 켜기만 부탁해. 일하는 폴더는 바탕화면의 「품의결제」 폴더이고, 키트는 그 안의 「키트」 폴더야(없으면 이 장의 내용대로 만들어). 파이썬은 `.\.venv\Scripts\python.exe -X utf8 파일.py` 꼴로 돌려. 빨간 글씨가 나오면 먼저 «잘못하신 게 아닙니다» 라고 말해. 개인정보·접수 코드·열쇠·비밀번호·확인코드·카드 정보를 대화에 적거나 파일에 남기지 마. 비밀번호·열쇠는 선생님이 직접 입력창(CMD·위젯)에 넣게 하고 너는 값을 보지 마. [결제하기]·[결제진행]·[결제취소]·[결재취소]·[삭제] 버튼은 누르지 말고 카드·인증서 비밀번호는 입력하지 마. «진행» 승인은 order_guard.verify_approval 이 통과(ok)한 것만 인정하고, 위젯의 «실결제 허용»·«자동 결제» 를 임의로 켜거나 order_checkout.py --실결제·order_autopay.py 를 선생님 지시 없이 돌리지 마. 쿨메신저 보내기는 항상 초안(send=false) 먼저. 커밋·푸시 금지. 됐다고 말하기 전에 실제로 돌려 보고, 확인 못 한 건 «확인 못 했다» 고 말해.
 
 키트 폴더에서 `powershell -ExecutionPolicy Bypass -File .\설치.ps1` 를 실행해(오래 걸리니 시간 제한을 넉넉히, 10분). 이 스크립트가 git·파이썬 3.11+ 확인(없으면 winget 설치), .venv 만들기, requirements 설치, 자체 시험 3개, 쿨메신저 도구 확인을 한다. 파이썬을 새로 설치했다는 말이 나오면 새 PowerShell 창에서 한 번 더 실행해. 끝나면 «✅ 설치 끝» 이 나왔는지 확인하고, 실패한 줄이 있으면 먼저 «잘못하신 게 아닙니다» 라고 말한 뒤 원인을 알려줘. SSL 'Missing Authority Key Identifier' 오류면 이 PC 파이썬의 엄격 인증서 검사 때문이니 안내/04_문제해결.md 를 따라.</pre>
         </div>
@@ -1069,9 +2517,7 @@
         </div>
       </div>
     </details>
-
-    <!-- K-3 -->
-    <details class="chapter">
+<details class="chapter" id="ch-k3">
       <summary>
         <div class="summary-left">
           <span class="chapter-code">K-3</span>
@@ -1098,9 +2544,9 @@
             <button type="button" class="copy-btn" data-target="prompt-k3" aria-label="K-3 프롬프트 복사">복사</button>
           </div>
           <pre id="prompt-k3">[공통]
-너는 지금 어느 학교 선생님의 윈도우 컴퓨터에서 켜졌어. 이 선생님은 개발자가 아니야. 전부 한국어 존댓말로 쉬운 말로, 한 번에 한 단계씩, 끝나면 «다음 갈까요?» 하고 물어봐. 명령은 네가 직접 실행하고, 선생님께는 붙여넣기·[허용] 누르기·로그인·앱 껐다 켜기만 부탁해. 일하는 폴더는 바탕화면의 「품의결제」 폴더이고, 키트는 그 안의 「키트」 폴더야(없으면 이 장의 내용대로 만들어). 파이썬은 `.\.venv\Scripts\python.exe -X utf8 파일.py` 꼴로 돌려. 빨간 글씨가 나오면 먼저 «잘못하신 게 아닙니다» 라고 말해. 개인정보·접수 코드·열쇠·비밀번호·확인코드·카드 정보를 대화에 적거나 파일에 남기지 마. 비밀번호·열쇠는 선생님이 직접 입력창(CMD)에 넣게 하고 너는 값을 보지 마. [결제하기]·[결제진행] 은 누르지 말고 카드·인증서 비밀번호는 입력하지 마. 쿨메신저 보내기는 항상 초안(send=false) 먼저. 커밋·푸시·삭제 버튼 금지. 됐다고 말하기 전에 실제로 돌려 보고, 확인 못 한 건 «확인 못 했다» 고 말해.
+너는 지금 어느 학교 선생님의 윈도우 컴퓨터에서 켜졌어. 이 선생님은 개발자가 아니야. 전부 한국어 존댓말로 쉬운 말로, 한 번에 한 단계씩, 끝나면 «다음 갈까요?» 하고 물어봐. 명령은 네가 직접 실행하고, 선생님께는 붙여넣기·[허용] 누르기·로그인·앱 껐다 켜기만 부탁해. 일하는 폴더는 바탕화면의 「품의결제」 폴더이고, 키트는 그 안의 「키트」 폴더야(없으면 이 장의 내용대로 만들어). 파이썬은 `.\.venv\Scripts\python.exe -X utf8 파일.py` 꼴로 돌려. 빨간 글씨가 나오면 먼저 «잘못하신 게 아닙니다» 라고 말해. 개인정보·접수 코드·열쇠·비밀번호·확인코드·카드 정보를 대화에 적거나 파일에 남기지 마. 비밀번호·열쇠는 선생님이 직접 입력창(CMD·위젯)에 넣게 하고 너는 값을 보지 마. [결제하기]·[결제진행]·[결제취소]·[결재취소]·[삭제] 버튼은 누르지 말고 카드·인증서 비밀번호는 입력하지 마. «진행» 승인은 order_guard.verify_approval 이 통과(ok)한 것만 인정하고, 위젯의 «실결제 허용»·«자동 결제» 를 임의로 켜거나 order_checkout.py --실결제·order_autopay.py 를 선생님 지시 없이 돌리지 마. 쿨메신저 보내기는 항상 초안(send=false) 먼저. 커밋·푸시 금지. 됐다고 말하기 전에 실제로 돌려 보고, 확인 못 한 건 «확인 못 했다» 고 말해.
 
-내가 쓰는 AI 도구는 Google 안티그래비티야. 키트 폴더의 .mcp.json 에 coolmessenger 서버 기본 정보가 들어 있는데, 안티그래비티는 이 파일을 자동으로 읽지 않을 수 있어. 네가 안티그래비티의 MCP 설정에 coolmessenger 서버를 직접 등록해 줘(기존 설정은 지우지 말고 이 서버만 추가). 등록할 경로는 `./` 같은 상대경로 대신 반드시 전체 경로로 써 줘: 서버 이름 coolmessenger, command = 키트 폴더 안 `.venv\Scripts\python.exe` 의 전체 경로, args = ["-X", "utf8", "<키트 전체 경로>\쿨메신저\coolmessenger_mcp.py"]. 등록 과정에서 막히면 스크린샷을 부탁하지 말고 화면에 뜬 오류 문구만 받아서 안내해 줘. 등록이 끝나면 안티그래비티를 완전히 껐다 켜고 같은 「품의결제\키트」 폴더를 다시 열어 달라고 안내해. 다시 열리면 성공 확인을 두 가지로 나눠서 해 줘: ① 네가 쓸 수 있는 쿨메신저 도구 목록을 먼저 보여 줘. ② 쿨메신저 조직도가 실제로 열리는지 확인해 줘(열기·확인만 하고 아무것도 보내지 마, 조직도의 이름·부서·창 제목 같은 개인정보는 대화에 적지 마). 쿨메신저가 꺼져 있거나 로그인 전이면 켜고 로그인하시라고 말해.</pre>
+내가 쓰는 AI 도구는 Google 안티그래비티야. 키트 폴더의 .mcp.json 에 coolmessenger 서버 기본 정보가 들어 있는데, 안티그래비티는 이 파일을 자동으로 읽지 않을 수 있어. 네가 안티그래비티의 MCP 설정에 coolmessenger 서버를 직접 등록해 줘(이 단계의 안티그래비티 MCP 설정 등록은 선생님이 직접 요청한 예외 작업이야. 기존 설정은 지우지 말고 이 서버만 추가). 등록할 경로는 `./` 같은 상대경로 대신 반드시 전체 경로로 써 줘: 서버 이름 coolmessenger, command = 키트 폴더 안 `.venv\Scripts\python.exe` 의 전체 경로, args = ["-X", "utf8", "&lt;키트 전체 경로&gt;\쿨메신저\coolmessenger_mcp.py"]. 등록 과정에서 막히면 스크린샷을 부탁하지 말고 화면에 뜬 오류 문구만 받아서 안내해 줘. 등록이 끝나면 안티그래비티를 완전히 껐다 켜고 같은 「품의결제\키트」 폴더를 다시 열어 달라고 안내해. 다시 열리면 성공 확인을 두 가지로 나눠서 해 줘: ① 네가 쓸 수 있는 쿨메신저 도구 목록을 먼저 보여 줘. ② `check_coolmessenger_status` 도구로 쿨메신저가 켜져 있는지 상태만 확인해 줘(쪽지는 보내지 말고, 창 제목·이름·부서 같은 개인정보는 대화에 적지 말고 켜짐/실행 여부만 알려 줘). 쿨메신저가 꺼져 있거나 로그인 전이면 켜고 로그인하시라고 말해.</pre>
         </div>
 
         <div class="feedback-grid">
@@ -1108,23 +2554,21 @@
             <div class="box-title">✓ 이렇게 보이면 성공</div>
             <ul>
               <li><strong>① 도구 목록 확인:</strong> AI가 쓸 수 있는 <strong>쿨메신저 도구 목록</strong>을 보여 줍니다.</li>
-              <li><strong>② 조직도 열기 확인:</strong> 실제로 <strong>쿨메신저 조직도</strong>가 열립니다.</li>
+              <li><strong>② 실행 상태 확인:</strong> <code class="inline">check_coolmessenger_status</code> 결과로 쿨메신저가 <strong>켜짐/실행 중</strong>임이 확인됩니다. (조직도는 쿨메신저 창에서 선생님이 직접 확인하세요.)</li>
             </ul>
           </div>
           <div class="warn-box">
             <div class="box-title">! 막혔을 때 (잘못하신 게 아닙니다)</div>
             <ul>
               <li><strong>① 도구 목록에 쿨메신저가 없을 때:</strong> 안티그래비티를 완전히 종료했다가 다시 열고, 등록된 MCP 설정 경로가 <code class="inline">./</code> 상대경로가 아니라 <strong>전체 경로</strong>로 적혀 있는지 AI에게 확인해 달라고 하세요.</li>
-              <li><strong>② 도구는 보이는데 조직도가 안 열릴 때:</strong> 쿨메신저를 켜고 로그인하신 뒤 AI에게 다시 확인해 달라고 말씀하시면 됩니다.</li>
+              <li><strong>② 도구는 보이는데 쿨메신저가 안 켜졌다고 나올 때:</strong> 쿨메신저를 켜고 로그인하신 뒤 AI에게 다시 확인해 달라고 말씀하시면 됩니다.</li>
               <li><strong>오류가 뜨고 계속 막힐 때:</strong> 화면을 가린 스크린샷 대신 화면에 뜬 <strong>오류 문구만</strong> 복사해 AI에게 알려 주세요(이름·접수번호·창 제목 같은 개인정보는 빼고 붙여넣기).</li>
             </ul>
           </div>
         </div>
       </div>
     </details>
-
-    <!-- K-4 -->
-    <details class="chapter">
+<details class="chapter" id="ch-k4">
       <summary>
         <div class="summary-left">
           <span class="chapter-code">K-4</span>
@@ -1137,7 +2581,7 @@
       </summary>
       <div class="chapter-body">
         <div class="info-box">
-          <strong>미리 준비할 정보:</strong> 접수함(구글 앱스크립트)은 결제 담당 선생님이 처음 한 번만 만듭니다(안내 폴더의 <code class="inline">접수사이트/설치안내.md</code> 참고). 이미 만들어진 접수함이 있다면 담당 선생님께 <strong>«접수함 주소»</strong>와 <strong>«결제용 열쇠»</strong>를 받아 두세요. <strong>이 둘은 AI 채팅창에 적지 말고, 새로 뜨는 CMD 창에만 직접 입력합니다.</strong>
+          <strong>미리 준비할 정보:</strong> 접수함(구글 앱스크립트)은 관리자(또는 결제 담당 선생님)가 처음 한 번만 만듭니다(키트 폴더의 <code class="inline">접수사이트/설치안내.md</code> 참고). 이미 만들어진 접수함이 있다면 담당 선생님께 <strong>«접수함 주소»</strong>와 <strong>«결제용 열쇠»</strong>를 받아 두세요. <strong>이 둘은 AI 채팅창에 적지 말고, 새로 뜨는 CMD 창이나 위젯 설정 창에만 직접 입력합니다.</strong> (시트 [설정] B2가 처음에 비어 있다면 열쇠 칸에 임시로 숫자 <code class="inline">1</code>을 한 번 넣어 실패시킨 뒤 시트를 새로고침(F5)하면 B2가 만들어집니다.)
         </div>
 
         <div class="todo-box">
@@ -1151,7 +2595,7 @@
             <button type="button" class="copy-btn" data-target="prompt-k4" aria-label="K-4 프롬프트 복사">복사</button>
           </div>
           <pre id="prompt-k4">[공통]
-너는 지금 어느 학교 선생님의 윈도우 컴퓨터에서 켜졌어. 이 선생님은 개발자가 아니야. 전부 한국어 존댓말로 쉬운 말로, 한 번에 한 단계씩, 끝나면 «다음 갈까요?» 하고 물어봐. 명령은 네가 직접 실행하고, 선생님께는 붙여넣기·[허용] 누르기·로그인·앱 껐다 켜기만 부탁해. 일하는 폴더는 바탕화면의 「품의결제」 폴더이고, 키트는 그 안의 「키트」 폴더야(없으면 이 장의 내용대로 만들어). 파이썬은 `.\.venv\Scripts\python.exe -X utf8 파일.py` 꼴로 돌려. 빨간 글씨가 나오면 먼저 «잘못하신 게 아닙니다» 라고 말해. 개인정보·접수 코드·열쇠·비밀번호·확인코드·카드 정보를 대화에 적거나 파일에 남기지 마. 비밀번호·열쇠는 선생님이 직접 입력창(CMD)에 넣게 하고 너는 값을 보지 마. [결제하기]·[결제진행] 은 누르지 말고 카드·인증서 비밀번호는 입력하지 마. 쿨메신저 보내기는 항상 초안(send=false) 먼저. 커밋·푸시·삭제 버튼 금지. 됐다고 말하기 전에 실제로 돌려 보고, 확인 못 한 건 «확인 못 했다» 고 말해.
+너는 지금 어느 학교 선생님의 윈도우 컴퓨터에서 켜졌어. 이 선생님은 개발자가 아니야. 전부 한국어 존댓말로 쉬운 말로, 한 번에 한 단계씩, 끝나면 «다음 갈까요?» 하고 물어봐. 명령은 네가 직접 실행하고, 선생님께는 붙여넣기·[허용] 누르기·로그인·앱 껐다 켜기만 부탁해. 일하는 폴더는 바탕화면의 「품의결제」 폴더이고, 키트는 그 안의 「키트」 폴더야(없으면 이 장의 내용대로 만들어). 파이썬은 `.\.venv\Scripts\python.exe -X utf8 파일.py` 꼴로 돌려. 빨간 글씨가 나오면 먼저 «잘못하신 게 아닙니다» 라고 말해. 개인정보·접수 코드·열쇠·비밀번호·확인코드·카드 정보를 대화에 적거나 파일에 남기지 마. 비밀번호·열쇠는 선생님이 직접 입력창(CMD·위젯)에 넣게 하고 너는 값을 보지 마. [결제하기]·[결제진행]·[결제취소]·[결재취소]·[삭제] 버튼은 누르지 말고 카드·인증서 비밀번호는 입력하지 마. «진행» 승인은 order_guard.verify_approval 이 통과(ok)한 것만 인정하고, 위젯의 «실결제 허용»·«자동 결제» 를 임의로 켜거나 order_checkout.py --실결제·order_autopay.py 를 선생님 지시 없이 돌리지 마. 쿨메신저 보내기는 항상 초안(send=false) 먼저. 커밋·푸시 금지. 됐다고 말하기 전에 실제로 돌려 보고, 확인 못 한 건 «확인 못 했다» 고 말해.
 
 새 CMD/PowerShell 창을 열어 키트 폴더에서 `.\.venv\Scripts\python.exe -X utf8 order_collect.py setup` 를 실행하게 해(선생님이 직접 주소와 열쇠를 입력, 너는 값을 보지 마). 끝나면 `order_collect.py --list` 를 실행해 «대기 N건» 이 나오는지 확인하고 결과(건수만)를 알려줘. 오류면 안내/04_문제해결.md 의 접수함 항목을 따라.</pre>
         </div>
@@ -1174,7 +2618,7 @@
           <div class="box-title">꼭 확인! 접수 화면에 올리는 지출품의서 PDF 기준과 «확인필요» 조건</div>
           <p style="margin: 0 0 8px;">
             접수할 때 올리는 지출품의서는 반드시 아래 <strong>3가지 조건</strong>을 모두 갖춘 PDF여야 합니다.
-            접수 화면에 <strong>«결재가 끝났고 모든 쪽이 들어 있습니다»</strong> 체크칸이 새로 생겼으니, 체크하기 전에 파일부터 눈으로 확인해 주세요.
+            접수 화면에 <strong>«올리는 지출품의서는 결재가 모두 끝난 문서이고, 모든 쪽이 들어 있습니다»</strong> 체크칸이 새로 생겼으니, 체크하기 전에 파일부터 눈으로 확인해 주세요.
           </p>
           <ul>
             <li><strong>① 결재가 모두 끝난 PDF:</strong> 결재 진행 중이거나 기안 화면 그대로 저장한 문서가 아니라, 최종 결재까지 완료된 문서여야 합니다.</li>
@@ -1192,7 +2636,7 @@
           </li>
           <li>
             <strong>접수 화면에서 체크칸 확인 후 [접수] 누르기:</strong>
-            크롬에서 접수함 주소를 엽니다 → 접수코드·이름·전화번호 입력 → 지출품의서 PDF와 견적서(11번가 PDF 또는 옥션 원본 <code class="inline">.xls</code>) 파일 선택 → <strong>[ ] «결재가 끝났고 모든 쪽이 들어 있습니다»</strong> 네모 칸을 마우스로 눌러 <strong>✓ 체크</strong> → <strong>[접수]</strong> 클릭.
+            크롬에서 접수함 주소를 엽니다 → 접수코드·이름·전화번호 입력 → 지출품의서 PDF와 견적서(11번가 PDF 또는 옥션 원본 <code class="inline">.xls</code>) 파일 선택 → <strong>[ ] «올리는 지출품의서는 결재가 모두 끝난 문서이고, 모든 쪽이 들어 있습니다»</strong> 네모 칸을 마우스로 눌러 <strong>✓ 체크</strong> → <strong>[접수]</strong> 클릭.
             <br>→ <strong>이렇게 보이면 성공:</strong> 화면에 <strong>«접수되었습니다. 접수번호 …»</strong> 안내가 뜹니다.
             <br>→ <strong>안 되면 어떻게:</strong> <strong>잘못하신 게 아닙니다.</strong> [접수] 버튼을 눌러도 넘어가지 않으면 체크칸에 ✓ 표시가 빠져 있거나 파일이 선택되지 않은 것입니다. 체크칸을 누른 뒤 다시 [접수]를 누르세요.
           </li>
@@ -1223,9 +2667,7 @@
         </ol>
       </div>
     </details>
-
-    <!-- K-5 -->
-    <details class="chapter">
+<details class="chapter" id="ch-k5">
       <summary>
         <div class="summary-left">
           <span class="chapter-code">K-5</span>
@@ -1248,9 +2690,22 @@
             <button type="button" class="copy-btn" data-target="prompt-k5" aria-label="K-5 프롬프트 복사">복사</button>
           </div>
           <pre id="prompt-k5">[공통]
-너는 지금 어느 학교 선생님의 윈도우 컴퓨터에서 켜졌어. 이 선생님은 개발자가 아니야. 전부 한국어 존댓말로 쉬운 말로, 한 번에 한 단계씩, 끝나면 «다음 갈까요?» 하고 물어봐. 명령은 네가 직접 실행하고, 선생님께는 붙여넣기·[허용] 누르기·로그인·앱 껐다 켜기만 부탁해. 일하는 폴더는 바탕화면의 「품의결제」 폴더이고, 키트는 그 안의 「키트」 폴더야(없으면 이 장의 내용대로 만들어). 파이썬은 `.\.venv\Scripts\python.exe -X utf8 파일.py` 꼴로 돌려. 빨간 글씨가 나오면 먼저 «잘못하신 게 아닙니다» 라고 말해. 개인정보·접수 코드·열쇠·비밀번호·확인코드·카드 정보를 대화에 적거나 파일에 남기지 마. 비밀번호·열쇠는 선생님이 직접 입력창(CMD)에 넣게 하고 너는 값을 보지 마. [결제하기]·[결제진행] 은 누르지 말고 카드·인증서 비밀번호는 입력하지 마. 쿨메신저 보내기는 항상 초안(send=false) 먼저. 커밋·푸시·삭제 버튼 금지. 됐다고 말하기 전에 실제로 돌려 보고, 확인 못 한 건 «확인 못 했다» 고 말해.
+너는 지금 어느 학교 선생님의 윈도우 컴퓨터에서 켜졌어. 이 선생님은 개발자가 아니야. 전부 한국어 존댓말로 쉬운 말로, 한 번에 한 단계씩, 끝나면 «다음 갈까요?» 하고 물어봐. 명령은 네가 직접 실행하고, 선생님께는 붙여넣기·[허용] 누르기·로그인·앱 껐다 켜기만 부탁해. 일하는 폴더는 바탕화면의 「품의결제」 폴더이고, 키트는 그 안의 「키트」 폴더야(없으면 이 장의 내용대로 만들어). 파이썬은 `.\.venv\Scripts\python.exe -X utf8 파일.py` 꼴로 돌려. 빨간 글씨가 나오면 먼저 «잘못하신 게 아닙니다» 라고 말해. 개인정보·접수 코드·열쇠·비밀번호·확인코드·카드 정보를 대화에 적거나 파일에 남기지 마. 비밀번호·열쇠는 선생님이 직접 입력창(CMD·위젯)에 넣게 하고 너는 값을 보지 마. [결제하기]·[결제진행]·[결제취소]·[결재취소]·[삭제] 버튼은 누르지 말고 카드·인증서 비밀번호는 입력하지 마. «진행» 승인은 order_guard.verify_approval 이 통과(ok)한 것만 인정하고, 위젯의 «실결제 허용»·«자동 결제» 를 임의로 켜거나 order_checkout.py --실결제·order_autopay.py 를 선생님 지시 없이 돌리지 마. 쿨메신저 보내기는 항상 초안(send=false) 먼저. 커밋·푸시 금지. 됐다고 말하기 전에 실제로 돌려 보고, 확인 못 한 건 «확인 못 했다» 고 말해.
 
 `order_guard.py setup` 을 새 창에서 실행하게 해(결제 담당자의 쿨메신저 표시 이름과 건당·하루 합계·하루 건수 상한을 선생님이 입력). 그다음 `order_guard.py --selftest` 로 전체 통과를 확인하고, 키트 폴더의 위젯_열기.bat 을 더블클릭하라고 안내해 «품의결제 AI 에이전트 운영중» 위젯이 뜨는지 확인하게 해. 위젯에서 상한을 바꿔 [저장] 해 보게 해.</pre>
+        </div>
+
+        <div class="info-box">
+          <div class="box-title">위젯에서 11번가 «자동 결제» 켜는 순서 (연습이 끝난 뒤, 필요할 때만)</div>
+          <p style="margin: 0 0 6px;">자동 결제는 학교 회계 기준과 맞는지 먼저 <strong>행정실과 정해 두고</strong>, K-7에서 ISP 결제창이 <strong>«웹 화면»</strong>임을 확인한 뒤 소액 한 건 수동 결제까지 마치고 켭니다. (옥션은 자동 결제를 하지 않고 사람이 진행합니다.)</p>
+          <ol style="margin: 0; padding-left: 20px;">
+            <li><strong>한도 낮게 시작:</strong> 건당 상한·하루 합계 상한을 낮게 적고 <strong>[저장]</strong>합니다.</li>
+            <li><strong>«실결제 허용» 켜기:</strong> 기본은 꺼짐입니다. 나중에 «실결제 허용»을 끄면 «자동 결제»도 함께 꺼집니다.</li>
+            <li><strong>결제 방식 «자동 입력» 선택:</strong> 은행 보안 프로그램(가상 키패드) 창이면 자동 입력이 안 되므로 «사람이 입력»으로 둡니다.</li>
+            <li><strong>[결제 비밀번호 저장…] 단추로 비밀번호 저장:</strong> 단추를 눌러 뜨는 창에 선생님이 직접 비밀번호를 두 번 입력하면 이 PC의 <strong>윈도우 자격 증명(keyring)</strong>에만 저장됩니다(나이스 인증서 비밀번호를 저장해 쓰는 것과 같은 방식). AI 채팅창·파일·메신저에는 절대 적지 마세요. <strong>[지우기]</strong> 단추로 지울 수 있습니다(명령: <code class="inline">order_secret.py 저장/확인/삭제</code>).</li>
+            <li><strong>«자동 결제» 스위치 켜기:</strong> 기본은 꺼짐입니다. 앞의 2~4번 중 하나라도 빠져 있으면 위젯이 부족한 항목을 알려 주고 켜지지 않습니다.</li>
+            <li><strong>«자동 결제 감시 켜기 (검은 창)» 누르기:</strong> 이 검은 창(<code class="inline">order_autopay.py</code>)이 20초마다 «진행» 답장을 확인합니다. <strong>창이 켜져 있는 동안만 작동하고 닫으면 멈추며</strong>, 운영 중에는 <strong>결제용 PC를 켜 두고 11번가 전용 크롬 로그인 상태</strong>를 유지해야 합니다.</li>
+          </ol>
         </div>
 
         <div class="feedback-grid">
@@ -1262,14 +2717,13 @@
             <div class="box-title">! 막혔을 때 (잘못하신 게 아닙니다)</div>
             <ul>
               <li><strong>위젯에 주황색 «설정 필요»가 뜰 때:</strong> 결제 담당자 이름이 비어 있는 상태입니다. <code class="inline">order_guard.py setup</code>을 다시 열어 쿨메신저 표시 이름을 입력해 주세요.</li>
+              <li><strong>«자동 결제» 스위치가 켜지지 않을 때:</strong> ① «실결제 허용» 켜짐 ② 결제 방식 «자동 입력» ③ «결제 비밀번호 저장…» 완료, 세 가지 중 빠진 것이 있는지 위젯 안내를 확인해 주세요.</li>
             </ul>
           </div>
         </div>
       </div>
     </details>
-
-    <!-- K-6 -->
-<details class="chapter">
+<details class="chapter" id="ch-k6">
       <summary>
         <div class="summary-left">
           <span class="chapter-code">K-6</span>
@@ -1283,7 +2737,7 @@
       <div class="chapter-body">
         <div class="todo-box">
           <div class="label">선생님이 할 일</div>
-          <p>프롬프트를 붙여넣고 02번 안내의 «전용 크롬 열기» 명령으로 전용 크롬 창이 열리면 학교 공용 11번가 계정으로 직접 로그인하세요. 연습용 소액 물건 한 가지만 장바구니에 담아 견적서 PDF를 저장한 뒤, 연습 명령으로 주문서를 띄워 «비씨카드»가 선택됐는지 눈으로 확인합니다. (연습은 주문서를 확인한 뒤 닫으며, 결제는 하지 않습니다.)</p>
+          <p>프롬프트를 붙여넣고 전용 크롬 창이 열리면 학교 공용 11번가 계정으로 직접 로그인하세요. 연습용 소액 물건 한 가지만 장바구니에 담아 견적서 PDF를 저장한 뒤, 연습 명령으로 장바구니·견적서 대조와 주문서 결제 금액 확인이 오류 없이 끝나는지 점검합니다. (연습은 금액만 확인하고 바로 주문서를 닫으며, «비씨카드» 자동 선택은 실제 승인 후 주문서 준비 때 동작합니다. 결제는 하지 않습니다.)</p>
         </div>
 
         <div class="prompt-wrap">
@@ -1292,15 +2746,15 @@
             <button type="button" class="copy-btn" data-target="prompt-k6" aria-label="K-6 프롬프트 복사">복사</button>
           </div>
           <pre id="prompt-k6">[공통]
-너는 지금 어느 학교 선생님의 윈도우 컴퓨터에서 켜졌어. 이 선생님은 개발자가 아니야. 전부 한국어 존댓말로 쉬운 말로, 한 번에 한 단계씩, 끝나면 «다음 갈까요?» 하고 물어봐. 명령은 네가 직접 실행하고, 선생님께는 붙여넣기·[허용] 누르기·로그인·앱 껐다 켜기만 부탁해. 일하는 폴더는 바탕화면의 「품의결제」 폴더이고, 키트는 그 안의 「키트」 폴더야(없으면 이 장의 내용대로 만들어). 파이썬은 `.\.venv\Scripts\python.exe -X utf8 파일.py` 꼴로 돌려. 빨간 글씨가 나오면 먼저 «잘못하신 게 아닙니다» 라고 말해. 개인정보·접수 코드·열쇠·비밀번호·확인코드·카드 정보를 대화에 적거나 파일에 남기지 마. 비밀번호·열쇠는 선생님이 직접 입력창(CMD)에 넣게 하고 너는 값을 보지 마. [결제하기]·[결제진행] 은 누르지 말고 카드·인증서 비밀번호는 입력하지 마. 쿨메신저 보내기는 항상 초안(send=false) 먼저. 커밋·푸시·삭제 버튼 금지. 됐다고 말하기 전에 실제로 돌려 보고, 확인 못 한 건 «확인 못 했다» 고 말해.
+너는 지금 어느 학교 선생님의 윈도우 컴퓨터에서 켜졌어. 이 선생님은 개발자가 아니야. 전부 한국어 존댓말로 쉬운 말로, 한 번에 한 단계씩, 끝나면 «다음 갈까요?» 하고 물어봐. 명령은 네가 직접 실행하고, 선생님께는 붙여넣기·[허용] 누르기·로그인·앱 껐다 켜기만 부탁해. 일하는 폴더는 바탕화면의 「품의결제」 폴더이고, 키트는 그 안의 「키트」 폴더야(없으면 이 장의 내용대로 만들어). 파이썬은 `.\.venv\Scripts\python.exe -X utf8 파일.py` 꼴로 돌려. 빨간 글씨가 나오면 먼저 «잘못하신 게 아닙니다» 라고 말해. 개인정보·접수 코드·열쇠·비밀번호·확인코드·카드 정보를 대화에 적거나 파일에 남기지 마. 비밀번호·열쇠는 선생님이 직접 입력창(CMD·위젯)에 넣게 하고 너는 값을 보지 마. [결제하기]·[결제진행]·[결제취소]·[결재취소]·[삭제] 버튼은 누르지 말고 카드·인증서 비밀번호는 입력하지 마. «진행» 승인은 order_guard.verify_approval 이 통과(ok)한 것만 인정하고, 위젯의 «실결제 허용»·«자동 결제» 를 임의로 켜거나 order_checkout.py --실결제·order_autopay.py 를 선생님 지시 없이 돌리지 마. 쿨메신저 보내기는 항상 초안(send=false) 먼저. 커밋·푸시 금지. 됐다고 말하기 전에 실제로 돌려 보고, 확인 못 한 건 «확인 못 했다» 고 말해.
 
-02번 안내(`02_설치와_연결_순서.md`)의 «전용 크롬 열기» 명령으로 전용 크롬 창을 열고, 선생님이 학교 공용 11번가 계정으로 직접 로그인하시게 해(비밀번호는 선생님이 입력). 소액 물건 한 가지만 장바구니에 담고 견적서 PDF(`q.pdf`)를 저장하게 한 뒤, `order_pay.py --견적서 q.pdf --연습 --한도 &lt;금액&gt;` 로 주문서 준비를 연습해(연습은 주문서를 확인한 뒤 닫아). `RESULT_JSON` 에는 카드 선택 여부가 없으니, 주문서에서 «비씨카드» 가 선택됐는지는 선생님이 눈으로 확인하시게 해. [결제하기] 는 누르지 마.</pre>
+`.\.venv\Scripts\python.exe -X utf8 -c "import order_pay; order_pay.ensure_chrome()"` 명령(또는 위젯 [계정·연결 설정…]의 11번가 [로그인 창 열기], 안내/02_설치와_연결_순서.md 5번 참고)으로 전용 크롬 창을 열고, 선생님이 학교 공용 11번가 계정으로 직접 로그인하시게 해(비밀번호는 선생님이 입력). 소액 물건 한 가지만 장바구니에 담고 견적서 PDF를 저장하게 한 뒤, `order_pay.py --견적서 &lt;저장한 견적서 PDF 경로&gt; --연습 --한도 &lt;견적서 총합계 이상 금액&gt;` 로 주문서 준비를 연습해(연습은 장바구니와 견적서를 맞춘 뒤 주문서 결제 금액만 확인하고 바로 주문서를 닫아. 결제수단 선택이나 [결제하기] 는 하지 않아). 출력에 «✓ 연습: 물품 N건, 결제 금액 …원», «주문서를 닫았습니다» 와 `RESULT_JSON` 의 `"연습": true` 가 나오는지 확인해 알려줘. [결제하기] 는 누르지 마.</pre>
         </div>
 
         <div class="feedback-grid">
           <div class="success-box">
             <div class="box-title">✓ 이렇게 보이면 성공</div>
-            <p>11번가 주문서 화면에서 <strong>«비씨카드»가 선택된 것을 눈으로 확인</strong>한 뒤 주문서가 닫히고, <code class="inline">RESULT_JSON</code>에 오류 없이 연습 완료가 나오면 성공입니다. (<code class="inline">RESULT_JSON</code>에는 카드 선택 여부가 없으므로 카드 선택은 화면에서 눈으로 확인합니다.)</p>
+            <p>장바구니·견적서 대조와 주문서 금액 확인이 오류 없이 끝나고, 출력에 <strong>«✓ 연습: 물품 N건, 결제 금액 …원»</strong>·<strong>«주문서를 닫았습니다»</strong>와 <code class="inline">RESULT_JSON</code>의 <code class="inline">"연습": true</code>가 나오면 성공입니다. («비씨카드» 자동 선택은 실제 승인 후 <code class="inline">order_pay.py &lt;접수번호&gt;</code> 실행 때 확인합니다.)</p>
           </div>
           <div class="warn-box">
             <div class="box-title">! 막혔을 때 (잘못하신 게 아닙니다)</div>
@@ -1313,9 +2767,7 @@
         </div>
       </div>
     </details>
-
-    <!-- K-7 -->
-<details class="chapter">
+<details class="chapter" id="ch-k7">
       <summary>
         <div class="summary-left">
           <span class="chapter-code">K-7</span>
@@ -1328,19 +2780,20 @@
       </summary>
       <div class="chapter-body">
         <div class="info-box">
-          <strong>결제 방식 2가지와 안전 기본값:</strong>
+          <strong>결제 방식 2가지 · 안전 기본값 · 자동 결제 점검 순서:</strong>
           <ul>
-            <li><strong>① 사람이 입력 (기본 권장):</strong> ISP 결제창이 뜨면 선생님이 직접 인증서 비밀번호를 입력합니다.</li>
-            <li><strong>② 자동 입력 (웹 화면일 때만):</strong> <code class="inline">order_probe.py</code> 점검 결과 ISP 창이 보안 프로그램 창이 아닌 웹 화면으로 확인된 경우에만 검토합니다.</li>
-            <li><strong>승인 인정 순서:</strong> 쿨메신저 답장만 받는다고 승인이 생기지 않습니다. <strong>승인 요청 만들기 → 결제 담당자의 «진행 접수번호 확인코드 금액» 답장(예: <code class="inline">진행 261218-001 확인코드 10000</code>) → <code class="inline">order_guard</code> 확인(03번 안내 (다) 방식, AI에게 «승인 확인해줘»라고 지시) → <code class="inline">order_checkout.py --최근승인</code> 연습</strong> 순서로 진행하며, <strong>확인코드는 AI 대화에 쓰지 않습니다.</strong></li>
-            <li>위젯의 <strong>«실결제 허용» 스위치는 기본 꺼짐</strong> 상태입니다. 연습을 충분히 마친 뒤에만 사용합니다.</li>
-            <li><strong>개인정보 주의:</strong> AI 에게는 건수와 판정만 알려 주고, 접수번호·이름·전화·확인코드·창 제목은 가려서 붙여넣기.</li>
+            <li><strong>① 사람이 입력 (기본 권장):</strong> ISP 결제창이 은행 보안 프로그램(가상 키패드) 창이면 자동 입력이 되지 않으므로 이 방식으로 운영하며, 결제창이 뜨면 선생님이 직접 인증서와 비밀번호를 입력합니다.</li>
+            <li><strong>② 자동 입력 (ISP 창이 «웹 화면»일 때만):</strong> 첫날 결제용 PC에서 <code class="inline">order_probe.py</code>로 확인한 결과 ISP 창이 «웹 화면»일 때만 쓸 수 있습니다.</li>
+            <li><strong>승인 인정·연습 순서:</strong> 쿨메신저 답장만 받는다고 승인이 생기지 않습니다. <strong>① 승인 요청 만들기(위젯 [승인 요청 보내기…] 또는 <code class="inline">order_notify.py 요청</code> — 확인코드가 AI 대화에 나오지 않게 함) → ② 결제 담당자의 «진행 접수번호 확인코드 금액» 답장(예: <code class="inline">진행 261201-001 확인코드 10000</code>) → ③ 위젯 [«진행» 답장 확인] 또는 <code class="inline">order_notify.py 확인</code>으로 <code class="inline">order_guard</code> 승인 인정 → ④ 전용 크롬에 11번가 주문서 화면이 열려 있고 금액이 승인 금액과 같은 상태에서 <code class="inline">order_checkout.py --최근승인</code> 연습</strong> 순서로 진행하며, <strong>확인코드는 AI 대화에 쓰지 않습니다.</strong></li>
+            <li>위젯의 <strong>«실결제 허용»</strong>과 <strong>«자동 결제»</strong> 스위치는 모두 <strong>기본 꺼짐</strong> 상태입니다(«실결제 허용»을 끄면 «자동 결제»도 같이 꺼집니다). 연습을 충분히 마친 뒤에만 켭니다.</li>
+            <li><strong>권장 도입·점검 순서 (자동 결제를 쓸 때):</strong> 자동 결제가 학교 회계 기준과 맞는지 먼저 <strong>행정실과 정해 두세요.</strong> 그다음 <strong>① <code class="inline">order_probe.py</code>로 ISP 결제창 종류 확인 → ② 연습(<code class="inline">--실결제</code> 없이) → ③ 소액 한 건 수동 결제(위젯 [승인된 11번가 건 결제 진행]) → ④ 건당·하루 한도를 낮게 두고 위젯에서 «실결제 허용»·«자동 입력»·«결제 비밀번호 저장…»·«자동 결제» 켜고 «자동 결제 감시 켜기 (검은 창)» 실행 → ⑤ 소액 한 건 자동 결제로 시험(«자동 결제 완료» 쪽지·서류 3종 확인) → ⑥ 한도를 조금씩 올림</strong> 순서대로 진행합니다. (옥션은 자동 결제를 하지 않고 사람이 진행합니다.)</li>
+            <li><strong>개인정보 주의:</strong> AI 에게는 건수와 판정만 알려 주고, 접수번호·이름·전화·확인코드·창 제목·비밀번호는 가려서 붙여넣기.</li>
           </ul>
         </div>
 
         <div class="todo-box">
           <div class="label">선생님이 할 일</div>
-          <p>결제용 인증서가 들어 있는 학교 업무망 PC에서 프롬프트를 붙여넣으세요. 안내에 따라 직접 ISP 창을 띄워 판별한 뒤, <strong>① 승인 요청 만들기 → ② 결제 담당자의 쿨메신저 «진행 접수번호 확인코드 금액» 답장 받기 → ③ AI에게 «승인 확인해줘»라고 말해 <code class="inline">order_guard</code>로 확인(03번 안내 (다) 방식, 확인코드는 AI 대화에 쓰지 않음) → ④ <code class="inline">order_checkout.py --최근승인</code> 연습 실행</strong> 순서로 마칩니다.</p>
+          <p>결제용 인증서가 들어 있는 학교 업무망 PC에서 프롬프트를 붙여넣으세요. 전용 크롬 장바구니에서 소액 물건 1개로 주문서를 직접 열어 ISP 창을 띄워 판별한 뒤, <strong>① 위젯 [승인 요청 보내기…] 또는 <code class="inline">order_notify.py 요청</code>으로 승인 요청 만들기 → ② 결제 담당자의 쿨메신저 «진행 접수번호 확인코드 금액» 답장 받기 → ③ 위젯 [«진행» 답장 확인] 또는 <code class="inline">order_notify.py 확인</code>으로 <code class="inline">order_guard</code> 승인 인정(확인코드는 AI 대화에 쓰지 않음) → ④ 전용 크롬에 승인 금액과 같은 11번가 주문서 화면이 열린 상태에서 <code class="inline">order_checkout.py --최근승인</code> 연습 실행</strong> 순서로 마칩니다.</p>
         </div>
 
         <div class="prompt-wrap">
@@ -1349,9 +2802,9 @@
             <button type="button" class="copy-btn" data-target="prompt-k7" aria-label="K-7 프롬프트 복사">복사</button>
           </div>
           <pre id="prompt-k7">[공통]
-너는 지금 어느 학교 선생님의 윈도우 컴퓨터에서 켜졌어. 이 선생님은 개발자가 아니야. 전부 한국어 존댓말로 쉬운 말로, 한 번에 한 단계씩, 끝나면 «다음 갈까요?» 하고 물어봐. 명령은 네가 직접 실행하고, 선생님께는 붙여넣기·[허용] 누르기·로그인·앱 껐다 켜기만 부탁해. 일하는 폴더는 바탕화면의 「품의결제」 폴더이고, 키트는 그 안의 「키트」 폴더야(없으면 이 장의 내용대로 만들어). 파이썬은 `.\.venv\Scripts\python.exe -X utf8 파일.py` 꼴로 돌려. 빨간 글씨가 나오면 먼저 «잘못하신 게 아닙니다» 라고 말해. 개인정보·접수 코드·열쇠·비밀번호·확인코드·카드 정보를 대화에 적거나 파일에 남기지 마. 비밀번호·열쇠는 선생님이 직접 입력창(CMD)에 넣게 하고 너는 값을 보지 마. [결제하기]·[결제진행] 은 누르지 말고 카드·인증서 비밀번호는 입력하지 마. 쿨메신저 보내기는 항상 초안(send=false) 먼저. 커밋·푸시·삭제 버튼 금지. 됐다고 말하기 전에 실제로 돌려 보고, 확인 못 한 건 «확인 못 했다» 고 말해.
+너는 지금 어느 학교 선생님의 윈도우 컴퓨터에서 켜졌어. 이 선생님은 개발자가 아니야. 전부 한국어 존댓말로 쉬운 말로, 한 번에 한 단계씩, 끝나면 «다음 갈까요?» 하고 물어봐. 명령은 네가 직접 실행하고, 선생님께는 붙여넣기·[허용] 누르기·로그인·앱 껐다 켜기만 부탁해. 일하는 폴더는 바탕화면의 「품의결제」 폴더이고, 키트는 그 안의 「키트」 폴더야(없으면 이 장의 내용대로 만들어). 파이썬은 `.\.venv\Scripts\python.exe -X utf8 파일.py` 꼴로 돌려. 빨간 글씨가 나오면 먼저 «잘못하신 게 아닙니다» 라고 말해. 개인정보·접수 코드·열쇠·비밀번호·확인코드·카드 정보를 대화에 적거나 파일에 남기지 마. 비밀번호·열쇠는 선생님이 직접 입력창(CMD·위젯)에 넣게 하고 너는 값을 보지 마. [결제하기]·[결제진행]·[결제취소]·[결재취소]·[삭제] 버튼은 누르지 말고 카드·인증서 비밀번호는 입력하지 마. «진행» 승인은 order_guard.verify_approval 이 통과(ok)한 것만 인정하고, 위젯의 «실결제 허용»·«자동 결제» 를 임의로 켜거나 order_checkout.py --실결제·order_autopay.py 를 선생님 지시 없이 돌리지 마. 쿨메신저 보내기는 항상 초안(send=false) 먼저. 커밋·푸시 금지. 됐다고 말하기 전에 실제로 돌려 보고, 확인 못 한 건 «확인 못 했다» 고 말해.
 
-안내/06_인증서PC_첫날_점검.md 를 읽고 그대로 따라 해. 특히 사람이 [결제하기] → 기타 결제 → 인증서 등록/결제 까지 눌러 «일반결제(ISP)» 창이 뜬 상태에서 `order_probe.py` 를 돌려 ISP 창이 웹 화면인지 보안 프로그램 창인지 알려줘(읽기만). 이어 쿨메신저 답장만으로는 승인이 생기지 않으니, ① 승인 요청을 먼저 만들고 → ② 결제 담당자가 쿨메신저로 «진행 접수번호 확인코드 금액» 답장을 보내면(확인코드는 AI 대화에 쓰지 말라고 안내) → ③ 선생님이 «승인 확인해줘» 라고 말했을 때 안내/03_AI에게_붙여넣을_프롬프트.md 의 (다) 방식대로 `order_guard` 로 답장을 확인해 승인을 인정받고 → ④ 그 뒤에 `order_checkout.py --최근승인` 을 --실결제 없이(연습) 돌려 «연습 완료» 를 확인해. 결과를 안내 문서 맨 아래 «결과 기록» 칸 문장으로 정리해 주되, 건수와 판정만 적고 접수번호·이름·전화·확인코드·창 제목은 남기지 마. 실결제는 선생님이 «실결제로 해» 라고 말하기 전에는 절대 하지 마.</pre>
+안내/06_인증서PC_첫날_점검.md 를 읽고 순서대로 진행해. 단, 승인 전에는 `order_pay.py` 가 주문서를 열어 두지 않고 닫으므로, ISP 창 판별(order_probe.py) 단계에서는 선생님이 전용 크롬 장바구니에서 소액 물건 1개를 체크해 직접 [주문하기] → 일반결제 → 비씨카드 → [결제하기] → 기타 결제 → 인증서 등록/결제 까지 눌러 «일반결제(ISP)» 창이 뜬 상태([결제진행] 은 누르지 않음)로 둔 뒤 `order_probe.py` 를 돌려 ISP 창이 웹 화면인지 보안 프로그램 창인지 알려줘(읽기만). 이어 쿨메신저 답장만으로는 승인이 생기지 않으니, ① 확인코드가 대화에 나오지 않도록 위젯 [승인 요청 보내기 · «진행» 답장 확인 (쿨메신저)…] 또는 `order_notify.py 요청` 으로 승인 요청을 먼저 만들고 → ② 결제 담당자가 쿨메신저로 «진행 접수번호 확인코드 금액» 답장을 보내면(확인코드는 AI 대화에 쓰지 말라고 안내) → ③ 위젯 [«진행» 답장 확인] 또는 `order_notify.py 확인` 으로 `order_guard` 승인을 인정받고 → ④ 전용 크롬에 방금 승인한 금액과 같은 11번가 주문서 화면이 열려 있는지 확인한 뒤(닫혔으면 장바구니나 `order_pay.py` 로 다시 열어 둠) `order_checkout.py --최근승인` 을 --실결제 없이(연습) 돌려 «연습 완료» 를 확인해. 결과를 안내 문서 맨 아래 «결과 기록» 칸 문장으로 정리해 주되, 건수와 판정만 적고 접수번호·이름·전화·확인코드·창 제목은 남기지 마. 실결제는 선생님이 «실결제로 해» 라고 말하기 전에는 절대 하지 마.</pre>
         </div>
 
         <div class="feedback-grid">
@@ -1363,15 +2816,13 @@
             <div class="box-title">! 막혔을 때 (잘못하신 게 아닙니다)</div>
             <ul>
               <li><strong>ISP 창이 보안 프로그램 창으로 나올 때:</strong> 정상적인 환경 차이입니다. 기본 방식인 «사람이 직접 입력»으로 안전하게 운영하시면 됩니다.</li>
-              <li><strong>«진행» 승인을 못 찾을 때:</strong> 쿨메신저 답장만 받아서는 승인이 생기지 않습니다. 답장 형식(«진행 접수번호 확인코드 금액»)과 K-5에서 입력한 결제 담당자 표시 이름이 일치하는지 확인한 뒤, AI에게 <strong>«승인 확인해줘»</strong>라고 말해 <code class="inline">order_guard</code> 확인을 먼저 마치세요(확인코드는 AI 대화에 쓰지 마세요).</li>
+              <li><strong>«진행» 승인을 못 찾거나 «주문서 화면이 없습니다»가 뜰 때:</strong> 쿨메신저 답장만 받아서는 승인이 생기지 않으므로 위젯 [«진행» 답장 확인] 또는 <code class="inline">order_notify.py 확인</code>으로 <code class="inline">order_guard</code> 승인을 먼저 마치세요(확인코드는 AI 대화에 쓰지 마세요). 또한 <code class="inline">order_checkout.py --최근승인</code>을 돌릴 때는 전용 크롬에 승인 금액과 같은 11번가 주문서 화면이 열려 있어야 합니다.</li>
             </ul>
           </div>
         </div>
       </div>
     </details>
-
-    <!-- K-8 -->
-<details class="chapter">
+<details class="chapter" id="ch-k8">
       <summary>
         <div class="summary-left">
           <span class="chapter-code">K-8</span>
@@ -1385,8 +2836,8 @@
       <div class="chapter-body">
         <div class="todo-box">
           <div class="label">선생님이 할 일</div>
-          <p>11번가 결제를 마친 뒤 접수번호와 11번가 주문번호를 준비해 프롬프트를 붙여넣으세요. 먼저 쿨메신저 <strong>초안</strong>에 서류 3종이 제대로 붙었는지 확인하신 뒤, 괜찮을 때만 "보내"라고 말씀해 주세요. 몰(11번가·옥션)마다 따로 서류를 보내야 하며, <strong>두 몰이 모두 끝나야</strong> 접수가 <strong>«결제완료»</strong>가 됩니다.</p>
-          <p><strong>개인정보 주의:</strong> AI 에게는 건수와 판정만 알려 주고, 접수번호·이름·전화·확인코드·창 제목은 가려서 붙여넣기.</p>
+          <p>11번가 결제를 마친 뒤 접수번호와 11번가 주문번호(숫자 12~20자리)를 메모해 두고 프롬프트를 붙여넣으세요. 번호는 AI 채팅창에 적지 않고, AI가 안내한 명령에 선생님이 직접 PowerShell에서 넣어 실행합니다. 먼저 <code class="inline">--초안</code>으로 쿨메신저 <strong>초안</strong>에 서류 3종이 제대로 붙었는지 확인하되, <strong>초안 창에서 바로 [보내기]를 누르지 말고</strong>(임시 파일이 지워집니다) 괜찮을 때 <code class="inline">--초안</code>을 뺀 명령으로 다시 실행해 발송하세요. <strong>11번가 견적서만 올린 건은 11번가 발송만으로 접수함이 바로 «결제완료»</strong>가 되며, 11번가·옥션 두 곳에 나눠 산 건만 두 몰 모두 발송해야 «결제완료»가 됩니다.</p>
+          <p><strong>개인정보 주의:</strong> AI 에게는 건수와 판정만 알려 주고, 접수번호·주문번호·이름·전화·확인코드·창 제목은 대화창에 적지 마세요.</p>
         </div>
 
         <div class="prompt-wrap">
@@ -1395,30 +2846,31 @@
             <button type="button" class="copy-btn" data-target="prompt-k8" aria-label="K-8 프롬프트 복사">복사</button>
           </div>
           <pre id="prompt-k8">[공통]
-너는 지금 어느 학교 선생님의 윈도우 컴퓨터에서 켜졌어. 이 선생님은 개발자가 아니야. 전부 한국어 존댓말로 쉬운 말로, 한 번에 한 단계씩, 끝나면 «다음 갈까요?» 하고 물어봐. 명령은 네가 직접 실행하고, 선생님께는 붙여넣기·[허용] 누르기·로그인·앱 껐다 켜기만 부탁해. 일하는 폴더는 바탕화면의 「품의결제」 폴더이고, 키트는 그 안의 「키트」 폴더야(없으면 이 장의 내용대로 만들어). 파이썬은 `.\.venv\Scripts\python.exe -X utf8 파일.py` 꼴로 돌려. 빨간 글씨가 나오면 먼저 «잘못하신 게 아닙니다» 라고 말해. 개인정보·접수 코드·열쇠·비밀번호·확인코드·카드 정보를 대화에 적거나 파일에 남기지 마. 비밀번호·열쇠는 선생님이 직접 입력창(CMD)에 넣게 하고 너는 값을 보지 마. [결제하기]·[결제진행] 은 누르지 말고 카드·인증서 비밀번호는 입력하지 마. 쿨메신저 보내기는 항상 초안(send=false) 먼저. 커밋·푸시·삭제 버튼 금지. 됐다고 말하기 전에 실제로 돌려 보고, 확인 못 한 건 «확인 못 했다» 고 말해.
+너는 지금 어느 학교 선생님의 윈도우 컴퓨터에서 켜졌어. 이 선생님은 개발자가 아니야. 전부 한국어 존댓말로 쉬운 말로, 한 번에 한 단계씩, 끝나면 «다음 갈까요?» 하고 물어봐. 명령은 네가 직접 실행하고, 선생님께는 붙여넣기·[허용] 누르기·로그인·앱 껐다 켜기만 부탁해. 일하는 폴더는 바탕화면의 「품의결제」 폴더이고, 키트는 그 안의 「키트」 폴더야(없으면 이 장의 내용대로 만들어). 파이썬은 `.\.venv\Scripts\python.exe -X utf8 파일.py` 꼴로 돌려. 빨간 글씨가 나오면 먼저 «잘못하신 게 아닙니다» 라고 말해. 개인정보·접수 코드·열쇠·비밀번호·확인코드·카드 정보를 대화에 적거나 파일에 남기지 마. 비밀번호·열쇠는 선생님이 직접 입력창(CMD·위젯)에 넣게 하고 너는 값을 보지 마. [결제하기]·[결제진행]·[결제취소]·[결재취소]·[삭제] 버튼은 누르지 말고 카드·인증서 비밀번호는 입력하지 마. «진행» 승인은 order_guard.verify_approval 이 통과(ok)한 것만 인정하고, 위젯의 «실결제 허용»·«자동 결제» 를 임의로 켜거나 order_checkout.py --실결제·order_autopay.py 를 선생님 지시 없이 돌리지 마. 쿨메신저 보내기는 항상 초안(send=false) 먼저. 커밋·푸시 금지. 됐다고 말하기 전에 실제로 돌려 보고, 확인 못 한 건 «확인 못 했다» 고 말해.
 
-11번가 결제를 마친 접수번호와 11번가 주문번호로 `order_done.py &lt;접수번호&gt; --몰 11st --주문번호 &lt;번호&gt; --초안` 을 먼저 실행해 쿨메신저 초안에 품의서·견적서·결제영수증 3개 파일이 붙었는지 알려줘. 선생님이 초안을 확인하고 «보내» 라고 하면 그때만 `--초안` 없이 `order_done.py &lt;접수번호&gt; --몰 11st --주문번호 &lt;번호&gt;` 로 발송해. 보낸 뒤에는 11번가 몰 발송이 정상 처리됐는지와 남은 몰(옥션)이 있는지 확인해 알려줘. 11번가와 옥션 두 몰이 모두 끝나야 접수가 «결제완료»가 되므로, 11번가 발송만으로 접수 전체가 완료된 것처럼 안내하지 말고 두 몰 모두 끝났을 때만 «결제완료»로 확인해.</pre>
+11번가 결제를 마친 건의 서류 3종 발송을 도와줘. 접수번호와 주문번호는 대화창에 적지 않도록, 선생님이 키트 폴더의 PowerShell(또는 새 CMD 창)에서 직접 번호를 넣어 실행할 명령을 안내해 줘:
+1) 먼저 `.\.venv\Scripts\python.exe -X utf8 order_done.py &lt;접수번호&gt; --몰 11st --주문번호 &lt;11번가 주문번호&gt; --초안` 을 실행해 쿨메신저 초안에 품의서·견적서·결제영수증 3개 파일이 붙었는지 선생님이 눈으로 확인하게 해. 이때 `--초안` 실행이 끝나면 임시 원본 파일이 지워지므로, **초안 창에서 직접 [보내기] 를 누르지 말라**고 꼭 알려줘.
+2) 3종 첨부와 받는 사람이 맞으면 `--초안` 만 뺀 `.\.venv\Scripts\python.exe -X utf8 order_done.py &lt;접수번호&gt; --몰 11st --주문번호 &lt;11번가 주문번호&gt;` 로 다시 실행해 실제 발송하게 안내해 줘.
+3) 발송 뒤에는 쿨메신저 보낸 기록(3종 첨부)과 접수함 시트 상태를 확인하게 해. **11번가만 올린 건은 바로 «결제완료»**가 되지만, 11번가·옥션 두 곳에 나눠 산 건은 옥션 발송까지 끝나야 «결제완료»가 된다는 점도 함께 안내해 줘.</pre>
         </div>
 
         <div class="feedback-grid">
           <div class="success-box">
             <div class="box-title">✓ 이렇게 보이면 성공</div>
-            <p>담당자에게 11번가 <strong>품의서·견적서·결제영수증 3종</strong>이 정상 도착하고, 11번가 몰 발송이 완료됩니다. 이후 옥션까지 <strong>두 몰이 모두 끝나야</strong> 접수함 상태가 <strong>«결제완료»</strong>로 바뀝니다.</p>
+            <p>담당자에게 11번가 <strong>품의서·견적서·결제영수증 3종</strong>이 정상 도착합니다. <strong>11번가만 접수한 건은 바로 «결제완료»</strong>로 바뀌며, 11번가·옥션 두 곳에 나눠 산 건은 옥션까지 모두 발송해야 «결제완료»로 바뀝니다.</p>
           </div>
           <div class="warn-box">
             <div class="box-title">! 막혔을 때 (잘못하신 게 아닙니다)</div>
             <ul>
               <li><strong>영수증을 못 찾는다고 나올 때:</strong> 11번가 영수증 자동 조회는 <strong>최근 60일 이내 주문만</strong> 지원합니다. 주문번호 오타와 결제 날짜를 확인해 주세요.</li>
-              <li><strong>첨부 파일이 3개보다 적을 때:</strong> 보내지 마시고 초안 상태에서 빠진 파일이 무엇인지 AI에게 확인해 달라고 하세요.</li>
-              <li><strong>11번가 서류를 보냈는데 접수함이 아직 «결제완료»가 아닐 때:</strong> 정상입니다. 몰(11번가·옥션)마다 승인과 서류 발송을 따로 마쳐야 하며, 두 몰이 모두 끝나야 접수가 <strong>«결제완료»</strong>가 됩니다.</li>
+              <li><strong>첨부 파일이 3개보다 적거나 초안 창에서 바로 보냈을 때:</strong> <code class="inline">--초안</code> 종료 시 임시 파일이 지워지므로 초안 창에서는 바로 [보내기]를 누르지 마세요. 확인 후 반드시 <code class="inline">--초안</code> 없는 명령으로 다시 실행해 발송합니다.</li>
+              <li><strong>11번가 서류를 보냈는데 접수함이 아직 «결제완료»가 아닐 때:</strong> 11번가·옥션 두 곳에 나눠 산 건이라면 정상입니다. 옥션 서류 발송까지 끝나면 접수함이 <strong>«결제완료»</strong>로 바뀝니다.</li>
             </ul>
           </div>
         </div>
       </div>
     </details>
-
-    <!-- K-9 -->
-<details class="chapter">
+<details class="chapter" id="ch-k9">
       <summary>
         <div class="summary-left">
           <span class="chapter-code">K-9</span>
@@ -1446,15 +2898,15 @@
             <button type="button" class="copy-btn" data-target="prompt-k9" aria-label="K-9 프롬프트 복사">복사</button>
           </div>
           <pre id="prompt-k9">[공통]
-너는 지금 어느 학교 선생님의 윈도우 컴퓨터에서 켜졌어. 이 선생님은 개발자가 아니야. 전부 한국어 존댓말로 쉬운 말로, 한 번에 한 단계씩, 끝나면 «다음 갈까요?» 하고 물어봐. 명령은 네가 직접 실행하고, 선생님께는 붙여넣기·[허용] 누르기·로그인·앱 껐다 켜기만 부탁해. 일하는 폴더는 바탕화면의 「품의결제」 폴더이고, 키트는 그 안의 「키트」 폴더야(없으면 이 장의 내용대로 만들어). 파이썬은 `.\.venv\Scripts\python.exe -X utf8 파일.py` 꼴로 돌려. 빨간 글씨가 나오면 먼저 «잘못하신 게 아닙니다» 라고 말해. 개인정보·접수 코드·열쇠·비밀번호·확인코드·카드 정보를 대화에 적거나 파일에 남기지 마. 비밀번호·열쇠는 선생님이 직접 입력창(CMD)에 넣게 하고 너는 값을 보지 마. [결제하기]·[결제진행] 은 누르지 말고 카드·인증서 비밀번호는 입력하지 마. 쿨메신저 보내기는 항상 초안(send=false) 먼저. 커밋·푸시·삭제 버튼 금지. 됐다고 말하기 전에 실제로 돌려 보고, 확인 못 한 건 «확인 못 했다» 고 말해.
+너는 지금 어느 학교 선생님의 윈도우 컴퓨터에서 켜졌어. 이 선생님은 개발자가 아니야. 전부 한국어 존댓말로 쉬운 말로, 한 번에 한 단계씩, 끝나면 «다음 갈까요?» 하고 물어봐. 명령은 네가 직접 실행하고, 선생님께는 붙여넣기·[허용] 누르기·로그인·앱 껐다 켜기만 부탁해. 일하는 폴더는 바탕화면의 「품의결제」 폴더이고, 키트는 그 안의 「키트」 폴더야(없으면 이 장의 내용대로 만들어). 파이썬은 `.\.venv\Scripts\python.exe -X utf8 파일.py` 꼴로 돌려. 빨간 글씨가 나오면 먼저 «잘못하신 게 아닙니다» 라고 말해. 개인정보·접수 코드·열쇠·비밀번호·확인코드·카드 정보를 대화에 적거나 파일에 남기지 마. 비밀번호·열쇠는 선생님이 직접 입력창(CMD·위젯)에 넣게 하고 너는 값을 보지 마. [결제하기]·[결제진행]·[결제취소]·[결재취소]·[삭제] 버튼은 누르지 말고 카드·인증서 비밀번호는 입력하지 마. «진행» 승인은 order_guard.verify_approval 이 통과(ok)한 것만 인정하고, 위젯의 «실결제 허용»·«자동 결제» 를 임의로 켜거나 order_checkout.py --실결제·order_autopay.py 를 선생님 지시 없이 돌리지 마. 쿨메신저 보내기는 항상 초안(send=false) 먼저. 커밋·푸시 금지. 됐다고 말하기 전에 실제로 돌려 보고, 확인 못 한 건 «확인 못 했다» 고 말해.
 
 다음 순서대로 한 단계씩 진행해 줘.
-1) 키트 폴더의 `안내/07_옥션_추가.md` 를 먼저 읽어.
+1) 키트 폴더의 `안내/07_옥션_추가.md` 를 먼저 읽어(단, 그 문서 맨 아래 '아직 안 된 것'의 구버전 설명과 달리 현재 `order_done.py` 는 `--몰 auction --영수증파일 &lt;PDF&gt;` 발송을 지원하니 6번 안내를 따라).
 2) 시험 삼아 `.\.venv\Scripts\python.exe -X utf8 order_verify.py &lt;품의서.pdf&gt; &lt;11번가견적서.pdf&gt; &lt;옥션견적서.xls&gt;` 로 두 견적서를 합쳐 검증해 봐(견적서 인자는 하나 또는 둘을 넣어). 결과 판정(통과/확인필요/반려)과 이유를 쉬운 말로 설명해 줘(한 곳 견적서만 올리면 품의서의 나머지 물품이 없어 «확인필요» 가 나오는 게 정상이야).
 3) `.\.venv\Scripts\python.exe -X utf8 order_collect.py --list` 로 접수함 대기 건수를 확인해 줘.
-4) 옥션 결제 준비 연습으로 `.\.venv\Scripts\python.exe -X utf8 order_pay_auction.py --견적서 &lt;옥션견적서.xls&gt; --연습` 을 돌려 줘. 새 크롬 창이 뜨면 선생님이 옥션에 직접 로그인할 거야(너는 아이디·비밀번호를 모르고 넣지 마). 이 연습은 옥션 장바구니에서 견적서에 적힌 물품만 골라 주문서까지만 열고 결제수단은 고르지 않아. 끝나면 마지막 줄 `RESULT_JSON` 과 «✓ 연습: 주문서까지 열었습니다» 를 확인해서 알려 줘.
+4) 옥션 결제 준비 연습으로 `.\.venv\Scripts\python.exe -X utf8 order_pay_auction.py --견적서 &lt;옥션견적서.xls&gt; --연습` 을 돌려 줘. 새 크롬 창이 뜨면 선생님이 옥션에 직접 로그인할 거야(너는 아이디·비밀번호를 모르고 넣지 마). 이 연습은 옥션 장바구니에서 견적서에 적힌 물품만 골라 주문서 금액을 확인한 뒤 장바구니로 돌아오며 결제수단은 고르지 않아. 끝나면 마지막 줄 `RESULT_JSON` 과 «✓ 연습: 주문서까지 열었습니다» 를 확인해서 알려 줘.
 5) 너는 [결제하기] 를 누르지 말고, 카드·인증서 비밀번호를 입력하지 않으며, 이름·휴대폰 등 본인인증 값도 넣지 마.
-6) 연습이 끝나면 실제 결제 때 기억할 점(몰마다 승인을 따로 받고 한 몰 승인을 처리한 뒤 다음 몰 승인 요청을 만들어야 한다는 점, 옥션 영수증 PDF는 선생님이 직접 저장한 뒤 `.\.venv\Scripts\python.exe -X utf8 order_done.py &lt;접수번호&gt; --몰 auction --주문번호 &lt;번호&gt; --영수증파일 &lt;옥션 영수증 PDF 경로&gt; --초안` 확인 후 `--초안` 없이 발송한다는 점)만 쉬운 말로 한 번 정리해 줘(실제 결제는 지금 하지 마).</pre>
+6) 연습이 끝나면 실제 결제 때 기억할 점(몰마다 승인을 따로 받고 한 몰 승인을 처리한 뒤 다음 몰 승인 요청을 만들어야 한다는 점, 옥션 영수증 PDF는 선생님이 직접 저장한 뒤 `.\.venv\Scripts\python.exe -X utf8 order_done.py &lt;접수번호&gt; --몰 auction --주문번호 &lt;번호&gt; --영수증파일 &lt;옥션 영수증 PDF 경로&gt; --초안` 으로 확인하고 초안 창에서 바로 [보내기] 를 누르지 말고 `--초안` 없이 발송한다는 점)만 쉬운 말로 한 번 정리해 줘(실제 결제는 지금 하지 마).</pre>
         </div>
 
         <div class="info-box">
@@ -1482,7 +2934,7 @@
         <div class="feedback-grid">
           <div class="success-box">
             <div class="box-title">✓ 이렇게 보이면 성공</div>
-            <p>연습 실행 마지막에 <strong>«✓ 연습: 주문서까지 열었습니다 — 물품 N건, 결제 금액 …원»</strong> 이 보이고, 크롬 창이 <strong>옥션 주문서</strong> 화면에 멈춰 있습니다.</p>
+            <p>연습 실행 마지막에 <strong>«✓ 연습: 주문서까지 열었습니다 — 물품 N건, 결제 금액 …원»</strong> 이 보이고, 크롬 창이 <strong>장바구니 화면으로 돌아오면(또는 주문서 탭이 닫히면)</strong> 성공입니다.</p>
           </div>
           <div class="warn-box">
             <div class="box-title">! 막혔을 때 (잘못하신 게 아닙니다)</div>
@@ -1496,10 +2948,7 @@
         </div>
       </div>
     </details>
-
-    <!-- 부록: 평소 하루 흐름 -->
-    <!-- K-연습 -->
-    <details class="chapter" id="chapter-practice">
+<details class="chapter" id="chapter-practice">
       <summary>
         <div class="summary-left">
           <span class="chapter-code">연습</span>
@@ -1535,7 +2984,7 @@
           </li>
           <li>
             <strong>③ 접수 화면에 올리기 (체크칸 포함):</strong>
-            크롬에서 접수함 주소(<code class="inline">/exec</code> 로 끝나는 주소)를 엽니다 → 접수코드(시트 [설정] B1)와 연습용 이름·전화번호를 입력 → <strong>결재가 끝난 전체 쪽 지출품의서 PDF</strong>(결재선 마지막 결재일 확인)와 방금 저장한 <strong>견적서</strong>(11번가 PDF 또는 옥션 <code class="inline">.xls</code>)를 선택 → <strong>«결재가 끝났고 모든 쪽이 들어 있습니다»</strong> 체크칸 클릭(✓) → <strong>[접수]</strong> 클릭.
+            크롬에서 접수함 주소(<code class="inline">/exec</code> 로 끝나는 주소)를 엽니다 → 접수코드(시트 [설정] B1)와 연습용 이름·전화번호를 입력 → <strong>결재가 끝난 전체 쪽 지출품의서 PDF</strong>(결재선 마지막 결재일 확인)와 방금 저장한 <strong>견적서</strong>(11번가 PDF 또는 옥션 <code class="inline">.xls</code>)를 선택 → <strong>«올리는 지출품의서는 결재가 모두 끝난 문서이고, 모든 쪽이 들어 있습니다»</strong> 체크칸 클릭(✓) → <strong>[접수]</strong> 클릭.
             <br>→ <strong>이렇게 보이면 성공:</strong> 화면에 <strong>«접수되었습니다. 접수번호 …»</strong> 가 뜨고, 구글 드라이브의 «물품결제 접수» 시트 <strong>[접수]</strong> 탭에 새 줄이 1개 생깁니다.
             <br>→ <strong>안 되면 어떻게:</strong> <strong>잘못하신 게 아닙니다.</strong> 접수코드가 틀렸다고 나오면 시트 [설정] 탭 B1의 6자리 숫자를 앞뒤 공백 없이 다시 넣으세요. 체크칸이 비어 있으면 ✓를 누른 뒤 다시 [접수]를 누릅니다.
           </li>
@@ -1547,7 +2996,7 @@
           </li>
           <li>
             <strong>⑤ 위젯 열고 승인 메시지 확인하기:</strong>
-            파일 탐색기에서 <code class="inline">키트</code> 폴더를 열고 <strong><code class="inline">위젯_열기.bat</code> 을 더블클릭</strong>합니다 → 위젯 맨 위에 초록색 <strong>«● 품의결제 AI 에이전트 운영중»</strong> 이 보이고, <strong>«실결제 허용» 스위치가 꺼져 있는지</strong> 확인합니다 → AI에게 승인 요청을 만들게 한 뒤, 결제 담당자(연습 중 임시로 본인 이름을 넣었다면 본인)가 쿨메신저로 <code class="inline">진행 &lt;접수번호&gt; &lt;4자리 확인코드&gt; &lt;금액&gt;</code> 답장을 보냅니다(<strong>※ 확인코드는 AI 채팅창에 적지 마세요!</strong>) → AI에게 «승인 확인해 줘»라고 말해 <code class="inline">order_guard</code> 승인을 확인합니다.
+            파일 탐색기에서 <code class="inline">키트</code> 폴더를 열고 <strong><code class="inline">위젯_열기.bat</code> 을 더블클릭</strong>합니다 → 위젯 맨 위에 초록색 <strong>«● 품의결제 AI 에이전트 운영중»</strong> 이 보이고, <strong>«실결제 허용» 스위치가 꺼져 있는지</strong> 확인합니다 → 위젯의 <strong>[승인 요청 보내기 · «진행» 답장 확인 (쿨메신저)…]</strong>(또는 <code class="inline">order_notify.py 요청</code>)으로 승인 요청을 보낸 뒤, 결제 담당자(연습 중 임시로 본인 이름을 넣었다면 본인)가 쿨메신저로 <code class="inline">진행 &lt;접수번호&gt; &lt;4자리 확인코드&gt; &lt;금액&gt;</code> 답장을 보냅니다(<strong>※ 확인코드는 AI 채팅창에 적지 마세요!</strong>) → 같은 창의 <strong>[«진행» 답장 확인]</strong>(또는 <code class="inline">order_notify.py 확인</code>)을 눌러 <code class="inline">order_guard</code> 승인을 확인합니다.
             <br>→ <strong>이렇게 보이면 성공:</strong> 위젯 화면에 방금 승인한 건의 <strong>«승인 대기 결제»</strong> 안내가 뜹니다.
             <br>→ <strong>안 되면 어떻게:</strong> <strong>잘못하신 게 아닙니다.</strong>
             <ul style="margin: 6px 0 0; padding-left: 18px;">
@@ -1557,9 +3006,9 @@
           </li>
           <li>
             <strong>⑥ 결제 직전까지 진행하기 (★ [결제하기] 는 누르지 않음):</strong>
-            위젯의 <strong>«실결제 허용»이 꺼져 있는지 한 번 더 눈으로 확인</strong>한 뒤, 위젯의 <strong>[승인된 건 결제 진행]</strong> 버튼을 누릅니다(또는 11번가 <code class="inline">order_pay.py --견적서 &lt;파일&gt; --연습</code> / 옥션 <code class="inline">order_pay_auction.py --견적서 &lt;파일&gt; --연습</code> 실행).
-            <br>→ <strong>이렇게 보이면 성공:</strong> 전용 크롬 창에 주문서 화면이 열리고(11번가는 «비씨카드» 선택까지, 옥션은 주문서 화면까지), CMD 창에 <strong>«연습 완료»</strong> 또는 <strong>«✓ 연습: 주문서까지 열었습니다»</strong> 가 보인 뒤 멈춥니다. <strong>여기서 [결제하기]·[결제진행] 버튼은 누르지 않고 크롬 주문서 탭을 닫습니다.</strong>
-            <br>→ <strong>안 되면 어떻게:</strong> <strong>잘못하신 게 아닙니다.</strong> «장바구니와 견적서가 맞지 않아 멈춥니다» 가 나오면 1번 장바구니에 다른 물건이 같이 담겨 있거나 수량이 다른 것입니다. 장바구니를 견적서와 똑같이 맞춘 뒤 다시 연습을 실행하세요.
+            <strong>(11번가 승인 건 연습)</strong> 먼저 <code class="inline">.\.venv\Scripts\python.exe -X utf8 order_pay.py &lt;접수번호&gt;</code>로 전용 크롬에 주문서를 열어 둔 뒤(일반결제 → 비씨카드 선택까지 자동, 주문서가 열려 있지 않으면 «주문서 화면이 없습니다»로 멈춥니다), 위젯의 <strong>«실결제 허용»이 꺼져 있는지 한 번 더 눈으로 확인</strong>하고 <strong>[승인된 11번가 건 결제 진행 (검은 명령 창이 열립니다)]</strong> 단추를 누릅니다. (견적서 파일만으로 연습하려면 11번가 <code class="inline">order_pay.py --견적서 &lt;파일&gt; --연습</code> 또는 옥션 <code class="inline">order_pay_auction.py --견적서 &lt;파일&gt; --연습</code>을 실행합니다 — 이 명령은 결제수단을 고르지 않고 금액만 확인한 뒤 장바구니로 돌아옵니다.)
+            <br>→ <strong>이렇게 보이면 성공:</strong> 승인 건 연습에서는 전용 크롬에 11번가 주문서(«비씨카드» 선택)가 열려 있고 검은 창에 <strong>«연습 완료»</strong>가 보인 뒤 멈춥니다(<strong>[결제하기]·[결제진행] 버튼은 누르지 않고 크롬 주문서 탭을 닫습니다</strong>). 파일 연습에서는 <strong>«✓ 연습: 물품 N건, 결제 금액 …원»</strong> 또는 <strong>«✓ 연습: 주문서까지 열었습니다»</strong>가 나온 뒤 주문서가 자동으로 닫힙니다.
+            <br>→ <strong>안 되면 어떻게:</strong> <strong>잘못하신 게 아닙니다.</strong> «주문서 화면이 없습니다»가 나오면 먼저 <code class="inline">order_pay.py &lt;접수번호&gt;</code>로 주문서를 연 뒤 다시 누르세요. «장바구니와 견적서가 맞지 않아 멈춥니다»가 나오면 1번 장바구니에 다른 물건이 같이 담겨 있거나 수량이 다른 것입니다. 장바구니를 견적서와 똑같이 맞춘 뒤 다시 연습을 실행하세요.
           </li>
           <li>
             <strong>⑦ 연습 끝! 반드시 정리해야 할 3가지 (실제 업무와 섞이지 않게):</strong>
@@ -1575,10 +3024,10 @@
                 <button type="button" class="copy-btn" data-target="prompt-practice-cleanup" aria-label="연습 뒤 정리 프롬프트 복사">복사</button>
               </div>
               <pre id="prompt-practice-cleanup">[공통]
-너는 지금 어느 학교 선생님의 윈도우 컴퓨터에서 켜졌어. 이 선생님은 개발자가 아니야. 전부 한국어 존댓말로 쉬운 말로, 한 번에 한 단계씩, 끝나면 «다음 갈까요?» 하고 물어봐. 명령은 네가 직접 실행하고, 선생님께는 붙여넣기·[허용] 누르기·로그인·앱 껐다 켜기만 부탁해. 일하는 폴더는 바탕화면의 「품의결제」 폴더이고, 키트는 그 안의 「키트」 폴더야. 파이썬은 `.\.venv\Scripts\python.exe -X utf8 파일.py` 꼴로 돌려. 빨간 글씨가 나오면 먼저 «잘못하신 게 아닙니다» 라고 말해. 개인정보·접수 코드·열쇠·비밀번호·확인코드·카드 정보를 대화에 적거나 파일에 남기지 마. 커밋·푸시·삭제 버튼 금지. 됐다고 말하기 전에 실제로 돌려 보고, 확인 못 한 건 «확인 못 했다» 고 말해.
+너는 지금 어느 학교 선생님의 윈도우 컴퓨터에서 켜졌어. 이 선생님은 개발자가 아니야. 전부 한국어 존댓말로 쉬운 말로, 한 번에 한 단계씩, 끝나면 «다음 갈까요?» 하고 물어봐. 명령은 네가 직접 실행하고, 선생님께는 붙여넣기·[허용] 누르기·로그인·앱 껐다 켜기만 부탁해. 일하는 폴더는 바탕화면의 「품의결제」 폴더이고, 키트는 그 안의 「키트」 폴더야(없으면 이 장의 내용대로 만들어). 파이썬은 `.\.venv\Scripts\python.exe -X utf8 파일.py` 꼴로 돌려. 빨간 글씨가 나오면 먼저 «잘못하신 게 아닙니다» 라고 말해. 개인정보·접수 코드·열쇠·비밀번호·확인코드·카드 정보를 대화에 적거나 파일에 남기지 마. 비밀번호·열쇠는 선생님이 직접 입력창(CMD·위젯)에 넣게 하고 너는 값을 보지 마. [결제하기]·[결제진행]·[결제취소]·[결재취소]·[삭제] 버튼은 누르지 말고 카드·인증서 비밀번호는 입력하지 마. «진행» 승인은 order_guard.verify_approval 이 통과(ok)한 것만 인정하고, 위젯의 «실결제 허용»·«자동 결제» 를 임의로 켜거나 order_checkout.py --실결제·order_autopay.py 를 선생님 지시 없이 돌리지 마. 쿨메신저 보내기는 항상 초안(send=false) 먼저. 커밋·푸시 금지. 됐다고 말하기 전에 실제로 돌려 보고, 확인 못 한 건 «확인 못 했다» 고 말해.
 
 방금 전체 흐름 연습을 마쳤어. 실제 업무와 섞이지 않게 다음 정리를 도와줘:
-1) 방금 연습하면서 PC에 남은 승인 대기·승인 기록이 있는지 확인하고, 선생님이 «예» 라고 답하면 연습 승인 기록을 비워 줘(접수번호·이름·확인코드는 대화에 적지 말고 건수만 알려 줘).
+1) `order_guard.py` 로 오늘 승인 건수·합계와 `order_teacher.py 목록` 으로 밀린 연습 알림이 몇 통인지 확인해 건수만 알려 줘(접수번호·이름·확인코드는 대화에 적지 마). 실제 업무 건이 섞여 있지 않음을 확인하고 선생님이 «예» 라고 답하면 연습 승인 기록과 연습 알림 정리 방법을 안내해 줘(설정 파일 내용을 화면·대화에 출력하지 마).
 2) 현재 결제 담당자 설정에 연습용 임시 이름이 들어 있는지 확인해 주고(이름 원문은 적지 말고 «설정됨/비어 있음»만 표시), 임시 이름을 비우거나 실제 담당자 이름으로 바꾸도록 `위젯_열기.bat` 또는 `order_guard.py setup` 안내를 해 줘.
 3) 구글 시트 [접수] 탭의 연습 행과 드라이브 연습 파일은 선생님이 직접 삭제하시도록 마지막에 한 번 더 안내해 줘.</pre>
             </div>
@@ -1601,18 +3050,16 @@
           </div>
         </div>
       </div>
-    </details>
-
-    <section class="card" aria-labelledby="sec-daily">
+    </details><section class="card" aria-labelledby="sec-daily">
       <h2 id="sec-daily">부록. 설치 후 평소 하루 운영 흐름</h2>
       <p style="margin: 0 0 8px; color: var(--text-muted); font-size: 0.94rem;">
-        설치가 모두 끝나면 평소에는 아래 6단계 순서로 매일 가볍게 운영합니다.
+        설치가 모두 끝나면 평소에는 아래 6단계 순서로 매일 가볍게 운영합니다. (11번가 «자동 결제»를 켠 날과 끈 날의 차이를 함께 적었습니다.)
       </p>
       <ol class="flow-list">
         <li class="flow-step">
           <span class="flow-num">1</span>
-          <strong>아침 접수 확인</strong>
-          <p><code class="inline">order_collect</code>를 실행해 새로 들어온 구매 접수 건을 불러옵니다.</p>
+          <strong>아침 접수·감시 확인</strong>
+          <p><code class="inline">order_collect</code>로 새 접수를 불러옵니다. 11번가 자동 결제를 쓰는 날이면 PC를 켜 두고 11번가 전용 크롬 로그인 상태와 위젯의 <strong>«자동 결제 감시 켜기 (검은 창)»</strong>가 열려 있는지 확인합니다.</p>
         </li>
         <li class="flow-step">
           <span class="flow-num">2</span>
@@ -1622,28 +3069,25 @@
         <li class="flow-step">
           <span class="flow-num">3</span>
           <strong>쿨메신저 «진행» 승인</strong>
-          <p>결제 담당자가 쿨메신저에서 이상이 없는 건에 «진행»으로 승인합니다.</p>
+          <p>결제 담당자가 서류·금액을 눈으로 확인한 뒤 쿨메신저로 <code class="inline">진행 접수번호 확인코드 금액</code> 답장을 보냅니다.</p>
         </li>
         <li class="flow-step">
           <span class="flow-num">4</span>
-          <strong>위젯으로 결제 준비</strong>
-          <p>위젯의 <strong>[승인된 건 결제 진행]</strong>을 눌러 주문서 화면까지 준비합니다.</p>
+          <strong>결제 진행 (자동 / 수동)</strong>
+          <p><strong>자동 결제 켜짐(11번가):</strong> 감시 창(<code class="inline">order_autopay.py</code>)이 20초마다 답장을 확인해 위젯 단추 없이 끝까지 진행합니다. <strong>자동 결제 꺼짐·«사람이 입력»·옥션:</strong> 위젯의 <strong>[승인된 11번가 건 결제 진행]</strong>(옥션은 주문서 준비)으로 진행합니다.</p>
         </li>
         <li class="flow-step">
           <span class="flow-num">5</span>
-          <strong>사람이 직접 결제</strong>
-          <p>금액과 품목을 눈으로 확인한 뒤 선생님이 직접 결제와 인증서 입력을 마칩니다.</p>
+          <strong>결과 쪽지 / 직접 입력</strong>
+          <p><strong>자동 결제 시:</strong> 담당자가 PC 앞에 없어도 되며 «자동 결제 완료»(또는 «자동 결제 멈춤») 쪽지로 확인합니다. <strong>수동 시:</strong> 담당자가 주문서를 확인하고 인증서·비밀번호를 직접 입력합니다.</p>
         </li>
         <li class="flow-step">
           <span class="flow-num">6</span>
-          <strong>서류 3종 발송</strong>
-          <p><code class="inline">order_done</code>으로 초안 확인 후 품의서·견적서·결제영수증을 발송하고 완료 처리합니다.</p>
+          <strong>서류 3종 발송·완료 확인</strong>
+          <p>11번가 자동 결제는 서류 3종 발송까지 자동으로 끝나므로 도착한 3종과 시트 완료를 확인합니다. 수동·옥션 건은 <code class="inline">order_done</code>으로 초안 확인 후 발송하고 완료 처리합니다.</p>
         </li>
       </ol>
-    </section>
-
-    <!-- 자주 묻는 것 -->
-    <section class="card" aria-labelledby="sec-faq">
+    </section><section class="card" aria-labelledby="sec-faq">
       <h2 id="sec-faq">자주 묻는 것</h2>
 
       <div class="faq-item">
@@ -1658,7 +3102,7 @@
 
       <div class="faq-item">
         <p class="faq-q">Q3. 카드 비밀번호나 인증서 비밀번호는 어디에 저장되나요?</p>
-        <p class="faq-a"><strong>어디에도 저장하지 않습니다.</strong> 결제할 때마다 사람이 직접 입력하며, 접수함 열쇠 등도 AI 채팅창에 적지 않고 새로 열리는 CMD 창에서만 입력합니다.</p>
+        <p class="faq-a">기본(«사람이 입력» 방식)에서는 <strong>저장하지 않고</strong> 결제할 때마다 사람이 직접 입력합니다. 11번가 «자동 결제»를 쓰기 위해 저장할 때는 선생님이 위젯의 <strong>[결제 비밀번호 저장…]</strong> 단추를 눌러 뜨는 창에 직접 두 번 입력하면 <strong>이 PC의 윈도우 자격 증명(keyring)에만</strong> 저장됩니다(나이스 인증서 비밀번호를 저장해 쓰는 것과 같은 방식). <strong>[지우기]</strong> 단추나 <code class="inline">order_secret.py 삭제</code>로 언제든 지울 수 있으며, AI 채팅창·파일·메신저·기록(<code class="inline">order_autopay.log</code>)에는 절대 남지 않습니다.</p>
       </div>
 
       <div class="faq-item">
@@ -1695,10 +3139,7 @@
         <p class="faq-q">Q10. 연습을 끝낸 뒤에 왜 기록과 시트를 지워야 하나요?</p>
         <p class="faq-a">연습용 승인 기록, 임시 결제 담당자 이름, 구글 시트의 연습 건을 그대로 두면 다음 날 실제 학교 물품을 결제할 때 연습 건이 섞이거나 하루 승인 건수·합계 한도에 잡힐 수 있습니다. 연습을 마치면 꼭 <strong>① 승인 기록 비우기 ② 임시 담당자 이름 비우기(또는 원래 담당자로 저장) ③ 시트 연습 행·드라이브 파일 삭제</strong>를 해 주세요.</p>
       </div>
-    </section>
-
-    <!-- 마지막 확인 체크리스트 -->
-    <section class="card" aria-labelledby="sec-check">
+    </section><section class="card" aria-labelledby="sec-check">
       <div class="checklist-header">
         <h2 id="sec-check">마지막 확인 체크리스트</h2>
         <span class="checklist-progress" id="checklist-progress" aria-live="polite">0 / 13 완료</span>
@@ -1712,20 +3153,379 @@
         <li><label><input type="checkbox"> <span><strong>연습 완료:</strong> K-7 인증서 PC 점검에서 실결제 없이 «연습 완료»를 확인했습니다.</span></label></li>
         <li><label><input type="checkbox"> <span><strong>초안 발송:</strong> K-8에서 서류 3종(품의서·견적서·결제영수증)이 붙은 쿨메신저 초안을 확인했습니다.</span></label></li>
         <li><label><input type="checkbox"> <span><strong>옥션(옥션에서도 살 때만):</strong> K-9에서 옥션 견적서 연습(주문서까지)이 «✓ 연습: 주문서까지 열었습니다» 로 끝났습니다.</span></label></li>
-        <li><label><input type="checkbox"> <span><strong>실결제는 사람이:</strong> [결제하기]·카드번호·인증서 비밀번호 입력은 항상 사람이 직접 한다는 원칙을 확인했습니다.</span></label></li>
+        <li><label><input type="checkbox"> <span><strong>비밀번호·결제 원칙 확인:</strong> 승인(«진행») 없이 결제하지 않으며, 비밀번호는 AI에게 알려 주지 않고 직접 입력하거나 위젯(윈도우 자격 증명)에만 직접 저장해 쓰는 원칙과, 자동 결제 시 낮은 한도에서 소액부터 시험하는 순서를 확인했습니다.</span></label></li>
       <li><label><input type="checkbox"> <span><strong>고정 버전 설치:</strong> <code class="inline">pip install -r requirements.txt</code>(또는 <code class="inline">설치.ps1</code>)로 버전이 고정된 도구를 설치하고 <code class="inline">pip check</code> 통과를 확인했습니다.</span></label></li>
-        <li><label><input type="checkbox"> <span><strong>품의서 제출 기준 확인:</strong> 결재 완료·전체 쪽 포함·마지막 결재일 표시, 체크칸(«결재가 끝났고 모든 쪽이 들어 있습니다»), 중복 품의번호 시 «확인필요» 규칙을 확인했습니다.</span></label></li>
+        <li><label><input type="checkbox"> <span><strong>품의서 제출 기준 확인:</strong> 결재 완료·전체 쪽 포함·마지막 결재일 표시, 체크칸(«올리는 지출품의서는 결재가 모두 끝난 문서이고, 모든 쪽이 들어 있습니다»), 중복 품의번호 시 «확인필요» 규칙을 확인했습니다.</span></label></li>
         <li><label><input type="checkbox"> <span><strong>전체 연습과 뒤정리 완료:</strong> 장바구니 → 견적서 → 접수 → 수집·검증 → 위젯 승인 → 결제 직전 멈춤 뒤, <strong>승인 기록·임시 담당자 이름 비우기</strong>와 <strong>시트 연습 건 삭제</strong>까지 마쳤습니다.</span></label></li>
         <li><label><input type="checkbox"> <span><strong>보안·화면 공유 주의:</strong> 개인정보·접수코드·열쇠·확인코드·카드정보를 AI 대화와 화면 공유에 노출하지 않는 원칙을 확인했습니다.</span></label></li>
       </ul>
-    </section>
+    </section></div></div>
+<div class="pane" id="pane-payer"><div class="pane-head">💳 결제 담당자 안내 — 승인·결제 진행·서류 확인</div><details class="chapter" id="chap3" open>
+<summary><div class="summary-left"><span class="chapter-code">3장</span><span class="chapter-title">결제 담당 선생님 — 승인·결제 진행·서류</span></div>
+<div class="summary-right"><span class="time-badge">약 15분</span><span class="chevron" aria-hidden="true">▼</span></div></summary>
+<div class="chapter-body"><div id="ch3" class="chbox">
+<div class="wrap">
+  <header class="hero">
+    <span class="badge">품의결제 AI 에이전트 키트 · 3장 (결제 담당 선생님용)</span>
+    <h1>결제 담당 선생님 안내: 승인·한도·결제 진행·서류 확인하기</h1>
+    <p>쿨메신저 승인 요청을 보고 «진행» 답장을 보내는 법부터, 한도·일시정지, 결제 진행(자동 결제·직접 입력), 서류 3종 확인, 월별 보고서까지 정리했습니다.</p>
+    <div class="meta-grid">
+      <div class="meta-item">
+        <strong>이 장은 누구를 위한 것인가</strong>
+        결제 승인을 결정하고 실제 카드 결제·서류 수령·한도 관리를 맡은 결제 담당 선생님 (예: 담당자A)
+      </div>
+      <div class="meta-item">
+        <strong>읽는 데 걸리는 시간</strong>
+        약 15분
+      </div>
+      <div class="meta-item">
+        <strong>끝나면 할 수 있는 것</strong>
+        승인 요청 쪽지 검토와 «진행» 답장, 위젯 한도·일시정지 관리, 안전한 결제 진행, 서류 3종 발송 확인, 접수 현황 보고서(CSV) 확인까지 할 수 있습니다.
+      </div>
+    </div>
+  </header>
 
-    <footer>
-      품의결제 키트
-    </footer>
-  </div>
+  <!-- 전체 흐름도 -->
+  <section class="card">
+    <h2 id="ch3-s1">한눈에 보는 업무 흐름 (3장: 내가 하는 단계)</h2>
+    <p>세 장 모두 같은 전체 업무 흐름입니다. 결제 담당 선생님은 진한 파란색으로 표시된 <strong>확인필요 검토 · 승인 요청 확인 · «진행» 답장 · 결제 진행 · 서류 3종 및 완료 확인</strong>을 맡습니다.</p>
+    <div class="flow-legend">
+      <span><span class="dot" style="background:#1d5773"></span>내가 하는 단계 (결제 담당 선생님)</span>
+      <span><span class="dot" style="background:#f7faf8;border:1.5px solid #cfdcd7"></span>품의한 선생님 / 결제용 PC 자동 처리 단계</span>
+    </div>
+    <div class="flow-wrap">
+      <svg viewBox="0 0 880 242" width="100%" role="img" aria-label="전체 업무 흐름도와 결제 담당 선생님 단계" style="min-width:680px;display:block">
+        <defs>
+          <marker id="arr3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#4d6265"/>
+          </marker>
+          <marker id="arrHi3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#1d5773"/>
+          </marker>
+        </defs>
 
-  <script>
+        <!-- 1행 -->
+        <rect x="15" y="28" width="128" height="64" rx="10" fill="#f7faf8" stroke="#cfdcd7" stroke-width="1.5"/>
+        <text x="79" y="54" text-anchor="middle" fill="#4d6265" font-size="13" font-weight="700">1. 접수</text>
+        <text x="79" y="72" text-anchor="middle" fill="#5a6f72" font-size="10">품의한 선생님</text>
+
+        <line x1="143" y1="60" x2="173" y2="60" stroke="#4d6265" stroke-width="1.6" marker-end="url(#arr3)"/>
+
+        <rect x="177" y="28" width="138" height="64" rx="10" fill="#f7faf8" stroke="#cfdcd7" stroke-width="1.5"/>
+        <text x="246" y="54" text-anchor="middle" fill="#4d6265" font-size="13" font-weight="700">2. 검증</text>
+        <text x="246" y="72" text-anchor="middle" fill="#5a6f72" font-size="10">결제용 PC 서류 대조</text>
+
+        <line x1="315" y1="60" x2="348" y2="60" stroke="#4d6265" stroke-width="1.6" marker-end="url(#arr3)"/>
+
+        <!-- 분기 3개 -->
+        <rect x="352" y="15" width="160" height="27" rx="7" fill="#eaf6ee" stroke="#2c7d4f" stroke-width="1.5"/>
+        <text x="432" y="33" text-anchor="middle" fill="#15492c" font-size="11.2" font-weight="700">3-A. 검증통과</text>
+
+        <rect x="352" y="47" width="160" height="29" rx="7" fill="#1d5773" stroke="#123c52" stroke-width="2"/>
+        <text x="432" y="66" text-anchor="middle" fill="#ffffff" font-size="11.2" font-weight="700">3-B. 확인필요 ★ 검토</text>
+
+        <rect x="352" y="81" width="160" height="27" rx="7" fill="#fdf1f0" stroke="#c94038" stroke-width="1.5"/>
+        <text x="432" y="99" text-anchor="middle" fill="#7a1c17" font-size="11.2" font-weight="700">3-C. 반려 → 알림·재접수</text>
+
+        <path d="M 512 29 L 540 29 L 540 60 L 560 60" fill="none" stroke="#4d6265" stroke-width="1.6" marker-end="url(#arr3)"/>
+        <path d="M 512 61 L 560 61" fill="none" stroke="#1d5773" stroke-width="1.6" stroke-dasharray="4 3"/>
+
+        <rect x="564" y="28" width="134" height="64" rx="10" fill="#f7faf8" stroke="#cfdcd7" stroke-width="1.5"/>
+        <text x="631" y="54" text-anchor="middle" fill="#4d6265" font-size="13" font-weight="700">4. 주문서 준비</text>
+        <text x="631" y="72" text-anchor="middle" fill="#5a6f72" font-size="10">결제용 PC</text>
+
+        <line x1="698" y1="60" x2="722" y2="60" stroke="#1d5773" stroke-width="2" marker-end="url(#arrHi3)"/>
+
+        <rect x="726" y="26" width="142" height="68" rx="10" fill="#1d5773" stroke="#123c52" stroke-width="2.2"/>
+        <text x="797" y="45" text-anchor="middle" fill="#fff3b5" font-size="10" font-weight="700">★ 수신 확인</text>
+        <text x="797" y="63" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="700">5. 승인 요청 쪽지</text>
+        <text x="797" y="79" text-anchor="middle" fill="#d8edf7" font-size="10">쿨메신저로 도착</text>
+
+        <!-- 1행→2행 -->
+        <path d="M 797 94 L 797 128 L 117 128 L 117 148" fill="none" stroke="#1d5773" stroke-width="2" marker-end="url(#arrHi3)"/>
+
+        <!-- 2행 -->
+        <rect x="30" y="152" width="175" height="72" rx="10" fill="#1d5773" stroke="#123c52" stroke-width="2.2"/>
+        <text x="117" y="172" text-anchor="middle" fill="#fff3b5" font-size="10" font-weight="700">★ 내가 하는 단계</text>
+        <text x="117" y="191" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">6. «진행» 답장</text>
+        <text x="117" y="208" text-anchor="middle" fill="#d8edf7" font-size="10">진행 번호 코드 금액</text>
+
+        <line x1="205" y1="188" x2="240" y2="188" stroke="#1d5773" stroke-width="2" marker-end="url(#arrHi3)"/>
+
+        <rect x="244" y="152" width="186" height="72" rx="10" fill="#1d5773" stroke="#123c52" stroke-width="2.2"/>
+        <text x="337" y="172" text-anchor="middle" fill="#fff3b5" font-size="10" font-weight="700">★ 승인 뒤 결제 진행</text>
+        <text x="337" y="191" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">7. 결제 (자동 / 직접)</text>
+        <text x="337" y="208" text-anchor="middle" fill="#d8edf7" font-size="10">자동 결제 또는 위젯 직접 입력</text>
+
+        <line x1="430" y1="188" x2="465" y2="188" stroke="#1d5773" stroke-width="2" marker-end="url(#arrHi3)"/>
+
+        <rect x="469" y="152" width="175" height="72" rx="10" fill="#1d5773" stroke="#123c52" stroke-width="2.2"/>
+        <text x="556" y="172" text-anchor="middle" fill="#fff3b5" font-size="10" font-weight="700">★ 3종 서류 확인</text>
+        <text x="556" y="191" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">8. 서류 발송</text>
+        <text x="556" y="208" text-anchor="middle" fill="#d8edf7" font-size="10">품의서·견적서·영수증 수신</text>
+
+        <line x1="644" y1="188" x2="679" y2="188" stroke="#1d5773" stroke-width="2" marker-end="url(#arrHi3)"/>
+
+        <rect x="683" y="152" width="180" height="72" rx="10" fill="#1d5773" stroke="#123c52" stroke-width="2.2"/>
+        <text x="773" y="172" text-anchor="middle" fill="#fff3b5" font-size="10" font-weight="700">★ 상태·보고서 확인</text>
+        <text x="773" y="191" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">9. 결제완료</text>
+        <text x="773" y="208" text-anchor="middle" fill="#d8edf7" font-size="10">시트 완료 · 현황 보고서</text>
+      </svg>
+    </div>
+    <p style="font-size:0.88rem;color:var(--muted);margin-top:6px">※ 안전 원칙: 승인 결정(«진행» 답장)은 결제 담당 선생님만 하며, 답장 전에 서류와 금액을 반드시 눈으로 확인합니다. <strong>승인이 확인된 건에 한해</strong> 결제가 진행됩니다. 11번가에서 «자동 결제»와 감시 창을 켜 두었다면 답장만으로 끝까지 진행되고(비밀번호는 선생님이 위젯에서 이 PC의 윈도우 자격 증명에 직접 저장), 자동 결제를 껐거나 «사람이 입력» 방식(또는 옥션)이면 결제 담당 선생님이 결제용 PC 앞에서 직접 입력합니다. 승인이 없거나 금액·한도가 맞지 않으면 아무 단추도 누르지 않고 멈춥니다.</p>
+  </section>
+
+  <!-- 1단계: 승인 요청 쪽지 확인 & 진행 답장 -->
+  <section class="card">
+    <h2 id="ch3-s2">1단계. 쿨메신저 «결제 승인 요청»을 받고 «진행» 답장 쓰기</h2>
+    <p>결제용 PC에서 새 접수를 검증하고 승인 요청을 보내면, 결제 담당 선생님(예: <code>담당자A</code>)의 쿨메신저로 아래 같은 쪽지가 도착합니다.</p>
+
+    <div class="msg-sample"><strong>제목:</strong> [결제 승인 요청] 261201-001 11번가 21,500원
+
+결제 승인을 요청합니다.
+접수번호 261201-001 · 11번가 · 금액 21,500원
+
+확인코드는 4821 입니다 (30분 안에 사용).
+승인하시려면 아래 형식으로 답장해 주세요. <strong>마지막 금액은 복사하지 말고, 위 서류와 주문서를 확인한 뒤 숫자로 직접 적어 주세요.</strong>
+진행 261201-001 4821 &lt;금액 숫자&gt;
+
+서류(품의서·견적서)와 금액이 맞는지 확인한 뒤에만 답장해 주세요. 다른 말을 섞으면 승인되지 않습니다.</div>
+
+    <h3>답장 전에 반드시 확인할 4가지</h3>
+    <ol class="step-list">
+      <li><strong>접수번호와 쇼핑몰:</strong> 내가 확인한 건(예: <code>261201-001</code>, 11번가 또는 옥션)이 맞는지 봅니다.</li>
+      <li><strong>서류·금액 일치 여부:</strong> 지출품의서(결재 완료)와 견적서의 금액이 맞고, 결제 예정 금액이 품의금액 이하인지 봅니다.</li>
+      <li><strong>«확인필요» 건이라면 사유 먼저 검토:</strong> 품목 누락·결재란 확인·품의서 중복 접수 같은 사유가 적혀 있으면, 원본 서류를 직접 보고 진행해도 되는지 판단합니다. 문제가 있으면 답장하지 말고 반려 처리합니다.</li>
+      <li><strong>11번가와 옥션에 나눠 산 건이라면:</strong> <strong>한 쇼핑몰씩 차례로</strong> 승인합니다. (11번가 승인·결제를 끝낸 뒤 옥션 승인 요청을 받습니다. 금액은 각 쇼핑몰 주문서의 최종 결제금액을 적습니다.)</li>
+    </ol>
+
+    <h3>«진행» 답장 쓰는 법 (금액은 반드시 직접 다시 적습니다)</h3>
+    <p>확인이 끝나면 쿨메신저 답장 칸에 <strong>딱 한 줄</strong>만 적어 보냅니다. (예시 값입니다.)</p>
+    <div class="reply-box">진행 261201-001 4821 21500</div>
+    <ul>
+      <li><strong>순서:</strong> <code>진행</code> (띄어쓰기) <code>접수번호</code> (띄어쓰기) <code>4자리 확인코드</code> (띄어쓰기) <code>금액 숫자</code></li>
+      <li><strong>금액은 직접 타이핑:</strong> 금액을 잘못 보고 승인하는 사고를 막기 위해 요청 쪽지에는 금액 자리가 비어 있습니다. 서류·주문서 금액을 확인한 뒤 숫자로 직접 적으세요. (<code>21500</code> 또는 <code>21,500원</code> 모두 인식됩니다.)</li>
+      <li><strong>다른 말을 섞지 마세요:</strong> «진행 261201-001 4821 21500 부탁해요»처럼 다른 글자를 붙이면 안전장치(<code>order_guard</code>)가 거절합니다.</li>
+      <li><strong>안전 규칙 4가지:</strong> ① 위젯에 등록된 <strong>결제 담당자 1명</strong>이 보낸 답장만 인정합니다. ② 확인코드 <strong>유효 시간(기본 30분)</strong>이 지나면 새로 요청해야 합니다. ③ 코드나 금액을 <strong>3번 틀리면 그 건의 승인이 자동 무효</strong>가 됩니다. ④ 승인은 <strong>1회용</strong>이라 한 번 결제가 끝나면 다시 쓸 수 없습니다.</li>
+    </ul>
+
+    <div class="box box-info">
+      <strong>결제용 PC에서 답장을 확인하는 버튼:</strong> 위젯에서 <strong>[승인 요청 보내기 · «진행» 답장 확인 (쿨메신저)…]</strong>을 누른 뒤 <strong>[«진행» 답장 확인]</strong>을 누르면 받은 답장을 검사해 «✓ 승인됨 — 접수 261201-001 · 11번가 · 21,500원»처럼 결과만 보여 줍니다. (터미널: <code>.\.venv\Scripts\python.exe -X utf8 order_notify.py 확인</code>) 11번가에서 <strong>«자동 결제 감시 켜기 (검은 창)»</strong>가 켜져 있는 동안에는 20초마다 자동으로 답장을 확인하므로 이 버튼을 따로 누르지 않아도 됩니다.
+    </div>
+  </section>
+
+  <!-- 2단계: 한도와 일시정지 관리 -->
+  <section class="card">
+    <h2 id="ch3-s3">2단계. 위젯에서 건당 한도·하루 한도·일시정지 관리하기</h2>
+    <p>결제용 PC에서 <code>위젯_열기.bat</code>을 더블클릭하면 화면 맨 위에 <strong>«품의결제 AI 에이전트»</strong> 창이 뜹니다. 여기서 한도와 일시정지를 언제든 바꿀 수 있습니다.</p>
+
+    <div class="grid-2">
+      <div class="sub-card">
+        <h3>① 건당 한도 · 하루 한도 설정</h3>
+        <ul>
+          <li><strong>건당 상한 (원):</strong> 한 번에 승인할 수 있는 최대 금액 (기본 <code>500000</code>원)</li>
+          <li><strong>하루 합계 상한 (원):</strong> 하루 동안 승인할 수 있는 총액 (기본 <code>1000000</code>원)</li>
+          <li><strong>하루 건수 상한 (건):</strong> 하루 최대 승인 건수 (기본 <code>5</code>건)</li>
+          <li><strong>확인코드 유효 시간 (분):</strong> 승인 요청 후 답장 제한 시간 (기본 <code>30</code>분)</li>
+        </ul>
+        <p style="margin:0">숫자를 고친 뒤 맨 아래 초록색 <strong>[저장]</strong>을 눌러야 다음 «진행»부터 반영됩니다. (건당 상한은 하루 합계 상한보다 클 수 없습니다.) <strong>처음 값(건당 50만 원·하루 100만 원·하루 5건)</strong>은 작게 시작하는 값입니다. 특히 <strong>자동 결제를 처음 켤 때는 건당·하루 한도를 더 낮게 두고 소액 한 건으로 시험한 뒤</strong> 조금씩 올리세요. 자동 결제가 학교 회계 기준과 맞는지 먼저 <strong>행정실과 정해 두시고</strong>, 학교 기준보다 큰 값은 넣지 마세요.</p>
+      </div>
+
+      <div class="sub-card">
+        <h3>② 일시정지 (긴급 멈춤 버튼)</h3>
+        <ul>
+          <li>위젯 가운데의 <strong>일시정지 (켜 두면 모든 «진행» 이 거절됩니다)</strong> 체크칸을 누르면 <strong>즉시</strong> 반영됩니다. 일시정지를 켜면 <strong>자동 결제도 시작되지 않고 멈춥니다.</strong></li>
+          <li>위쪽 상태가 주황색 <strong>● 품의결제 AI 에이전트 일시정지</strong>로 바뀝니다.</li>
+          <li><strong>언제 켜나요?</strong> 출장·연가로 자리를 비울 때, 이상한 승인 요청이 왔을 때, 점검할 때 바로 켜 두세요. (자동 결제 감시 검은 창을 닫아도 자동 결제가 즉시 멈춥니다.)</li>
+          <li>다시 시작할 때는 체크를 풀면 초록색 <strong>● 품의결제 AI 에이전트 운영중</strong>으로 돌아옵니다.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3단계: 승인 뒤 실제 결제 진행 -->
+  <section class="card">
+    <h2 id="ch3-s4">3단계. 승인 뒤 실제 결제 진행 (자동 결제 · 직접 입력)</h2>
+    <p>승인(«진행») 답장 뒤 결제가 진행되는 방법은 결제용 PC에서 <strong>«자동 결제»를 켠 경우</strong>와 <strong>끈 경우(또는 «사람이 입력» 방식·옥션)</strong>로 나뉩니다. 어느 쪽이든 <strong>답장 전에 서류와 금액을 눈으로 확인하는 일은 결제 담당 선생님이 직접</strong> 하십니다.</p>
+
+    <h3>가. 11번가 «자동 결제»를 켠 경우 (답장만 보내면 끝 · PC 앞에 없어도 됨)</h3>
+    <ol class="step-list">
+      <li><strong>할 일은 «진행» 답장 보내기까지:</strong> 결제 담당자가 결제용 PC 앞에 있지 않아도 됩니다. 1단계에서 서류·금액을 확인하고 쿨메신저로 <code>진행 접수번호 확인코드 금액</code> 답장만 보내면 됩니다.</li>
+      <li><strong>결제용 PC가 끝까지 자동 진행:</strong> 결제용 PC에서 위젯의 <strong>«자동 결제 감시 켜기 (검은 창)»</strong>(<code>order_autopay.py</code>)가 켜져 있으면 <strong>20초마다</strong> 답장을 확인합니다. 아래 <strong>7가지 조건</strong>이 모두 맞으면 위젯 단추를 누르지 않아도 <strong>주문서 준비 → [결제하기] → 인증서 선택 → 저장된 비밀번호 입력 → [결제진행] → 서류 3종 발송</strong>까지 끝까지 진행됩니다.
+        <div class="box box-info">
+          <strong>자동 결제가 시작되는 7가지 조건:</strong> ① «진행» 승인 유효(담당자 본인·확인코드·금액 되묻기·만료·건당/하루 한도) ② 실결제 허용 켜짐 ③ 자동 결제 켜짐 ④ 결제 방식 «자동 입력» ⑤ 결제 비밀번호 저장됨 ⑥ 일시정지 아님 ⑦ 11번가 건.<br>
+          하나라도 맞지 않으면 아무것도 누르지 않고 멈추며, 아래 <strong>나. 방법</strong>(위젯 <strong>[승인된 11번가 건 결제 진행]</strong> 단추)으로 진행하면 됩니다. <strong>옥션은 자동 결제를 하지 않고 사람이 직접 합니다.</strong>
+        </div>
+      </li>
+      <li><strong>결과는 쿨메신저 쪽지로 확인:</strong> 결제가 끝나면 결제 담당자에게 <strong>«자동 결제 완료»</strong> 쪽지가 오고, 주문서 준비나 결제 도중 멈추면(주문서 금액과 승인 금액이 다르거나 화면이 바뀐 경우 등) <strong>«자동 결제 멈춤»</strong> 쪽지가 옵니다. <strong>한 승인으로는 한 번만 시도</strong>하므로 실패해도 같은 건을 다시 시도하지 않습니다. 기록(<code>order_autopay.log</code>)에는 접수번호와 결과만 남고 비밀번호는 남지 않습니다.</li>
+      <li><strong>알아 둘 점 (ISP 창·비밀번호 저장):</strong> 자동 입력은 결제창(ISP)이 <strong>«웹 화면»</strong>일 때만 됩니다(은행 보안 프로그램·가상 키패드 창이면 안 되므로 아래 <strong>나. 방법</strong>으로 진행하며, 첫날 <code>order_probe.py</code>로 확인합니다). 결제 비밀번호는 선생님이 위젯의 <strong>[결제 비밀번호 저장…]</strong> 단추를 눌러 뜨는 창에 직접 두 번 입력해 이 PC의 <strong>윈도우 자격 증명(keyring)</strong>에만 저장해 둡니다(나이스 인증서 비밀번호를 저장해 쓰는 것과 같은 방식, <strong>[지우기]</strong> 단추나 <code>order_secret.py 삭제</code>로 삭제 가능).</li>
+    </ol>
+
+    <h3>나. 자동 결제를 끈 경우 · «사람이 입력» 방식 · 옥션 (결제용 PC 앞에서 직접 진행)</h3>
+    <p>자동 결제를 껐거나, 결제 방식이 <strong>«사람이 입력»</strong>이거나, <strong>옥션</strong> 건이라면 예전처럼 결제용 PC 앞에서 위젯 단추를 누르고 인증서 선택과 결제비밀번호를 선생님이 직접 입력합니다.</p>
+
+    <ol class="step-list">
+      <li><strong>주문서 준비 (필요 시 직접 실행):</strong> PowerShell에서 아래 명령으로 주문서를 엽니다. (11번가는 장바구니 선택 → 연락처 추가 입력 → <strong>일반결제 → 비씨카드</strong> 선택까지, 옥션은 장바구니 선택 → <strong>신용/체크카드 → 비씨카드</strong> 선택까지 준비하고 멈춥니다.)
+        <pre><code># 11번가 주문서 준비 (연습으로 금액만 먼저 보려면 뒤에 --연습 추가)
+.\.venv\Scripts\python.exe -X utf8 order_pay.py 261201-001
+
+# 옥션 주문서 준비 (연습으로 먼저 보려면 뒤에 --연습 추가)
+.\.venv\Scripts\python.exe -X utf8 order_pay_auction.py 261201-001</code></pre>
+      </li>
+      <li><strong>결제 전 화면에서 눈으로 확인할 4가지:</strong> ① <strong>배송지</strong>(우리 학교 행정실) ② <strong>연락처 추가 입력</strong>(접수한 선생님 연락처) ③ <strong>최종 결제금액</strong>(내가 «진행»으로 승인한 금액과 정확히 일치하는지 — 다르면 멈춤) ④ <strong>결제수단</strong>(11번가는 일반결제 → 비씨카드, 옥션은 신용/체크카드 → 비씨카드).</li>
+      <li><strong>11번가 — 위젯 단추로 결제 진행:</strong> 연습할 때는 <strong>실결제 허용</strong>을 끈 채, 실제로 결제할 때만 <strong>실결제 허용</strong>을 켜고 위젯의 <strong>[승인된 11번가 건 결제 진행 (검은 명령 창이 열립니다)]</strong>을 누릅니다.
+        <div class="box box-warn">
+          <strong>실결제 문턱 5가지:</strong> ① 유효한 «진행» 승인 있음 ② 주문서 금액 = 승인 금액 ③ 위젯 «실결제 허용» 켜짐 ④ <code>--실결제</code> 실행 ⑤ 일시정지 아님 — 다섯 가지가 모두 맞을 때만 진행됩니다. 처음에는 <code>--실결제</code> 없이 «연습»으로 돌려 보세요. 연습 도중 «칸을 못 찾았습니다»처럼 멈추면 잘못하신 게 아닙니다. 화면을 누르지 말고 AI에게 «<code>order_probe.py</code> 로 확인해 줘»라고 하면 됩니다.
+        </div>
+      </li>
+      <li><strong>인증서 선택·비밀번호 직접 입력 («사람이 입력» 방식일 때):</strong> [결제하기] → 페이북 팝업 → [기타 결제] → [인증서 등록/결제]를 거쳐 <strong>«일반결제(ISP)»</strong> 창이 뜨면, 선생님이 직접 <strong>인증서 선택 → 결제비밀번호 입력 → [결제진행]</strong>을 누릅니다. (보안 키패드 창이어도 그대로 진행됩니다. 프로그램은 비밀번호를 읽거나 저장하지 않습니다. 자동 결제를 끄고 결제 방식을 «자동 입력»으로 둔 경우에는 저장된 비밀번호를 쓰거나 검은 창에서 비밀번호를 묻습니다.)</li>
+      <li><strong>옥션 결제 (항상 사람이 직접):</strong> 위젯의 [승인된 11번가 건 결제 진행] 버튼과 자동 결제는 11번가 전용입니다. 옥션은 <code>order_pay_auction.py</code>가 열어 둔 주문서에서 비씨카드 본인인증(이름·휴대폰)과 카드 정보·<strong>[결제하기]</strong>를 사람이 직접 끝냅니다.</li>
+      <li><strong>주문번호 확인:</strong> 결제가 끝나면 쇼핑몰 주문목록에서 <strong>주문번호</strong>(11번가는 숫자 12~20자리, 예: <code>2026120100000001</code>)를 확인해 둡니다. (옥션은 결제영수증을 PDF로 직접 저장해 둡니다.)</li>
+    </ol>
+  </section>
+
+  <!-- 4단계: 결제 뒤 서류 3종 발송 확인 + 접수자 알림 -->
+  <section class="card">
+    <h2 id="ch3-s5">4단계. 결제 뒤 서류 3종 발송 확인 &amp; 선생님께 알림 보내기</h2>
+    <p>결제가 끝나면 <strong>지출품의서 · 견적서 · 결제영수증</strong> 3종을 결제 담당자 쿨메신저로 묶어 보내고 시트에 «결제완료»를 기록합니다. <strong>11번가 자동 결제가 끝난 경우</strong>에는 서류 3종 발송까지 이어지고 «자동 결제 완료» 쪽지가 오므로 아래 <strong>«발송 뒤 꼭 확인할 3가지»</strong>만 확인하시면 됩니다. 수동으로 결제했거나 옥션 건인 경우에는 <strong>반드시 <code>--초안</code>으로 먼저 확인</strong>한 뒤 보냅니다.</p>
+
+    <h3>① 초안 확인 후 발송하기 (11번가 / 옥션)</h3>
+    <pre><code># 11번가 — 먼저 --초안 으로 쿨메신저 창 확인 (초안 창에서 바로 보내지 마세요!)
+.\.venv\Scripts\python.exe -X utf8 order_done.py 261201-001 --주문번호 2026120100000001 --초안
+
+# 3종 첨부·받는 사람·제목이 맞으면 --초안 만 빼고 실행해 실제 발송
+.\.venv\Scripts\python.exe -X utf8 order_done.py 261201-001 --주문번호 2026120100000001</code></pre>
+    <p>옥션 건(또는 11번가·옥션 나눠 산 건의 옥션 부분)은 저장해 둔 옥션 영수증 PDF 경로를 <code>--영수증파일</code>로 지정합니다.</p>
+    <pre><code># 옥션 — --초안 확인 후 --초안 빼고 발송
+.\.venv\Scripts\python.exe -X utf8 order_done.py 261201-001 --몰 auction --주문번호 2026120100000001 --영수증파일 C:\경로\옥션영수증.pdf --초안
+.\.venv\Scripts\python.exe -X utf8 order_done.py 261201-001 --몰 auction --주문번호 2026120100000001 --영수증파일 C:\경로\옥션영수증.pdf</code></pre>
+
+    <div class="box box-ok">
+      <strong>발송 뒤 꼭 확인할 3가지:</strong>
+      <ol style="margin:6px 0 0;padding-left:20px">
+        <li>쿨메신저 보낸/받은 쪽지에 <strong>첨부 파일 3종(지출품의서·견적서·결제영수증)</strong>이 모두 잘 열리고, 영수증 결제금액이 견적서 총액과 맞는지 봅니다.</li>
+        <li>접수 시트 [접수] 탭에서 해당 접수번호 상태가 <strong>결제완료</strong>로 바뀌었는지 확인합니다. (11번가·옥션 나눠 산 건은 <strong>두 몰 모두 발송</strong>해야 결제완료가 됩니다.)</li>
+        <li>위젯의 <strong>[승인 요청 보내기 · «진행» 답장 확인 (쿨메신저)…]</strong> 창 아래쪽에서 <strong>[접수자 알림 쓰기 (보내지 않음, 한 통씩)]</strong> 또는 <strong>[바로 보내기]</strong>를 눌러 품의한 선생님께 «결제 완료» 알림을 보냅니다.</li>
+      </ol>
+    </div>
+    <p style="font-size:0.9rem;color:var(--muted)">※ <code>--초안</code> 실행이 끝나면 임시 원본 파일이 지워지므로, 초안 창에서 직접 [보내기]를 누르지 말고 반드시 <code>--초안</code>을 뺀 명령으로 다시 실행해 발송하세요.</p>
+  </section>
+
+  <!-- 5단계: 접수 현황 보고서 -->
+  <section class="card">
+    <h2 id="ch3-s6">5단계. 접수 현황 보고서 확인하기 (엑셀 CSV 저장)</h2>
+    <p>접수를 검증하고 결제할 때마다 <strong>개인정보(이름·전화번호·접수코드·주문번호·카드 정보)가 없는 기록</strong>이 결제용 PC에 자동으로 쌓입니다. (CSV는 엑셀에서 표로 바로 열리는 파일 형식입니다.)</p>
+    <ol class="step-list">
+      <li><strong>이번 달 보고서 보기 (위젯):</strong> 위젯에서 <strong>[이번 달 접수 현황 보고서 (엑셀 파일로 저장)]</strong> 단추를 누릅니다.</li>
+      <li>화면에 이번 달 접수 건수, 견적 총액, 판정별 건수(검증통과·확인필요·반려), 확인필요·반려 사유 분류가 뜨고, 엑셀용 CSV 파일이 결제용 PC 설정 폴더의 <code>보고서</code> 폴더에 저장됩니다.</li>
+      <li>보고서와 CSV에는 <strong>결제 단계(주문서준비 → 결제완료 → 서류발송)</strong>, 결제 금액·시각, 결제 금액이 품의금액을 넘은 건 경고까지 함께 정리됩니다.</li>
+      <li><strong>다른 달이나 전체 기간 보기 (PowerShell):</strong>
+        <pre><code># 특정 달 보고서 + CSV 저장
+.\.venv\Scripts\python.exe -X utf8 order_report.py --월 2026-12 --csv
+
+# 처음부터 지금까지 전체 보고서 + CSV 저장
+.\.venv\Scripts\python.exe -X utf8 order_report.py --전체 --csv</code></pre>
+      </li>
+    </ol>
+    <p style="font-size:0.9rem;color:var(--muted)">※ 옥션 건은 결제 완료 화면을 프로그램이 읽지 않으므로 <code>order_done.py</code>로 서류를 보낼 때 «결제완료»와 «서류발송»이 함께 기록됩니다(금액은 견적서 총합계 기준).</p>
+  </section>
+
+  <!-- 지금 확인 체크리스트 -->
+  <section class="card">
+    <h2 id="ch3-s7">지금 확인 체크리스트</h2>
+    <ul class="checklist">
+      <li><label><input type="checkbox"><span>위젯 상태가 초록색 <strong>● 품의결제 AI 에이전트 운영중</strong>이고, 결제 담당자 칸에 내 쿨메신저 표시 이름이 정확히 적혀 있다.</span></label></li>
+      <li><label><input type="checkbox"><span>위젯의 건당 상한·하루 합계 상한·하루 건수 상한이 학교 기준과 맞고, <strong>«진행» 에 금액을 다시 적게 함</strong>이 켜져 있다.</span></label></li>
+      <li><label><input type="checkbox"><span>«진행» 답장을 보내기 전에 <strong>서류와 금액을 반드시 눈으로 확인</strong>하고, 답장 금액은 복사하지 않고 숫자로 직접 적는다.</span></label></li>
+      <li><label><input type="checkbox"><span>수동 결제(자동 결제를 끈 경우·«사람이 입력»·옥션)일 때는 주문서에서 <strong>배송지·연락처·최종 결제금액·비씨카드</strong> 네 가지를 눈으로 확인한다.</span></label></li>
+      <li><label><input type="checkbox"><span>결제비밀번호는 AI에게 절대 알려 주지 않는다. 자동 결제를 껐거나 «사람이 입력» 방식이면 내가 직접 입력하고, 자동 결제를 쓸 때는 위젯 «결제 비밀번호 저장…»으로 이 PC의 윈도우 자격 증명에만 직접 저장한다. 승인(«진행») 없는 건은 결제하지 않는다.</span></label></li>
+      <li><label><input type="checkbox"><span>결제 후 쿨메신저 첨부 3종과 시트 «결제완료»를 확인한다. (11번가 자동 결제는 «자동 결제 완료» 쪽지와 3종 확인, 수동 결제·옥션은 <code>order_done.py</code>를 <strong><code>--초안</code>으로 먼저 확인</strong>한 뒤 발송)</span></label></li>
+      <li><label><input type="checkbox"><span>자리를 비우거나 이상한 요청이 오면 위젯의 <strong>일시정지</strong>를 바로 켤 수 있고(일시정지를 켜면 자동 결제도 멈춤), 자동 결제 감시 창을 닫아도 즉시 멈춘다는 점을 안다.</span></label></li>
+    </ul>
+  </section>
+
+  <!-- 자주 막히는 곳 -->
+  <section class="card">
+    <h2 id="ch3-s8">자주 막히는 곳</h2>
+    <div class="box box-info">
+      <strong>잘못하신 게 아닙니다.</strong> 승인 거절이나 멈춤 메시지는 잘못된 결제를 막는 안전장치가 정상 작동했다는 뜻입니다. 아래 표를 보고 차근차근 해결하세요.
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th style="width:29%">증상 / 화면 문구</th><th style="width:31%">원인</th><th>해결 방법</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>승인 권한자가 아닙니다</code></td>
+            <td>위젯에 등록된 «결제 담당자» 이름과 쿨메신저 발신자 이름이 다릅니다.</td>
+            <td>위젯의 «결제 담당자» 칸을 쿨메신저 표시 이름 그대로 고치고 <strong>[저장]</strong>을 누릅니다.</td>
+          </tr>
+          <tr>
+            <td><code>형식이 «진행 접수번호 확인코드 금액» 이 아닙니다</code></td>
+            <td>답장에 «부탁합니다» 같은 다른 말이 섞였거나 띄어쓰기·순서가 틀렸습니다.</td>
+            <td>다른 말 없이 <code>진행 261201-001 4821 21500</code>처럼 한 줄만 정확히 보냅니다.</td>
+          </tr>
+          <tr>
+            <td><code>확인코드가 만료되었습니다</code> 또는 <code>3회 틀려 … 무효</code></td>
+            <td>유효 시간(기본 30분)이 지났거나 코드·금액을 3번 틀렸습니다.</td>
+            <td>위젯의 [승인 요청 보내기…]에서 해당 건의 <strong>새 승인 요청</strong>을 만들고 새 확인코드로 답장합니다.</td>
+          </tr>
+          <tr>
+            <td><code>건당 한도 / 하루 한도를 넘습니다</code></td>
+            <td>위젯에 설정된 한도를 초과했습니다.</td>
+            <td>정당한 학교 지출이면 위젯에서 한도를 조정하고 <strong>[저장]</strong>한 뒤 다시 승인 요청을 만듭니다.</td>
+          </tr>
+          <tr>
+            <td>주문서 금액이 승인 금액과 다르거나 품의금액을 넘음</td>
+            <td>할인 쿠폰 변동이나 상품 가격 변동으로 금액이 달라졌습니다.</td>
+            <td>결제를 멈춥니다. 품의금액 이하이면 새 금액으로 승인을 다시 받고, 품의금액 초과면 반려 안내를 합니다.</td>
+          </tr>
+          <tr>
+            <td>결제영수증 PDF 저장이 멈추거나 주문번호를 못 찾음</td>
+            <td>11번가 전용 크롬 로그인이 풀렸거나 주문번호(12~20자리) 오타, 최근 60일 밖 주문입니다.</td>
+            <td>전용 크롬 로그인과 주문번호를 확인합니다. 계속 안 되면 영수증 팝업에서 직접 [PDF로 저장]해 3종을 첨부할 수 있습니다.</td>
+          </tr>
+          <tr>
+            <td>쿨메신저에 <code>[중단]</code>·<code>[경고]</code>인데 시트가 <code>결제완료</code></td>
+            <td>메신저 전송이 불확실한 상태에서 완료가 기록됐을 수 있습니다.</td>
+            <td>결제를 다시 하지 마세요! 쿨메신저 보낸 기록과 수신함을 먼저 보고, 실제로 안 갔을 때만 3종을 다시 보냅니다.</td>
+          </tr>
+          <tr>
+            <td>결제창 버튼이 달라 멈추고 «사람이 이어서 하세요» 표시</td>
+            <td>11번가/페이북 팝업 화면 문구가 바뀌었습니다.</td>
+            <td><strong>잘못하신 게 아닙니다.</strong> 화면에서 사람이 이어서 인증서 선택·비밀번호·[결제진행]을 마치시면 됩니다. (관리자에게 화면 캡처로 보정 요청)</td>
+          </tr>
+          <tr>
+            <td>쿨메신저로 <code>자동 결제 멈춤</code> 쪽지가 왔어요</td>
+            <td>7가지 조건 중 하나가 안 맞았거나, 주문서 금액과 승인 금액이 다르거나, 11번가 로그인 풀림·결제창 변화로 안전장치가 멈춘 것입니다.</td>
+            <td><strong>잘못하신 게 아닙니다.</strong> 한 승인으로는 한 번만 시도하므로 이중 결제되지 않습니다. <code>order_autopay.log</code>(접수번호와 결과만 남음)와 11번가 전용 크롬 화면을 확인하세요. <strong>결제 도중 멈췄다면 먼저 11번가 주문내역에서 결제됐는지 확인</strong>하세요(이중 결제 방지). 주문서 준비에서 멈췄다면 주문서를 연 뒤 유효 시간 안에 위젯 <strong>[승인된 11번가 건 결제 진행]</strong> 단추로 이어서 진행할 수 있고, 결제 도중 멈춰 1회용 승인이 이미 사용됐다면 결제되지 않은 것을 확인한 뒤 새 승인을 받아 진행하세요.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 하면 안 되는 것 -->
+  <section class="danger-box">
+    <h2 id="ch3-s9">절대 하면 안 되는 것</h2>
+    <ul>
+      <li><strong>승인 확인코드를 채팅·메신저·전화로 아무에게도 알려 주지 마세요.</strong> 확인코드는 결제 담당자 본인이 «진행» 답장에 쓸 때만 사용합니다.</li>
+      <li><strong>결제비밀번호·카드번호·인증서 이름·비밀번호를 AI 대화창, PowerShell 명령줄, 메모장, 메신저, 화면 캡처에 적거나 남기지 마세요.</strong> (자동 결제용 비밀번호는 반드시 위젯의 [결제 비밀번호 저장…] 단추를 눌러 뜨는 창이나 <code>order_secret.py</code> 실행 창에만 직접 입력합니다.)</li>
+      <li><strong>서류와 금액을 보지 않고 «진행» 답장을 보내거나, 요청 쪽지의 금액을 확인 없이 그대로 복사해 쓰지 마세요.</strong></li>
+      <li><strong>AI에게 [삭제]·[결제취소]·[결재취소] 버튼을 누르게 하거나, 승인(«진행») 없이 [결제하기]·[결제진행]을 누르게 하지 마세요.</strong></li>
+      <li><strong><code>order_done.py --초안</code>으로 열린 쿨메신저 창에서 바로 [보내기]를 누르지 마세요.</strong> (초안 종료 시 임시 파일이 정리됩니다. 확인 후 <code>--초안</code> 없이 실행해 발송합니다.)</li>
+      <li><strong>전송 결과가 애매하다고 결제를 두 번 진행하지 마세요.</strong> 먼저 11번가·옥션 주문목록과 쿨메신저 보낸 기록을 확인합니다.</li>
+      <li><strong>접수 시트(구글 드라이브)와 파일 폴더를 다른 사람에게 공유하지 마세요.</strong></li>
+    </ul>
+  </section>
+
+  
+</div>
+</div></div></details></div>
+<footer>품의결제 키트</footer>
+</div>
+<script>
     (function () {
       var liveRegion = document.getElementById('copy-live');
 
@@ -1843,5 +3643,33 @@
       }
     })();
   </script>
-</body>
-</html>
+<script>
+(function(){
+var ds=function(){return document.querySelectorAll('details.chapter')};
+function all(o){ds().forEach(function(d){d.open=o})}
+document.getElementById('fx-ex').onclick=document.getElementById('ex').onclick=function(){all(true)};
+document.getElementById('fx-co').onclick=document.getElementById('co').onclick=function(){all(false)};
+document.getElementById('menu-btn').onclick=function(){document.body.classList.toggle('menu')};
+function setRole(r,go){document.body.setAttribute('data-role',r);try{localStorage.setItem('kit-role',r)}catch(e){}
+ if(go){var p=document.getElementById(r==='all'?'pane-drafter':'pane-'+r);setTimeout(function(){if(p)p.scrollIntoView({behavior:'smooth',block:'start'})},30)}
+ spy()}
+document.querySelectorAll('[data-role]').forEach(function(b){if(b.tagName==='BUTTON')b.addEventListener('click',function(){setRole(b.getAttribute('data-role'),true)})});
+var links=[].slice.call(document.querySelectorAll('.sidebar a[data-t]'));
+links.forEach(function(a){a.addEventListener('click',function(e){
+ var o=a.getAttribute('data-open'); if(o){var d=document.getElementById(o); if(d)d.open=true}
+ document.body.classList.remove('menu');
+ var t=document.getElementById(a.getAttribute('data-t')); if(t){e.preventDefault();setTimeout(function(){t.scrollIntoView({behavior:'smooth',block:'start'})},30)}
+})});
+function vis(el){return el&&el.getClientRects().length>0}
+function spy(){var cur=-1;links.forEach(function(a){a.classList.remove('on')});
+ for(var i=0;i<links.length;i++){var t=document.getElementById(links[i].getAttribute('data-t'));if(!vis(t))continue;
+  var h=t.tagName==='H2'?(t.closest('section')||t):t; if(h.getBoundingClientRect().top<=170)cur=i}
+ if(cur<0)cur=0; links[cur].classList.add('on');
+ var el=links[cur],sb=document.querySelector('.sidebar');if(vis(el)){var r=el.getBoundingClientRect(),q=sb.getBoundingClientRect();if(r.top<q.top+40||r.bottom>q.bottom-20)sb.scrollTop+=r.top-q.top-120}}
+window.addEventListener('scroll',spy,{passive:true});
+var q=(location.hash.match(/role=(\w+)/)||[])[1];var sv=null;try{sv=localStorage.getItem('kit-role')}catch(e){}
+var r0=q||sv; if(r0&&/^(drafter|pc|payer|all)$/.test(r0))document.body.setAttribute('data-role',r0);
+spy();
+})();
+</script>
+</body></html>

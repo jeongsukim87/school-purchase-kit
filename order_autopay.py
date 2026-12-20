@@ -1,0 +1,233 @@
+# -*- coding: utf-8 -*-
+r"""자동 결제 — 결제 담당자가 쿨메신저로 «진행» 답장을 보내면, 위젯 단추 없이 11번가 결제를 끝까지 진행한다.
+
+  .\.venv\Scripts\python.exe -X utf8 order_autopay.py            감시 시작 (이 창을 켜 두는 동안 20초마다 «진행» 답장을 본다. 끄려면 Ctrl+C)
+  .\.venv\Scripts\python.exe -X utf8 order_autopay.py --한번     한 번만 확인하고 끝낸다
+  .\.venv\Scripts\python.exe -X utf8 order_autopay.py --selftest
+
+켜져 있어도 아래가 모두 맞아야만 결제한다 (하나라도 아니면 아무것도 누르지 않고, 위젯 단추로 진행하면 된다):
+  ① «진행» 승인이 order_guard.verify_approval 에서 ok (담당자 본인·확인코드·금액 되묻기·만료·한도)
+  ② 위젯 «실결제 허용» 켜짐  ③ 위젯 «자동 결제» 켜짐 (기본 꺼짐)  ④ 결제 방식 «자동 입력»
+  ⑤ 결제 비밀번호가 보관돼 있음 (order_secret.py)  ⑥ 일시정지 아님  ⑦ 11번가 건 (옥션은 사람이)
+  그리고 order_pay.py(주문서 준비)와 order_checkout.py(금액 일치 확인·승인 1회 사용)의 기존 안전장치를 그대로 지난다.
+한 승인으로는 한 번만 시도한다 (실패해도 같은 건을 다시 시도하지 않는다). 결과는 결제 담당자에게 쿨메신저로 알린다.
+기록(order_autopay.log)에는 접수번호와 결과 글자만 남긴다 — 이름·금액 외 개인정보·비밀번호는 남기지 않는다.
+"""
+import argparse
+import json
+import msvcrt
+import os
+import subprocess
+import sys
+import tempfile
+import time
+from datetime import datetime, timedelta
+from pathlib import Path
+
+import order_guard
+import order_secret
+
+HERE = Path(__file__).resolve().parent
+CONFIG_DIR = order_guard.CONFIG_DIR
+KEEP_DAYS = 14
+
+
+def _paths():
+    return CONFIG_DIR / "order_autopay_done.json", CONFIG_DIR / "order_autopay.log", CONFIG_DIR / "order_autopay.lock"
+
+
+def _done():
+    try:
+        return json.loads(_paths()[0].read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def _mark(no):
+    d = _done()
+    cut = (datetime.now() - timedelta(days=KEEP_DAYS)).isoformat()
+    d[no] = datetime.now().isoformat()
+    d = {k: v for k, v in d.items() if v >= cut}
+    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+    tmp = _paths()[0].with_suffix(".tmp")
+    tmp.write_text(json.dumps(d), encoding="utf-8")
+    tmp.replace(_paths()[0])
+
+
+def _log(msg):
+    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+    with _paths()[1].open("a", encoding="utf-8") as f:
+        f.write(f"{datetime.now():%Y-%m-%d %H:%M:%S} {msg}\n")
+    print(msg, flush=True)
+
+
+def blocker():
+    return order_guard.auto_pay_blocker(order_guard._cfg(), order_secret.exists())
+
+
+def _run(args, timeout):
+    """키트 파이썬으로 다른 스크립트를 돌려 (종료코드, 출력) 을 돌려준다. 출력은 로그에 통째로 남기지 않는다."""
+    try:
+        r = subprocess.run([sys.executable, "-X", "utf8", *args], cwd=str(HERE), capture_output=True,
+                           text=True, encoding="utf-8", errors="replace", timeout=timeout)
+        return r.returncode, (r.stdout or "") + (r.stderr or "")
+    except subprocess.TimeoutExpired:
+        return 124, "시간 초과"
+
+
+def _result_line(out):
+    """스크립트 출력에서 사람이 읽을 결과 한 줄(마지막 ✓/✗/결과 문장)을 뽑는다."""
+    lines = [l.strip() for l in out.splitlines() if l.strip() and not l.startswith("RESULT_JSON=") and not l.startswith("▶")]
+    return lines[-1][:160] if lines else "(출력 없음)"
+
+
+def _tell(title, body):
+    """결제 담당자에게 쿨메신저로 결과를 알린다 (실패해도 결제 흐름은 막지 않는다)."""
+    try:
+        import order_notify
+        c = order_guard._cfg()
+        if not c["approver"]:
+            return
+        cm = order_notify._cool_modules()[0]
+        cm.send_coolmessenger_message([c["approver"]], title, body, send=True)
+    except BaseException as e:
+        print(f"(결과 쪽지를 보내지 못했습니다: {type(e).__name__})")
+
+
+def process(approved, run=_run, tell=_tell, now=None):
+    """승인된 건들을 처리한다. 돌려주는 값: [(접수번호, 결과)] — 결제를 시도한 건만."""
+    out = []
+    for a in approved:
+        no, amount = a["no"], int(a["amount"])
+        why = blocker()
+        if why:
+            _log(f"자동 결제 안 함 — 접수 {no}: {why}. 위젯 [승인된 11번가 건 결제 진행] 으로 진행하세요.")
+            continue
+        mall = a.get("mall")
+        if mall != "11st":
+            _log(f"자동 결제 안 함 — 접수 {no}: " + ("옥션은 사람이 진행합니다." if mall == "auction" else "쇼핑몰을 확인하지 못했습니다."))
+            continue
+        if no in _done():
+            _log(f"자동 결제 건너뜀 — 접수 {no}: 이미 한 번 시도한 건입니다.")
+            continue
+        _mark(no)                                   # 먼저 적는다 — 중간에 죽어도 같은 승인으로 다시 시도하지 않는다
+        _log(f"자동 결제 시작 — 접수 {no}")
+        code, text = run(["order_pay.py", no], 900)
+        if code != 0:
+            res = "주문서 준비 실패: " + _result_line(text)
+            _log(f"자동 결제 중단 — 접수 {no}: {res}")
+            tell(f"[자동 결제 멈춤] {no}", f"접수 {no} 건은 주문서 준비에서 멈췄습니다 (아무것도 결제되지 않았습니다).\n사유: {res}\n"
+                 "11번가 전용 크롬 로그인과 주문서를 확인한 뒤, 위젯의 [승인된 11번가 건 결제 진행] 으로 이어 가세요 (승인 유효 시간 안에만 가능).")
+            out.append((no, res))
+            continue
+        code, text = run(["order_checkout.py", "--접수번호", no, "--금액", str(amount), "--방식", "web", "--실결제", "--자동", "--끝나면발송"], 1800)
+        line = _result_line(text)
+        done = line.startswith("결제 완료") or "결제 완료" in text.split("RESULT_JSON=")[0]
+        res = ("결제 완료" if done else "결제 멈춤") + ": " + line
+        _log(f"자동 결제 {'끝' if done else '중단'} — 접수 {no}: {line}")
+        if done:
+            tell(f"[자동 결제 완료] {no}", f"접수 {no} 건 결제가 끝났습니다. 서류 3종 발송 결과는 이어서 오는 쪽지/결제용 PC 창에서 확인해 주세요.")
+        else:
+            tell(f"[자동 결제 멈춤] {no}", f"접수 {no} 건은 결제 도중 멈췄습니다.\n사유: {line}\n"
+                 "11번가 주문내역에서 결제됐는지 먼저 확인하세요. 같은 승인으로는 다시 시도하지 않습니다.")
+        out.append((no, res))
+    return out
+
+
+def once(check=None, **kw):
+    import order_notify
+    approved, rejected = (check or order_notify.check)(minutes=60)
+    order_notify._report(approved, rejected)
+    for a in approved:                           # 쇼핑몰은 승인 기록에서 찾는다 (모르면 자동 결제를 하지 않는다)
+        a["mall"] = order_guard.approved_mall(a["no"])
+    return process(approved, **kw)
+
+
+def loop(interval=20):
+    p = _paths()[2]
+    p.parent.mkdir(parents=True, exist_ok=True)
+    f = p.open("a+b")
+    try:
+        msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+    except OSError:
+        print("자동 결제 감시가 이미 켜져 있습니다 (다른 검은 창). 두 개를 켜지 않습니다.")
+        return 1
+    why = blocker()
+    print("자동 결제 감시를 시작합니다. 끄려면 이 창에서 Ctrl+C 를 누르거나 창을 닫으세요.")
+    print("지금 상태:", "결제할 수 있음 ✅" if not why else f"아직 결제하지 않음 — {why} (켜질 때까지 «진행» 답장만 확인합니다)")
+    try:
+        while True:
+            try:
+                once()
+            except (Exception, SystemExit) as e:
+                print(f"(확인 중 오류 — 다음 주기에 다시 봅니다: {type(e).__name__})")
+            time.sleep(interval)
+    except KeyboardInterrupt:
+        print("감시를 껐습니다.")
+        return 0
+
+
+def selftest():
+    global CONFIG_DIR
+    with tempfile.TemporaryDirectory() as d:
+        os.environ["NEIS_CONFIG_DIR"] = d
+        order_guard.CONFIG_DIR = CONFIG_DIR = Path(d)
+        base = {**order_guard.DEFAULTS, "approver": "담당자A", "allow_real_pay": True, "auto_pay": True, "pay_mode": "web"}
+        has_pw = [True]
+        order_secret.exists = lambda: has_pw[0]
+        calls, told = [], []
+
+        def run_ok(args, t):
+            calls.append(args[0])
+            return 0, "✓ 주문서 준비 완료\nRESULT_JSON={}" if args[0] == "order_pay.py" else "결제 완료\nRESULT_JSON={}"
+
+        def run_pay_fail(args, t):
+            calls.append(args[0])
+            return 1, "✗ 장바구니와 견적서가 맞지 않아 멈춥니다"
+        tell = lambda t, b: told.append(t)
+        A = lambda no, mall="11st": [{"no": no, "amount": 12000, "mall": mall}]
+        # 스위치별 거절
+        for patch, word in (({"paused": True}, "일시정지"), ({"allow_real_pay": False}, "실결제 허용"),
+                            ({"auto_pay": False}, "자동 결제"), ({"pay_mode": "manual"}, "자동 입력")):
+            order_guard.save_cfg({**base, **patch})
+            calls.clear()
+            assert process(A("261219-001"), run_ok, tell) == [] and not calls and word in order_guard.auto_pay_blocker(order_guard._cfg(), True)
+        order_guard.save_cfg(base)
+        has_pw[0] = False
+        assert process(A("261219-001"), run_ok, tell) == [] and not calls
+        assert order_guard.auto_pay_blocker(order_guard._cfg(), False) == "저장된 결제 비밀번호가 없습니다"
+        has_pw[0] = True
+        assert order_guard.auto_pay_blocker(order_guard._cfg(), True) is None
+        # 옥션은 사람이
+        assert process(A("261219-002", "auction"), run_ok, tell) == [] and not calls
+        # 정상: 주문서 준비 → 결제 순서
+        r = process(A("261219-003"), run_ok, tell)
+        assert calls == ["order_pay.py", "order_checkout.py"] and r[0][1].startswith("결제 완료") and told[-1].startswith("[자동 결제 완료]"), (calls, r)
+        # 같은 승인은 두 번 시도하지 않는다
+        calls.clear()
+        assert process(A("261219-003"), run_ok, tell) == [] and not calls
+        # 주문서 준비가 실패하면 결제 단계로 가지 않는다
+        calls.clear()
+        r = process(A("261219-004"), run_pay_fail, tell)
+        assert calls == ["order_pay.py"] and "주문서 준비 실패" in r[0][1] and told[-1].startswith("[자동 결제 멈춤]")
+        # 로그에 비밀번호·이름이 없다
+        log = _paths()[1].read_text(encoding="utf-8")
+        assert "261219-003" in log and "pw" not in log.lower()
+        # 감시 상태가 켜져 있는지만 본다 (실제로 결제하지 않는다)
+        assert blocker() is None
+    print("자동 결제 자체 시험 통과")
+
+
+def main():
+    if "--selftest" in sys.argv:
+        return selftest()
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--한번", action="store_true")
+    a = ap.parse_args()
+    if a.한번:
+        return 0 if once() else 1
+    return loop()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

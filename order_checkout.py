@@ -4,11 +4,13 @@
   manual  사람이 입력: 이 프로그램은 [결제하기] → 페이북 팝업 → [기타 결제] → [인증서 등록/결제] 까지 가서 멈춘다.
           «일반결제(ISP)» 창의 인증서 선택·결제비밀번호·[결제진행] 은 사람이 하고, 이 프로그램은 주문이 끝나길 기다려 결과를 모은다.
           (은행 보안 프로그램/가상키패드 창이어도 이 방식은 된다)
-  web     자동 입력: ISP 창이 «웹 화면» 일 때만. 첫 번째 인증서를 고르고, 이 CMD 창에서 받은 결제비밀번호를 칸에 넣고 [결제진행].
-          비밀번호는 저장하지 않고 결제할 때마다 이 창에서 입력한다 (글자가 안 보인다).
+  web     자동 입력: ISP 창이 «웹 화면» 일 때만. 첫 번째 인증서를 고르고, 결제비밀번호를 칸에 넣고 [결제진행].
+          비밀번호는 위젯 «결제 비밀번호 저장…»(order_secret.py)으로 이 PC 의 keyring 에 보관해 둔 값을 쓴다 (나이스 인증서와 같은 방식).
+          보관해 둔 값이 없으면 이 창에서 묻는다 (글자가 안 보인다, 저장하지 않는다).
 
   .\\.venv\\Scripts\\python.exe -X utf8 order_checkout.py --최근승인            연습: 어디까지 갈지 보여 주기만 한다 (아무것도 안 누름)
   .\\.venv\\Scripts\\python.exe -X utf8 order_checkout.py --최근승인 --실결제    진짜 진행 (아래 문턱을 다 넘어야 한다)
+      (자동 입력 방식은 order_secret.py 로 보관해 둔 비밀번호를 쓴다. 없으면 이 창에서 묻는다. --자동 이면 묻지 않고 멈춘다)
       --접수번호 261218-001 --금액 98400      최근승인 대신 직접 지정 (승인이 있어야 한다)
       --방식 manual|web                       설정 대신 이번만 지정
       --끝나면발송                            결제가 끝나면 order_done.py 로 3종 서류를 쿨메신저로 보낸다
@@ -32,6 +34,7 @@ from playwright.sync_api import sync_playwright
 
 import order_guard
 import order_pay
+import order_secret
 
 SEL = {   # 눈에 보이는 글자 기준(바뀌어도 덜 깨진다). 맞지 않으면 설정 폴더의 order_checkout_selectors.json 으로 덮어쓴다
     "pay_button": "#btnAccount",
@@ -81,7 +84,7 @@ def _page_total(page):
     return int(m.group(1).replace(",", "")) if m else None
 
 
-def checkout(no, amount, mode, real, wait_min=10):
+def checkout(no, amount, mode, real, wait_min=10, unattended=False):
     res = {"금액": amount, "방식": mode, "실결제": real, "결과": "", "주문번호": None}
     sel = _sel()
     order_pay.ensure_chrome()
@@ -105,7 +108,14 @@ def checkout(no, amount, mode, real, wait_min=10):
             return res
         pw = None
         if mode == "web":
-            pw = getpass.getpass("결제비밀번호 (글자가 안 보입니다, 저장하지 않습니다): ")
+            pw = order_secret.get()                       # 위젯 «결제 비밀번호 저장…» 으로 보관해 둔 값 (화면·로그에 안 찍는다)
+            if pw:
+                _step("보관된 결제 비밀번호를 사용합니다")
+            elif unattended:
+                res["결과"] = "저장된 결제 비밀번호가 없어 멈춥니다 — 위젯의 «결제 비밀번호 저장…» 으로 먼저 저장하세요"
+                return res
+            else:
+                pw = getpass.getpass("결제비밀번호 (글자가 안 보입니다, 저장하지 않습니다): ")
             if not pw:
                 res["결과"] = "비밀번호가 비어 있어 멈춥니다"
                 return res
@@ -175,6 +185,7 @@ def main():
     ap.add_argument("--방식", choices=["manual", "web"])
     ap.add_argument("--실결제", action="store_true")
     ap.add_argument("--끝나면발송", action="store_true")
+    ap.add_argument("--자동", action="store_true", help="사람 없이 도는 자동 결제용 — 보관된 비밀번호가 없으면 묻지 않고 멈춘다")
     a = ap.parse_args()
     if a.최근승인:
         ap_ = order_guard.latest_approval(mall="11st")
@@ -184,7 +195,7 @@ def main():
     if not (a.접수번호 and a.금액):
         ap.error("--최근승인 또는 --접수번호 와 --금액 이 필요합니다")
     mode = a.방식 or order_guard._cfg()["pay_mode"]
-    res = checkout(a.접수번호, a.금액, mode, a.실결제)
+    res = checkout(a.접수번호, a.금액, mode, a.실결제, unattended=a.자동)
     print(res["결과"])
     if res["결과"].startswith("결제 완료"):
         try:

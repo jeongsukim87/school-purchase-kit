@@ -24,7 +24,7 @@ CONFIG_DIR = Path(os.environ.get("NEIS_CONFIG_DIR") or (Path(os.environ.get("LOC
 
 DEFAULTS = {"approver": "", "max_amount_per_order": 500000, "max_amount_per_day": 1000000,
             "max_orders_per_day": 5, "code_ttl_minutes": 30, "require_amount_retype": True, "paused": False,
-            "pay_mode": "manual", "allow_real_pay": False,
+            "pay_mode": "manual", "allow_real_pay": False, "auto_pay": False,
             "requester_mode": "free"}                       # "org" = 접수자 이름은 쿨메신저 조직도에 있는 사람만 (order_teacher.py)
 MAX_WRONG = 3
 LOCK_TIMEOUT = 5
@@ -75,6 +75,23 @@ def _cfg():
     if p.exists():
         c.update(json.loads(p.read_text(encoding="utf-8")))
     return c
+
+
+def auto_pay_blocker(c=None, has_password=False):
+    """«진행» 답장만으로 결제를 시작해도 되는지. 안 되면 이유를, 되면 None 을 돌려준다.
+    자동 결제는 실결제 허용 + 자동 결제 스위치 + 자동 입력 방식 + 저장된 비밀번호 + 일시정지 아님이 모두 맞아야 한다."""
+    c = c or _cfg()
+    if c["paused"]:
+        return "일시정지 상태입니다"
+    if not c["allow_real_pay"]:
+        return "«실결제 허용» 이 꺼져 있습니다"
+    if not c["auto_pay"]:
+        return "«자동 결제» 가 꺼져 있습니다"
+    if c["pay_mode"] != "web":
+        return "결제 방식이 «자동 입력» 이 아닙니다"
+    if not has_password:
+        return "저장된 결제 비밀번호가 없습니다"
+    return None
 
 
 def _load(now=None):
@@ -249,6 +266,12 @@ def consume_approval(no, amount, mall=None, *, now=None, require_real_pay=False)
         a["consumed_iso"] = now.isoformat()
         _save(s)
         return True
+
+
+def approved_mall(no):
+    """«진행» 으로 승인된 접수번호의 쇼핑몰 (승인 기록에 없으면 None)"""
+    with _state_lock():
+        return next((x.get("mall", "11st") for x in reversed(_load()["approved"]) if x["no"] == no), None)
 
 
 def revoke(no):

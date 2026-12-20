@@ -94,12 +94,22 @@ class Widget:
         tk.Label(body, text="결제 방식", font=("Malgun Gothic", 10, "bold"), bg=BG, fg=INK, anchor="w").pack(fill="x", padx=14)
         self.mode = tk.StringVar()
         for val, txt in (("manual", "사람이 입력 — 인증서 창까지 자동, 비밀번호·[결제진행] 은 사람이 (보안창이어도 가능)"),
-                         ("web", "자동 입력 — 비밀번호를 검은 명령 창에서 받아 입력하고 [결제진행] 까지 (웹 화면일 때만)")):
+                         ("web", "자동 입력 — 저장해 둔 결제 비밀번호를 넣고 [결제진행] 까지 (ISP 창이 웹 화면일 때만. 저장 안 했으면 검은 창에서 묻습니다)")):
             tk.Radiobutton(body, text=txt, value=val, variable=self.mode, bg=BG, font=f, anchor="w", justify="left",
                            wraplength=400, command=self._mode_changed).pack(fill="x", padx=12)
         self.real = tk.BooleanVar()
         tk.Checkbutton(body, text="실결제 허용 (꺼 두면 «연습» 만 됩니다)", variable=self.real, bg=BG, font=f, anchor="w",
                        command=self._real_changed).pack(fill="x", padx=12, pady=(4, 0))
+        self.auto = tk.BooleanVar()
+        tk.Checkbutton(body, text="자동 결제 — 담당자의 «진행» 답장이 확인되면 위젯 단추 없이 바로 결제 (기본 꺼짐)", variable=self.auto, bg=BG, font=f,
+                       anchor="w", justify="left", wraplength=400, command=self._auto_changed).pack(fill="x", padx=12, pady=(2, 0))
+        self.auto_note = tk.Label(body, font=f, bg=BG, fg=MUTED, anchor="w", justify="left", wraplength=400)
+        self.auto_note.pack(fill="x", padx=34)
+        row2 = tk.Frame(body, bg=BG)
+        row2.pack(fill="x", padx=14, pady=(2, 0))
+        tk.Button(row2, text="결제 비밀번호 저장…", command=self.save_secret, font=f, relief="flat", bg="#e6efe9", padx=8).pack(side="left")
+        tk.Button(row2, text="지우기", command=self.forget_secret, font=f, relief="flat", padx=8).pack(side="left", padx=4)
+        tk.Button(row2, text="자동 결제 감시 켜기 (검은 창)", command=self.start_autopay, font=f, relief="flat", bg="#e6efe9", padx=8).pack(side="left", padx=4)
         self.pay_btn = tk.Button(body, text="승인된 11번가 건 결제 진행 (검은 명령 창이 열립니다)", command=self.start_checkout, font=f,
                                  relief="flat", bg="#e6efe9", padx=10)
         self.pay_btn.pack(fill="x", padx=14, pady=(6, 0))
@@ -144,6 +154,8 @@ class Widget:
         self.paused.set(bool(c["paused"]))
         self.mode.set(c["pay_mode"])
         self.real.set(bool(c["allow_real_pay"]))
+        self.auto.set(bool(c["auto_pay"]))
+        self._auto_note()
         self.msg.config(text="")
 
     def save(self):
@@ -202,6 +214,7 @@ class Widget:
         c = order_guard._cfg()
         c["pay_mode"] = self.mode.get()
         order_guard.save_cfg(c)
+        self._auto_note()
 
     def _real_changed(self):
         if self.real.get() and not messagebox.askyesno(
@@ -211,7 +224,95 @@ class Widget:
             return
         c = order_guard._cfg()
         c["allow_real_pay"] = self.real.get()
+        if not self.real.get():
+            c["auto_pay"] = False                 # 실결제 허용을 끄면 자동 결제도 함께 꺼진다
+            self.auto.set(False)
         order_guard.save_cfg(c)
+        self._auto_note()
+
+    def _auto_note(self):
+        import order_secret
+        c = order_guard._cfg()
+        why = order_guard.auto_pay_blocker(c, order_secret.exists()) if c["auto_pay"] else None
+        pw = "결제 비밀번호: 저장됨 ✅" if order_secret.exists() else "결제 비밀번호: 아직 저장 안 함"
+        if not c["auto_pay"]:
+            txt = f"꺼져 있습니다. 켜려면 «실결제 허용» + «자동 입력» + 비밀번호 저장이 필요합니다. ({pw})"
+        elif why:
+            txt = f"켜 두었지만 아직 결제하지 않습니다 — {why}. ({pw})"
+        else:
+            txt = f"조건이 모두 맞습니다. «자동 결제 감시 켜기» 창이 켜져 있는 동안 작동합니다. ({pw})"
+        self.auto_note.config(text=txt)
+
+    def _auto_changed(self):
+        import order_secret
+        c = order_guard._cfg()
+        if self.auto.get():
+            miss = []
+            if not c["allow_real_pay"]:
+                miss.append("«실결제 허용» 을 먼저 켜 주세요")
+            if c["pay_mode"] != "web":
+                miss.append("결제 방식을 «자동 입력» 으로 바꿔 주세요 (ISP 창이 웹 화면일 때만 가능)")
+            if not order_secret.exists():
+                miss.append("«결제 비밀번호 저장…» 으로 비밀번호를 먼저 저장해 주세요")
+            if miss:
+                messagebox.showinfo("먼저 필요한 것", "잘못하신 게 아닙니다. 자동 결제를 켜기 전에:\n\n- " + "\n- ".join(miss), parent=self.root)
+                self.auto.set(False)
+                return
+            if not messagebox.askyesno(
+                    "자동 결제 켜기", "켜면 «진행» 답장이 확인된 11번가 건은 사람이 단추를 누르지 않아도 결제됩니다.\n"
+                    "(승인 확인·금액 일치·건당/하루 한도·일시정지는 그대로 적용됩니다. 옥션은 사람이 합니다.)\n\n"
+                    "처음에는 건당·하루 한도를 낮게 두고 시작하세요. 켤까요?", parent=self.root):
+                self.auto.set(False)
+                return
+        c["auto_pay"] = self.auto.get()
+        order_guard.save_cfg(c)
+        self._auto_note()
+
+    def save_secret(self):
+        import order_secret
+        win = tk.Toplevel(self.root)
+        win.title("결제 비밀번호 저장")
+        win.attributes("-topmost", True)
+        win.configure(bg=BG)
+        f = ("Malgun Gothic", 10)
+        tk.Label(win, text="결제창(ISP) 인증서 비밀번호를 직접 입력하세요.\n이 PC 의 윈도우 자격 증명(keyring)에만 저장됩니다.\nAI 채팅창에는 절대 적지 마세요.",
+                 font=f, bg=BG, justify="left").pack(padx=14, pady=(12, 6))
+        v1, v2 = tk.StringVar(), tk.StringVar()
+        for lab, v in (("비밀번호", v1), ("한 번 더", v2)):
+            r = tk.Frame(win, bg=BG)
+            r.pack(padx=14, pady=2, fill="x")
+            tk.Label(r, text=lab, font=f, bg=BG, width=9, anchor="w").pack(side="left")
+            tk.Entry(r, textvariable=v, show="●", font=f, width=22).pack(side="left")
+        info = tk.Label(win, text="", font=f, bg=BG, fg=AMBER)
+        info.pack(padx=14)
+
+        def ok():
+            a, b = v1.get(), v2.get()
+            if not a or a != b:
+                info.config(text="두 칸이 다르거나 비어 있습니다.")
+                return
+            order_secret.save(a)
+            v1.set(""); v2.set("")
+            win.destroy()
+            self._auto_note()
+            self.msg.config(text="결제 비밀번호를 저장했습니다.", fg=GREEN)
+        tk.Button(win, text="저장", command=ok, bg=GREEN, fg="white", font=f, relief="flat", padx=16).pack(pady=(6, 12))
+        win.grab_set()
+
+    def forget_secret(self):
+        import order_secret
+        if messagebox.askyesno("지우기", "저장된 결제 비밀번호를 지울까요?\n(자동 결제는 비밀번호가 없으면 작동하지 않습니다.)", parent=self.root):
+            order_secret.delete()
+            self._auto_note()
+
+    def start_autopay(self):
+        import os
+        import subprocess
+        if not messagebox.askyesno("자동 결제 감시", "새 검은 창을 열어 쿨메신저 «진행» 답장을 20초마다 확인합니다.\n"
+                                   "이 창을 켜 두는 동안만 자동 결제가 작동하며, 닫으면 멈춥니다.\n\n켤까요?", parent=self.root):
+            return
+        subprocess.Popen(["cmd", "/k", sys.executable, "-X", "utf8", "order_autopay.py"],
+                         cwd=os.path.dirname(os.path.abspath(__file__)), creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0))
 
     def start_checkout(self):
         a = order_guard.latest_approval(mall="11st")
