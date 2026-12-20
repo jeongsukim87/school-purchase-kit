@@ -138,25 +138,36 @@ def checkout(no, amount, mode, real, wait_min=10, unattended=False):
             el.click()
             pay.wait_for_timeout(1500)
         if mode == "web":
+            import order_checkout_auction
+            time.sleep(2)
+            if order_checkout_auction.native_isp():        # «일반결제(ISP)» 가 별도 프로그램(VPWallet) 창이면 브라우저가 아니라 윈도우 창으로 입력한다 (2026-12-20 실측)
+                import order_isp
+                _step("일반결제(ISP) 창은 별도 프로그램 창입니다 — 윈도우 창으로 비밀번호를 입력합니다")
+                ok_, why_ = order_isp.auto_pay(amount, pw)
+                pw = None
+                _step(why_ + (" (기다리는 중)" if ok_ else " — 사람이 이어서 하세요 (기다리는 중)"))
+                mode = "done"
+        if mode == "web":
             if sel["isp_first"]:
                 el = _frames_find(pay, sel["isp_first"], 20)
                 if el:
                     _step("첫 번째 인증서 선택")
                     el.click()
             box = _frames_find(pay, sel["password"], 20)
-            if not box:
-                res["결과"] = "비밀번호 칸을 찾지 못했습니다(보안 키패드일 수 있음) — 사람이 이어서 하세요"
-                return res
-            box.click()
-            box.type(pw, delay=80)
-            pw = None
-            go = _frames_find(pay, sel["go"], 10)
-            if not go:
-                res["결과"] = "[결제진행] 을 찾지 못했습니다 — 사람이 이어서 하세요"
-                return res
-            _step("[결제진행] 누름")
-            go.click()
-        else:
+            if not box:                                   # 멈추고 끝내지 않고, 사람이 이어서 끝낼 때까지 기다려 결과를 모은다
+                _step("비밀번호 칸을 찾지 못했습니다(보안 키패드일 수 있음) — 사람이 이어서 하세요 (기다리는 중)")
+                pw = None
+            else:
+                box.click()
+                box.type(pw, delay=80)
+                pw = None
+                go = _frames_find(pay, sel["go"], 10)
+                if not go:
+                    _step("[결제진행] 을 찾지 못했습니다 — 사람이 이어서 하세요 (기다리는 중)")
+                else:
+                    _step("[결제진행] 누름")
+                    go.click()
+        elif mode == "manual":
             _step("«일반결제(ISP)» 창에서 인증서 선택 · 결제비밀번호 · [결제진행] 을 사람이 하세요 (기다리는 중)")
         end = time.time() + wait_min * 60
         while time.time() < end:

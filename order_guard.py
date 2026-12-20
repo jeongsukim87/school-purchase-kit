@@ -22,10 +22,10 @@ from pathlib import Path
 import os
 CONFIG_DIR = Path(os.environ.get("NEIS_CONFIG_DIR") or (Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "neis-automation"))
 
-DEFAULTS = {"approver": "", "max_amount_per_order": 500000, "max_amount_per_day": 1000000,
+DEFAULTS = {"approver": "", "approver2": "", "approver_away": False, "daily_time": "16:00", "unanswered_minutes": 20, "max_amount_per_order": 500000, "max_amount_per_day": 1000000,
             "max_orders_per_day": 5, "code_ttl_minutes": 30, "require_amount_retype": True, "paused": False,
             "pay_mode": "manual", "allow_real_pay": False, "auto_pay": False,
-            "requester_mode": "free"}                       # "org" = 접수자 이름은 쿨메신저 조직도에 있는 사람만 (order_teacher.py)
+            "requester_mode": "org"}                       # "org" = 접수자 이름은 쿨메신저 조직도에 있는 사람만 (order_teacher.py)
 MAX_WRONG = 3
 LOCK_TIMEOUT = 5
 
@@ -33,6 +33,14 @@ LOCK_TIMEOUT = 5
 def _paths():
     d = CONFIG_DIR
     return d / "order_guard.json", d / "order_guard_state.json"
+
+
+def active_approver(c=None):
+    """지금 승인·서류를 받을 결제 담당자 이름. «자리 비움» 이 켜져 있고 제2 담당자가 있으면 제2 담당자."""
+    c = c or _cfg()
+    if c.get("approver_away") and (c.get("approver2") or "").strip():
+        return c["approver2"].strip()
+    return (c.get("approver") or "").strip()
 
 
 def save_cfg(c):
@@ -180,9 +188,9 @@ def _verify_approval(sender, text, now):
         return {"ok": False, "no": no, "amount": None, "reason": reason}
     if c["paused"]:
         return no_("결제 승인이 일시정지 상태입니다")
-    if not c["approver"]:
+    if not active_approver(c):
         return no_("결제 담당자가 설정되지 않았습니다")
-    if re.sub(r"\s", "", sender or "") != re.sub(r"\s", "", c["approver"]):
+    if re.sub(r"\s", "", sender or "") != re.sub(r"\s", "", active_approver(c)):
         return no_("승인 권한자가 아닙니다")
     a = parse_approval(text, c)
     if not a:
@@ -279,6 +287,25 @@ def revoke(no):
         s = _load()
         s["pending"].pop(no, None)
         _save(s)
+
+
+def late_requests(minutes=None, now=None):
+    """승인 요청을 보낸 지 N분이 지나도록 «진행» 답장이 없고 아직 만료 전인 접수번호 목록 (이미 알린 건은 뺀다)."""
+    now = now or datetime.now()
+    m = int(minutes if minutes is not None else _cfg().get("unanswered_minutes", 20))
+    with _state_lock():
+        s = _load(now)
+    cut = (now - timedelta(minutes=m)).isoformat()
+    return [no for no, p in s["pending"].items()
+            if not p["used"] and not p.get("late") and p["created_iso"] <= cut and now.isoformat() <= p["expires_iso"]]
+
+
+def mark_late(no):
+    with _state_lock():
+        s = _load()
+        if no in s["pending"]:
+            s["pending"][no]["late"] = True
+            _save(s)
 
 
 def mark_mall_done(no, mall):

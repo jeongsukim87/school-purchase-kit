@@ -59,27 +59,68 @@ def _remember(seen, key):
     tmp.replace(SEEN)
 
 
-def build_request(no, amount, mall, code, minutes):
+def _ledger_row(no):
+    """장부에서 이 접수 건의 요약 정보(품의금액·견적서 총액·판정·주의 종류)만 찾는다. 이름·전화번호는 장부에 없다."""
+    try:
+        import order_report
+        for r in order_report._read():
+            if r.get("no") == no:
+                return r
+    except Exception:
+        pass
+    return {}
+
+
+def _requester(no):
+    """접수함에서 이 접수를 올린 선생님 이름(품의자)을 그때그때 읽는다 — 어디에도 저장하지 않는다. 못 읽으면 None."""
+    try:
+        import order_collect
+        for x in order_collect.call(action="list").get("list", []):
+            if str(x.get("no")) == str(no) and x.get("name"):
+                return str(x["name"]).strip()
+    except (Exception, SystemExit):
+        pass
+    return None
+
+
+def build_request(no, amount, mall, code, minutes, row=None, requester=None):
     """승인 요청 쪽지의 제목·본문. 확인코드는 본문에만 넣는다."""
     name = MALL_NAMES.get(mall, mall)
+    row = row or {}
     title = f"[결제 승인 요청] {no} {name} {amount:,}원"
-    body = (f"결제 승인을 요청합니다.\n"
-            f"접수번호 {no} · {name} · 금액 {amount:,}원\n\n"
-            f"확인코드는 {code} 입니다 ({minutes}분 안에 사용).\n"
-            f"승인하시려면 아래 형식으로 답장해 주세요. **마지막 금액은 복사하지 말고, 위 서류와 주문서를 확인한 뒤 숫자로 직접 적어 주세요.**\n"
-            f"진행 {no} {code} <금액 숫자>\n\n"
-            f"서류(품의서·견적서)와 금액이 맞는지 확인한 뒤에만 답장해 주세요. 다른 말을 섞으면 승인되지 않습니다.")
-    return title, body
+    lines = ["━━ 결제 승인 요청 ━━",
+             f"품의자    {requester or '(확인 못 함)'}",
+             f"품의명    {row.get('title') or '(읽지 못함)'}",
+             f"접수번호  {no}",
+             f"구매처    {name}",
+             f"결제 금액 {amount:,}원"]
+    if row.get("cap"):
+        lines.append(f"품의 금액 {int(row['cap']):,}원")
+    if row.get("total"):
+        lines.append(f"견적서    {int(row['total']):,}원")
+    if row.get("verdict"):
+        kinds = row.get("kinds") or []
+        lines.append("서류 검증 " + str(row["verdict"]) + (f" (주의: {', '.join(map(str, kinds))})" if kinds else ""))
+    lines += ["━━━━━━━━━━━━━━",
+              "",
+              "① 품의서·견적서와 주문서의 금액이 맞는지 확인해 주세요.",
+              "② 승인하시려면 아래 한 줄을 복사해 답장하고, 맨 끝 <금액 숫자> 자리에 확인한 금액을 직접 적어 주세요. (금액까지 복사하지 마세요)",
+              f"진행 {no} {code} <금액 숫자>",
+              "",
+              f"③ 승인하지 않으려면 답장하지 않으시면 됩니다. 이 요청은 {minutes}분 뒤 저절로 사라집니다.",
+              "※ 다른 말을 섞으면 승인되지 않습니다."]
+    return title, "\n".join(lines)
 
 
-def request(no, amount, mall="11st", send=False, cool=None):
+def request(no, amount, mall="11st", send=False, cool=None, card=False):
     """확인코드를 만들고 담당자에게 요청 쪽지를 쓴다. 성공하면 True. 코드는 출력하지 않는다."""
     c = order_guard._cfg()
-    if not c["approver"]:
+    to = order_guard.active_approver(c)
+    if not to:
         print("결제 담당자가 설정되지 않았습니다. 위젯의 «결제 담당자» 칸에 쿨메신저 표시 이름을 넣고 [저장] 을 눌러 주세요.")
         return False
     import order_teacher
-    bad = order_teacher.bad_recipient(c["approver"])
+    bad = order_teacher.bad_recipient(to)
     if bad:                                   # «전체»·그룹 이름이면 확인코드가 여럿에게 간다
         print(f"결제 담당자 칸을 다시 확인해 주세요 — {bad}. 위젯의 «결제 담당자» 에 쿨메신저 표시 이름 한 사람만 넣고 [저장] 하세요.")
         return False
@@ -87,10 +128,17 @@ def request(no, amount, mall="11st", send=False, cool=None):
     if "error" in r:
         print("요청을 만들 수 없습니다:", r["error"])
         return False
-    title, body = build_request(no, int(amount), mall, r["code"], c["code_ttl_minutes"])
+    who = _requester(no)
+    title, body = build_request(no, int(amount), mall, r["code"], c["code_ttl_minutes"], _ledger_row(no), who)
     try:
         cm = cool or _cool_modules()[0]
-        result = cm.send_coolmessenger_message([c["approver"]], title, body, send=send)
+        kw = {}
+        if card:                                   # 요약 카드 그림은 보조 — 못 만들면 텍스트 쪽지만 보낸다
+            import order_card
+            png = order_card.make_card(no, int(amount), MALL_NAMES.get(mall, mall), _ledger_row(no), requester=who)
+            if png:
+                kw["attachments"] = [png]
+        result = cm.send_coolmessenger_message([to], title, body, send=send, **kw)
     except BaseException as e:
         order_guard.revoke(no)
         print(f"쿨메신저에서 쪽지를 만들지 못했습니다 ({type(e).__name__}). 쿨메신저를 켜고 로그인했는지 확인해 주세요. 만든 확인코드는 취소했습니다.")
@@ -108,10 +156,31 @@ def request(no, amount, mall="11st", send=False, cool=None):
     return True
 
 
+def notify_unanswered(minutes=None, cool=None):
+    """담당자가 승인 요청에 오래 답이 없으면 ① 접수한 선생님께 «승인 대기» 알림을 대기열에 넣고 ② 제2 담당자가 있으면 위젯에서 «자리 비움» 을 켜라고 안내한다.
+    (자동으로 담당자를 바꾸지는 않는다 — 승인 권한은 사람이 정한다.) 건마다 한 번만. 알린 접수번호 목록을 돌려준다."""
+    out = []
+    try:
+        import order_teacher
+        for no in order_guard.late_requests(minutes):
+            if order_teacher.add_event(no, "승인대기"):
+                out.append(no)
+            order_guard.mark_late(no)
+    except BaseException:
+        return out
+    if out:
+        c = order_guard._cfg()
+        hint = (" 제2 결제 담당자가 정해져 있습니다 — 담당자가 자리를 비웠다면 위젯에서 «자리 비움» 을 켜고 [승인 요청 다시 보내기] 를 누르세요."
+                if (c.get("approver2") or "").strip() and not c.get("approver_away") else "")
+        print(f"! 결제 담당자 응답이 없는 건 {len(out)}건 — 접수한 선생님께 «승인 대기» 알림을 대기열에 넣었습니다 (order_teacher.py 알림 으로 보냅니다).{hint}")
+    return out
+
+
 def check(minutes=120, messages=None):
     """받은 쪽지 중 «진행 …» 형식을 order_guard 에 확인받는다. 승인된 건 목록을 돌려준다.
     messages: 시험용으로 (key, sender, body) 목록을 직접 줄 수 있다."""
     seen = _seen()
+    live = messages is None
     if messages is None:
         _, cool = _cool_modules()
         got = cool.fetch(since=datetime.now() - timedelta(minutes=minutes), limit=500)
@@ -119,6 +188,8 @@ def check(minutes=120, messages=None):
                     for m in got]
     c = order_guard._cfg()
     approved, rejected = [], []
+    if live:
+        notify_unanswered()
     for key, sender, body in messages:
         if str(key) in seen:
             continue
@@ -126,7 +197,7 @@ def check(minutes=120, messages=None):
         if "진행" not in text[:10]:                       # 승인 형식으로 시작하지 않는 쪽지는 건드리지 않는다
             continue
         norm = lambda s: "".join((s or "").split())
-        if norm(sender) != norm(c["approver"]):          # 담당자가 아닌 사람의 «진행» 은 확인 대상도 아니다 (오답 횟수도 올리지 않는다)
+        if norm(sender) != norm(order_guard.active_approver(c)):          # 담당자가 아닌 사람의 «진행» 은 확인 대상도 아니다 (오답 횟수도 올리지 않는다)
             continue
         res = order_guard.verify_approval(sender, text)
         _remember(seen, key)
@@ -219,11 +290,17 @@ def main():
     r.add_argument("접수번호"); r.add_argument("금액", type=int)
     r.add_argument("--몰", choices=["11st", "auction"], default="11st")
     r.add_argument("--보내기", action="store_true")
+    r.add_argument("--카드", action="store_true", help="요약 카드 그림을 쪽지에 붙인다 (참고용)")
+    sub.add_parser("미응답", help="승인 요청에 답이 없는 건을 접수한 선생님께 알린다")
     c = sub.add_parser("확인"); c.add_argument("--분", type=int, default=120)
     w = sub.add_parser("기다리기"); w.add_argument("--분", type=int, default=30)
     a = ap.parse_args()
     if a.cmd == "요청":
-        return 0 if request(a.접수번호, a.금액, a.몰, a.보내기) else 1
+        return 0 if request(a.접수번호, a.금액, a.몰, a.보내기, card=a.카드) else 1
+    if a.cmd == "미응답":
+        n = notify_unanswered()
+        print(f"{len(n)}건 알림 대기열에 넣었습니다." if n else "답이 늦는 건이 없습니다.")
+        return 0
     if a.cmd == "확인":
         approved, rejected = check(a.분)
         _report(approved, rejected)

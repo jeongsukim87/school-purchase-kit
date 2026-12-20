@@ -84,7 +84,8 @@ def record(no, result, punui, quote, now=None):
     row = {"no": str(no), "date": now.strftime("%Y-%m-%d"), "mall": "+".join(malls),
            "cap": punui.get("품의금액") or punui.get("합계"), "total": quote.get("총합계"),
            "verdict": result["판정"], "kinds": classify(result["주의"] + result["반려사유"]),
-           "pages": punui.get("쪽수"), "signed": bool(punui.get("최종결재일"))}
+           "pages": punui.get("쪽수"), "signed": bool(punui.get("최종결재일")),
+           "title": punui.get("품의명")}
     with _ledger_lock():
         rows = _read()
         if rows.get(row["no"], {}).get("pay"):

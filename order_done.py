@@ -124,7 +124,7 @@ def main():
         ap.error("잘못하신 게 아닙니다. 11번가 주문번호를 숫자 12~20자리로 적어 주세요.")
     if a.몰 == "auction" and a.영수증파일 is None:
         ap.error("잘못하신 게 아닙니다. 옥션 결제영수증을 PDF로 저장한 뒤 --영수증파일에 경로를 적어 주세요.")
-    to = order_guard._cfg()["approver"]
+    to = order_guard.active_approver()
     if not to:
         sys.exit("결제 담당자가 설정되지 않았습니다 (order_guard.json 의 approver).")
     import order_teacher

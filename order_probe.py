@@ -3,7 +3,7 @@
 
   1) order_pay.py 로 11번가 주문서를 열어 둔 크롬 창에서, 사람이 [결제하기] → 기타 결제 → 인증서 등록/결제 까지 눌러
      «일반결제(ISP)» 창이 떠 있는 상태로 둔다 (결제진행은 누르지 않는다)
-  2) .\\.venv\\Scripts\\python.exe -X utf8 order_probe.py
+  2) .\\.venv\\Scripts\\python.exe -X utf8 order_probe.py        (옥션 창이면 맨 뒤에 --옥션)
 
 보여 주는 것: 크롬이 가진 탭·팝업 주소와 그 안의 보이는 버튼 글자 / 입력칸 종류(값은 읽지 않는다) / 윈도우 최상위 창 제목 중 ISP·페이북·결제 관련
 """
@@ -43,6 +43,8 @@ def native_windows():
 
 
 def main():
+    if "--옥션" in sys.argv:                 # 옥션 전용 크롬(9334)에 붙는다 — 읽기만 하는 것은 같다
+        order_pay.PORT = 9334
     with sync_playwright() as p:
         br = p.chromium.connect_over_cdp(f"http://127.0.0.1:{order_pay.PORT}")
         for ci, ctx in enumerate(br.contexts):

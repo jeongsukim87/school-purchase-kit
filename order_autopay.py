@@ -86,10 +86,11 @@ def _tell(title, body):
     try:
         import order_notify
         c = order_guard._cfg()
-        if not c["approver"]:
+        to = order_guard.active_approver(c)
+        if not to:
             return
         cm = order_notify._cool_modules()[0]
-        cm.send_coolmessenger_message([c["approver"]], title, body, send=True)
+        cm.send_coolmessenger_message([to], title, body, send=True)
     except BaseException as e:
         print(f"(결과 쪽지를 보내지 못했습니다: {type(e).__name__})")
 

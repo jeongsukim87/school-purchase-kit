@@ -257,7 +257,7 @@ async function send() {
     google.script.run
       .withSuccessHandler(function (r) {
         try { localStorage.setItem('orderCode', code); localStorage.setItem('orderName', name); localStorage.setItem('orderPhone', phone); } catch (e) {}
-        show('접수되었습니다. 접수번호 ' + r.no + ' — 결제 담당 선생님이 확인 후 결제합니다.', true);
+        show('접수되었습니다. 접수번호 ' + r.no + ' — 결제 담당 선생님이 확인 후 결제합니다. 결과는 «' + name + '» 선생님의 쿨메신저로 알려 드립니다. 이름이 다르면 다시 접수해 주세요.', true);
         document.getElementById('punui').value = ''; document.getElementById('quote').value = ''; document.getElementById('quote2').value = '';
         document.getElementById('done').checked = false;
         updateFileName(document.getElementById('punui'));

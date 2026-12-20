@@ -86,7 +86,7 @@ def page_marks(pdf):
 def parse_punui(pdf):
     """지출 품의서 → {품의금액, 품목[{순번,이름,수량,단가,금액}], 합계, 미결재}"""
     res = {"품의금액": None, "품목": [], "합계": None, "미결재": 0,
-           "결재행": 0, "최종결재일": None, "품의번호": None, "쪽수": None, "표시쪽수": None, "쪽번호": []}
+           "결재행": 0, "최종결재일": None, "품의번호": None, "품의명": None, "쪽수": None, "표시쪽수": None, "쪽번호": []}
     ci, ncols = None, None   # 품목 표의 열 위치. 제목 줄이 있는 쪽에서 읽어 두고, 제목 없이 이어지는 쪽에서도 같은 열로 읽는다
     appr_n = None            # 결재란 «직위·이름·승인일자» 제목 줄의 칸 수. 줄들은 다음 쪽의 제목 없는 표로 이어질 수 있다
     last_front = None        # 결재선(왼쪽) 마지막 결재자의 승인일자 칸
@@ -98,6 +98,8 @@ def parse_punui(pdf):
                     res["품의금액"] = _num(r[i + 1])
                 if c == "품의번호" and i + 1 < len(r) and r[i + 1] and res["품의번호"] is None:
                     res["품의번호"] = r[i + 1]
+                if c in ("제목", "품의명", "건명") and i + 1 < len(r) and r[i + 1] and res["품의명"] is None:
+                    res["품의명"] = r[i + 1][:60]          # 양식마다 이름이 달라 세 가지를 본다. 못 읽으면 None
         # 품목 표 (쪽이 넘어가도 이어서)
         head = next((r for r in flat if "예상단가" in r and "수량" in r), None)
         body = None
@@ -413,7 +415,56 @@ def _pack_units(name):
     return units
 
 
+LUMP_WORDS = ("일체", "일괄", "총액")
+
+
+def is_lump(punui, quote, pairs):
+    """«간식비 일체 1개 43,350» 처럼 품의서에 물품 이름을 풀어 쓰지 않고 총액만 맞춰 올린 품의인가.
+    ① 품의 품목이 모두 «일체·일괄·총액» 이름이거나 ② 품목이 하나도 짝지어지지 않는데 견적 총합계가 품의금액과 정확히 같을 때.
+    이때는 물품 이름·단가·수량을 비교하지 않고 금액만 본다 (잔액 처리 품의)."""
+    items = punui.get("품목") or []
+    if not items:
+        return False
+    if all(any(w in p["이름"] for w in LUMP_WORDS) for p in items if "배송비" not in p["이름"]) and \
+            any("배송비" not in p["이름"] for p in items):
+        return True
+    cap = punui.get("품의금액") or punui.get("합계")
+    return (not any(pi is not None for _, pi, _ in pairs) and cap is not None
+            and quote.get("총합계") is not None and quote["총합계"] == cap)
+
+
+def compare_lump(punui, quote):
+    """총액 대조: 견적 총합계가 품의금액과 같으면 통과, 모자라면 확인(잔액), 넘으면 반려. 결재·쪽 수 점검은 그대로 한다."""
+    bad, check = [], []
+    cap = punui["품의금액"] or punui["합계"]
+    tot = quote.get("총합계")
+    if tot is None or quote.get("총액누락"):
+        check.append("견적서에서 총합계를 읽지 못했습니다. 원본에서 금액을 확인해 주세요.")
+    elif cap is None:
+        check.append("품의서에서 품의금액을 읽지 못했습니다. 원본에서 금액을 확인해 주세요.")
+    elif tot > cap:
+        bad.append(f"총액: 품의금액 {cap:,}원 < 견적 총합계 {tot:,}원")
+    elif tot < cap:
+        check.append(f"총액 대조: 견적 총합계 {tot:,}원이 품의금액 {cap:,}원보다 적습니다 (잔액 {cap - tot:,}원 — 의도한 것인지 확인)")
+    if punui["미결재"]:
+        check.append(f"품의서 결재란에 승인일자가 빈 칸이 {punui['미결재']}곳 있습니다 (결재가 끝난 품의인지 확인)")
+    if "결재행" in punui:
+        if punui["결재행"] == 0:
+            check.append("품의서에서 결재란(직위·이름·승인일자)을 읽지 못했습니다. 결재가 끝난 문서인지 확인해 주세요.")
+        elif not punui["최종결재일"]:
+            check.append("결재선 마지막 결재자의 승인일자가 없습니다 (결재가 끝나지 않은 품의일 수 있음)")
+        total, marks, pages = punui.get("표시쪽수"), punui.get("쪽번호") or [], punui.get("쪽수")
+        if total and pages and (total != pages or sorted(marks) != list(range(1, total + 1))):
+            check.append(f"품의서 쪽 수가 맞지 않습니다 (문서에 표시된 전체 {total}쪽, 올라온 PDF {pages}쪽) — 일부 쪽이 빠졌을 수 있습니다")
+    if not quote["줄"]:
+        bad.append("견적서에서 물품을 읽지 못했습니다 (양식이 다르거나 스캔본)")
+    verdict = ROW_BAD if bad else (ROW_CHECK if check else ROW_OK)
+    return {"판정": verdict, "반려사유": bad, "주의": check, "짝": [], "총액대조": True}
+
+
 def compare(punui, quote, pairs):
+    if is_lump(punui, quote, pairs):
+        return compare_lump(punui, quote)
     bad, check, rows = [], [], []
     items = punui["품목"]
     grp = {}                      # 품의 idx → [견적줄…]
@@ -486,6 +537,8 @@ def report(r, punui, quote):
         print("  ✗", b)
     for w in r["주의"]:
         print("  ! ", w)
+    if r.get("총액대조"):
+        print("  ※ 총액 대조 — 물품 이름·단가·수량은 보지 않고 금액만 확인했습니다")
     if r["판정"] == ROW_OK:
         print("  모든 조건 통과 — 결제 대기열로 넘어갈 수 있습니다")
     elif r["판정"] == ROW_CHECK:
@@ -560,6 +613,17 @@ def selftest():
     assert run2({**done, "결재행": 0, "최종결재일": None}) == ROW_CHECK, "결재란을 못 읽으면 확인필요"
     assert run2({**done, "쪽수": 1}) == ROW_CHECK, "쪽이 빠졌으면(표시 2쪽, 실제 1쪽) 확인필요"
     assert run2({**done, "쪽번호": [1, 1]}) == ROW_CHECK, "쪽 번호가 1부터 이어지지 않으면 확인필요"
+    # 총액 대조(간식비 일체 1개 43,350): 물품 이름이 달라도 총액만 맞으면 통과, 모자라면 확인, 넘으면 반려
+    L = {"품의금액": 43350, "합계": 43350, "미결재": 0, "품목": [{"순번": "1-1", "이름": "3학년 축구로봇대회 간식비 일체", "수량": 1, "단가": 43350, "금액": 43350}]}
+    snack = Q([("초코파이 12입", 3, 4000), ("오렌지주스 10입", 2, 9000), ("사탕 대용량", 1, 7350)], 6000, 43350)
+    snack["줄"][2]["금액"] = 7350
+    assert compare(L, snack, match_text(L["품목"], snack["줄"]))["판정"] == ROW_OK, "일체 품의: 총액이 같으면 통과"
+    assert compare(L, {**snack, "총합계": 40000}, [])["판정"] == ROW_CHECK, "총액이 모자라면 확인필요(잔액)"
+    assert compare(L, {**snack, "총합계": 44000}, [])["판정"] == ROW_BAD, "총액이 넘으면 반려"
+    assert compare(L, {**snack, "총합계": None}, [])["판정"] == ROW_CHECK, "총합계 못 읽으면 확인필요"
+    L2 = {**L, "품목": [{"순번": "1-1", "이름": "행사 물품 구입", "수량": 1, "단가": 43350, "금액": 43350}]}
+    assert compare(L2, snack, match_text(L2["품목"], snack["줄"]))["판정"] == ROW_OK, "이름이 하나도 안 맞아도 총액이 정확히 같으면 총액 대조"
+    assert compare(L2, {**snack, "총합계": 40000}, match_text(L2["품목"], snack["줄"]))["판정"] == ROW_BAD, "이름도 안 맞고 총액도 다르면 기존대로 반려"
     print("서류 대조 자체 시험 모두 통과")
 
 

@@ -4,3 +4,4 @@ keyring==25.7.0
 pywin32==312
 pillow==12.3.0
 mcp==1.30.0
+openpyxl==3.1.5

@@ -82,7 +82,7 @@ def logged_in(page):
         return False
 
 
-def prepare(quote_xls, cap, practice, no=None):
+def prepare(quote_xls, cap, practice, no=None, go_pay=False, mode="manual", real=False, unattended=False):
     q = order_verify.parse_quote_auction(quote_xls)
     if not q["줄"]:
         sys.exit("옥션 견적서에서 물품을 읽지 못했습니다.")
@@ -116,12 +116,14 @@ def prepare(quote_xls, cap, practice, no=None):
             page.locator(f"[id='{r['id']}']").first.evaluate("e => { if (!e.checked) e.click(); }")   # 라벨 클릭은 가려져 안 먹는 경우가 있다
         btn = page.get_by_role("button", name=re.compile(r"^주문하기\s*\d+")).last
         btn.scroll_into_view_if_needed()
+        # 버튼 숫자는 «옵션 줄» 수다 — 한 상품에 옵션이 둘이면 2로 센다 (2026-12-20 실측: 상품 2개·옵션 3줄 → «주문하기3»)
+        want = {f"주문하기{len(picked)}", f"주문하기{sum(max(1, len(r['options'])) for r in picked)}"}
         for _ in range(12):                         # 체크 뒤 버튼 숫자가 바뀌는 데 시간이 걸린다
             text = re.sub(r"\s+", "", btn.inner_text())
-            if text == f"주문하기{len(picked)}":
+            if text in want:
                 break
             page.wait_for_timeout(500)
-        if text != f"주문하기{len(picked)}":
+        if text not in want:
             print(f"✗ 체크한 물품 수가 다릅니다 (견적 {len(picked)}건, 버튼 «{text}»). 멈춥니다")
             return 1
         handed_off = False
@@ -147,10 +149,22 @@ def prepare(quote_xls, cap, practice, no=None):
                 print("유효한 옥션 승인이 없습니다. 결제 담당자에게 주문서 금액을 확인받아 주세요.")
                 return 1
             page.get_by_text("신용/체크카드", exact=True).first.click()
-            page.get_by_role("tab", name="비씨카드").click()
-            page.wait_for_timeout(1500)
+            bc = page.get_by_role("tab", name="비씨카드")
+            for _ in range(3):                      # 눌렀는데 선택이 풀리는 일이 있어(2026-12-20) 선택됐는지 확인하고 다시 누른다
+                bc.click()
+                page.wait_for_timeout(1500)
+                if bc.get_attribute("aria-selected") == "true":
+                    break
+            if bc.get_attribute("aria-selected") != "true":
+                print("✗ «비씨카드» 가 선택되지 않았습니다. 멈춥니다 (크롬 창에서 일반 결제의 비씨카드를 눈으로 확인해 주세요)")
+                return 1
+            print("✓ 일반 결제 · 비씨카드 선택 확인")
             asked_id = page.get_by_text("본인인증", exact=False).count() > 0
-            if not order_guard.consume_approval(no, total, mall="auction"):
+            if go_pay:         # 승인은 [결제하기] 를 누르는 순간 order_checkout_auction 이 한 번 쓴다
+                if not order_guard.peek_approval(no, total, "auction"):
+                    print("옥션 승인을 다시 확인해 주세요.")
+                    return 1
+            elif not order_guard.consume_approval(no, total, mall="auction"):
                 print("옥션 승인을 다시 확인해 주세요.")
                 return 1
             try:
@@ -158,14 +172,30 @@ def prepare(quote_xls, cap, practice, no=None):
                 order_report.record_pay(no, "auction", "주문서준비", total)
             except Exception:
                 pass                           # 기록이 안 돼도 결제 흐름은 막지 않는다
-            print(f"✓ 주문서 준비 완료 — 물품 {len(picked)}건, 결제 금액 {total:,}원 (승인 사용됨)")
+            print(f"✓ 주문서 준비 완료 — 물품 {len(picked)}건, 결제 금액 {total:,}원" + ("" if go_pay else " (승인 사용됨)"))
             for n in notes:
                 print("  !", n)
             if asked_id:
                 print("  ! «본인인증» 창이 떴습니다. 직접 끝내 주세요 (이 프로그램은 이름·휴대폰을 넣지 않습니다).")
+            handed_off = True
+            if go_pay:
+                if asked_id:
+                    print("  → «본인인증» 을 끝낸 뒤 이어 갑니다 (끝날 때까지 기다리지 않으니, 끝낸 다음 다시 실행해 주세요).")
+                    return 0
+                import order_checkout_auction
+                r = order_checkout_auction.finish(ctx, page, no, total, mode, real, unattended)
+                print(r["결과"])
+                if r["결과"].startswith("결제 완료"):
+                    try:
+                        import order_report
+                        order_report.record_pay(no, "auction", "결제완료", r["금액"])
+                    except Exception:
+                        pass
+                    print(f"  → 이어서: 옥션 결제영수증을 PDF 로 저장한 뒤 order_done.py {no} --몰 auction --영수증파일 <경로> 로 서류 3종을 보내세요.")
+                print("RESULT_JSON=" + json.dumps({k: v for k, v in r.items() if k != "주문번호"}, ensure_ascii=False))
+                return 0 if r["결과"] in ("연습 완료",) or r["결과"].startswith("결제 완료") else 1
             print("  → 크롬 창에서 배송지·«비씨카드» 선택을 눈으로 확인하고, 카드 정보 입력과 [결제하기] 는 직접 해 주세요.")
             print("RESULT_JSON=" + json.dumps({"물품": len(picked), "금액": total, "주의": notes, "본인인증": asked_id}, ensure_ascii=False))
-            handed_off = True
         finally:
             if not handed_off:
                 order_pay.close_order_page(page, CART)
@@ -178,6 +208,10 @@ def main():
     ap.add_argument("--견적서")
     ap.add_argument("--한도", type=int)
     ap.add_argument("--연습", action="store_true", help="주문서를 확인한 뒤 닫습니다")
+    ap.add_argument("--결제", action="store_true", help="주문서 준비 뒤 [결제하기]·«맞아요»·ISP 창까지 이어 간다 (order_checkout_auction.py)")
+    ap.add_argument("--방식", choices=["manual", "web"], help="--결제 일 때 ISP 입력 방식 (설정 pay_mode 대신)")
+    ap.add_argument("--실결제", action="store_true", help="--결제 일 때 진짜로 누른다 (위젯 «실결제 허용» 도 켜져 있어야 한다)")
+    ap.add_argument("--자동", action="store_true", help="사람 없이 도는 경우 — 보관된 비밀번호가 없으면 묻지 않고 멈춘다")
     a = ap.parse_args()
     if a.견적서:
         if not a.연습:
@@ -199,7 +233,8 @@ def main():
             sys.exit("이 접수에는 옥션 견적서가 없습니다.")
         pp.write_bytes(base64.b64decode(order_collect.call(action="file", no=no, kind="punui")["data"]))
         cap = (lambda d: d["품의금액"] or d["합계"])(order_verify.parse_punui(str(pp)))
-        return prepare(str(qp), cap, a.연습, no)
+        return prepare(str(qp), cap, a.연습, no, go_pay=a.결제, mode=a.방식 or order_guard._cfg()["pay_mode"],
+                       real=a.실결제, unattended=a.자동)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
