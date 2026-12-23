@@ -24,7 +24,7 @@ import tkinter as tk
 import tkinter.font as tkfont
 from datetime import date, datetime
 from pathlib import Path
-from tkinter import messagebox, ttk
+from tkinter import messagebox, ttk, filedialog
 
 import order_guard
 
@@ -1278,8 +1278,15 @@ class Widget:
             self.start_auction, bg=GREEN_BG, fg=GREEN_INK, hover_bg="#d5ecdf", font=self._f(10, True), align="left",
         )
         self.auction_btn.pack(fill="x", pady=(0, self._u(5)))
-        ToolTip(self.auction_btn, "담당 선생님이 «진행» 으로 승인한 옥션 주문을 결제합니다. 누르면 진행 상황을 보여 주는 검은 창이 열립니다. «진짜 결제 허용» 이 꺼져 있으면 연습으로만 실행됩니다. 결제가 끝나면 결제영수증 PDF 를 저장해 order_done.py --몰 auction 으로 서류 3종을 보내야 카드 사용 기록에도 나옵니다.", wrap=self._u(320))
+        ToolTip(self.auction_btn, "담당 선생님이 «진행» 으로 승인한 옥션 주문을 결제합니다. 누르면 진행 상황을 보여 주는 검은 창이 열립니다. «진짜 결제 허용» 이 꺼져 있으면 연습으로만 실행됩니다. 결제가 끝나면 결제영수증 PDF 를 저장한 뒤 «서류 3종 보내기» 단추로 보내야 카드 사용 기록에도 나옵니다.", wrap=self._u(320))
         ToolTip(self.pay_btn, "담당 선생님이 «진행» 으로 승인한 11번가 주문을 결제합니다. 누르면 진행 상황을 보여 주는 검은 창이 열립니다. «진짜 결제 허용» 이 꺼져 있으면 연습으로만 실행됩니다. (옥션은 전용 주문서 준비 기능을 사용하세요)", wrap=self._u(320))
+
+        btn_done = self._make_icon_btn(
+            card, "📨", "●", "결제 끝난 건 · 서류 3종 보내기",
+            self.open_done_send, bg=BTN_BG_ALT, fg=INK, hover_bg="#dfe5ec", font=self._f(10), align="left",
+        )
+        btn_done.pack(fill="x", pady=(0, self._u(5)))
+        ToolTip(btn_done, "결제가 끝난 건의 지출품의서 · 견적서 · 결제영수증을 결제 담당자에게 쿨메신저로 보냅니다. 접수번호를 고르고, 11번가는 주문번호를, 옥션은 영수증 PDF 파일을 넣으면 됩니다.", wrap=self._u(320))
 
         btn_report = self._make_icon_btn(
             card, "📊", "●", "이번 달 접수 현황 보고서 (엑셀 파일 저장)",
@@ -1999,6 +2006,114 @@ class Widget:
             cwd=os.path.dirname(os.path.abspath(__file__)),
             creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0),
         )
+
+    # ── 서류 3종 보내기 창 ───────────────────────────────────────────
+    def open_done_send(self):
+        if getattr(self, "don", None) is not None and self.don.winfo_exists():
+            self.don.lift()
+            return
+        import order_report
+        malls = {"11번가": "11st", "옥션": "auction"}
+        try:
+            rows = order_report._read()
+        except Exception:
+            rows = {}
+        waiting = {name: sorted((no for no, r in rows.items()
+                                 if ((r.get("pay") or {}).get(name) or {}).get("stage") == "결제완료"), reverse=True)
+                   for name in malls}
+        f = self._f(10)
+        win = self.don = tk.Toplevel(self.root)
+        win.title("서류 3종 보내기")
+        win.configure(bg=BG)
+        try:
+            win.attributes("-topmost", True)
+        except tk.TclError:
+            pass
+        win.resizable(False, False)
+        tk.Label(
+            win,
+            text="결제가 끝난 건의 품의서 · 견적서 · 결제영수증을\n결제 담당 선생님께 쿨메신저로 보냅니다. (결제는 하지 않습니다)",
+            font=self._f(9), bg=BG, fg=MUTED, justify="left", anchor="w",
+        ).pack(fill="x", padx=14, pady=(10, 4))
+        form = tk.Frame(win, bg=BG)
+        form.pack(fill="x", padx=14)
+        first = next((n for n in malls if waiting[n]), "11번가")
+        mall_v, no_v, order_v, file_v = (tk.StringVar(value=first), tk.StringVar(), tk.StringVar(), tk.StringVar())
+        tk.Label(form, text="쇼핑몰", font=f, bg=BG).grid(row=0, column=0, sticky="w", pady=2)
+        mall_box = ttk.Combobox(form, textvariable=mall_v, values=list(malls), state="readonly", font=f, width=20)
+        mall_box.grid(row=0, column=1, sticky="w", padx=6, pady=2)
+        tk.Label(form, text="접수번호", font=f, bg=BG).grid(row=1, column=0, sticky="w", pady=2)
+        no_box = ttk.Combobox(form, textvariable=no_v, font=f, width=20)
+        no_box.grid(row=1, column=1, sticky="w", padx=6, pady=2)
+        order_l = tk.Label(form, text="11번가 주문번호", font=f, bg=BG)
+        order_e = tk.Entry(form, textvariable=order_v, font=f, width=22)
+        file_l = tk.Label(form, text="옥션 영수증 PDF", font=f, bg=BG)
+        file_f = tk.Frame(form, bg=BG)
+        tk.Entry(file_f, textvariable=file_v, font=f, width=15).pack(side="left")
+
+        def pick():
+            downloads = os.path.join(os.path.expanduser("~"), "Downloads")
+            p = filedialog.askopenfilename(parent=win, title="옥션 결제영수증 PDF 고르기",
+                                           initialdir=downloads, filetypes=[("PDF 파일", "*.pdf")])
+            if p:
+                file_v.set(p)
+
+        tk.Button(file_f, text="찾기", command=pick, font=f, relief="flat", bg=BTN_BG, padx=8).pack(side="left", padx=(4, 0))
+        hint = tk.Label(win, font=self._f(9), bg=BG, fg=MUTED, justify="left", anchor="w")
+        hint.pack(fill="x", padx=14, pady=(4, 0))
+
+        def mall_changed(_e=None):
+            name = mall_v.get()
+            no_box.configure(values=waiting[name])
+            no_v.set(waiting[name][0] if waiting[name] else "")
+            for w in (order_l, order_e, file_l, file_f):
+                w.grid_forget()
+            label, widget = (order_l, order_e) if name == "11번가" else (file_l, file_f)
+            label.grid(row=2, column=0, sticky="w", pady=2)
+            widget.grid(row=2, column=1, sticky="w", padx=6, pady=2)
+            tip = ("주문번호는 11번가 «주문/배송 조회» 에서 복사해 붙여넣으세요."
+                   if name == "11번가" else "옥션에서 결제영수증을 PDF 로 저장한 뒤 [찾기] 로 고르세요.")
+            if not waiting[name]:
+                tip = "서류를 기다리는 건이 없습니다. 직접 결제한 건은 접수번호를 적어 주세요.\n" + tip
+            hint.config(text=tip)
+
+        mall_box.bind("<<ComboboxSelected>>", mall_changed)
+        mall_changed()
+
+        def run(send):
+            no, mall = no_v.get().strip(), malls[mall_v.get()]
+            if not re.fullmatch(r"\d{6}-\d{3}", no):
+                messagebox.showinfo("입력 확인", "접수번호를 확인해 주세요. (예 261219-001)", parent=win)
+                return
+            cmd = [PY, "-X", "utf8", "order_done.py", no, "--몰", mall]
+            if mall == "11st":
+                order_no = re.sub(r"[\s-]", "", order_v.get())
+                if not re.fullmatch(r"\d{12,20}", order_no):
+                    messagebox.showinfo("입력 확인", "11번가 주문번호를 확인해 주세요. (숫자 12~20자리)", parent=win)
+                    return
+                cmd += ["--주문번호", order_no]
+            else:
+                path = file_v.get().strip().strip('"')
+                if not path.lower().endswith(".pdf") or not os.path.isfile(path):
+                    messagebox.showinfo("입력 확인", "옥션 결제영수증 PDF 파일을 골라 주세요.", parent=win)
+                    return
+                cmd += ["--영수증파일", os.path.abspath(path)]
+            if send and not messagebox.askyesno(
+                "보내기 확인",
+                f"접수 {no} · {mall_v.get()}\n서류 3종을 결제 담당자에게 «바로 보냅니다».\n계속할까요?",
+                parent=win,
+            ):
+                return
+            if not send:
+                cmd.append("--초안")
+            subprocess.Popen(["cmd", "/k"] + cmd, cwd=os.path.dirname(os.path.abspath(__file__)),
+                             creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0))
+
+        bf = tk.Frame(win, bg=BG)
+        bf.pack(fill="x", padx=14, pady=(8, 0))
+        tk.Button(bf, text="쪽지 만들어 보기 (보내지 않음)", command=lambda: run(False), font=f, relief="flat", bg=BTN_BG, padx=8).pack(side="left")
+        tk.Button(bf, text="바로 보내기", command=lambda: run(True), font=f, relief="flat", bg=BTN_WARN_BG, padx=8).pack(side="left", padx=6)
+        tk.Button(win, text="닫기", command=win.destroy, font=f, relief="flat", padx=14).pack(pady=(6, 12))
 
     def show_report(self):
         import order_report

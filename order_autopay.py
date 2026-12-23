@@ -127,7 +127,7 @@ def process(approved, run=_run, tell=_tell, now=None):
         res = ("결제 완료" if done else "결제 멈춤") + ": " + line
         _log(f"자동 결제 {'끝' if done else '중단'} — 접수 {no}: {line}")
         if done and code != 0:
-            tell(f"[결제 완료 · 서류 발송 실패] {no}", f"접수 {no} 건 결제는 끝났지만 서류 3종 발송이 실패했습니다. 다시 결제하지 마시고, 결제용 PC에서 서류만 보내 주세요.")
+            tell(f"[결제 완료 · 서류 발송 실패] {no}", f"접수 {no} 건 결제는 끝났지만 서류 3종 발송이 실패했습니다. 다시 결제하지 마시고, 결제용 PC 위젯의 «서류 3종 보내기» 로 서류만 보내 주세요.")
         elif done:
             tell(f"[자동 결제 완료] {no}", f"접수 {no} 건 결제가 끝났습니다. 서류 3종이 발송됐는지 쪽지로 확인해 주세요.")
         else:
