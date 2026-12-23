@@ -27,6 +27,9 @@ from pathlib import Path
 from tkinter import messagebox, ttk
 
 import order_guard
+
+# 위젯은 pythonw(창 없음)로 켜진다. 검은 창에서 돌릴 명령은 반드시 python.exe — pythonw 로 부르면 창에 아무것도 안 나오고 입력도 못 받는다.
+PY = str(Path(sys.executable).with_name("python.exe")) if sys.executable.lower().endswith("pythonw.exe") else sys.executable
 import order_pin
 
 # ── 색상 팔레트 ──────────────────────────────────────────────────────
@@ -84,7 +87,7 @@ FIELD_TIPS = {
     "max_orders_per_day": "오늘 하루 동안 승인·결제할 수 있는 최대 횟수입니다. 실수로 여러 번 결제되는 것을 막아 줍니다.",
     "approver2": "결제 담당 선생님이 휴가·출장일 때 대신 승인할 두 번째 선생님의 쿨메신저 표시 이름입니다. 아래 «자리 비움» 을 켜면 승인 요청·서류·카드 사용 기록이 이 분께 가고, 이 분의 «진행» 답장만 인정됩니다. 평소에는 첫째 담당자만 인정됩니다.",
     "unanswered_minutes": "승인 요청을 보냈는데 이 시간이 지나도록 «진행» 답장이 없으면, 접수한 선생님께 «결제 담당자 응답 대기 중» 이라고 알림을 보냅니다. (건마다 한 번)",
-    "daily_time": "그날 카드로 결제한 건을 일자·사용내역·금액 엑셀로 만들어 결제 담당자에게 보내는 시각입니다. 평일에 보내며, 바꾼 뒤에는 터미널에서 order_daily.py 예약 을 다시 실행해야 반영됩니다.",
+    "daily_time": "그날 카드로 결제한 건을 일자·사용내역·금액 엑셀로 만들어 결제 담당자에게 보내는 시각입니다. 평일에 보내며, 자동 발송 체크를 켠 채 [저장] 하면 새 시각으로 다시 예약됩니다.",
     "code_ttl_minutes": "결제 담당 선생님께 승인을 부탁하는 쪽지에는 일회용 번호(확인코드)가 들어갑니다. 담당 선생님이 «진행 접수번호 확인코드 금액» 으로 답장하면 승인으로 인정됩니다. 이 번호는 여기 적은 시간이 지나면 못 쓰게 되어, 오래된 쪽지로 결제되는 것을 막습니다. 보통 30분 그대로 두세요. (이 번호는 AI 채팅창에 적지 마세요)",
 }
 
@@ -1644,8 +1647,7 @@ class Widget:
             if self.daily_on.get():
                 daily_note = " · 카드 기록 예약 " + c["daily_time"] if order_daily.schedule(c["daily_time"]) == 0 else " · 카드 기록 예약 실패"
             elif order_daily.scheduled():
-                order_daily.unschedule()
-                daily_note = " · 카드 기록 예약 해제"
+                daily_note = " · 카드 기록 예약 해제" if order_daily.unschedule() == 0 else " · 카드 기록 예약 해제 실패 (작업 스케줄러에서 확인)"
         except Exception:
             daily_note = " · 카드 기록 예약 확인 못 함"
         self.msg.config(text="저장했습니다 " + datetime.now().strftime("%H:%M:%S") + daily_note, fg=GREEN)
@@ -1767,7 +1769,7 @@ class Widget:
         if self._is_autopay_active():
             return False
         here = os.path.dirname(os.path.abspath(__file__))
-        py_cmd = subprocess.list2cmdline([sys.executable, "-X", "utf8", "order_autopay.py"])
+        py_cmd = subprocess.list2cmdline([PY, "-X", "utf8", "order_autopay.py"])
         cmd_line = f'cmd /k "chcp 65001 >nul & title {AUTOPAY_TITLE} & echo {AUTOPAY_TITLE} & echo. & {py_cmd}"'
         self._autopay_proc = subprocess.Popen(
             cmd_line, cwd=here, creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0)
@@ -1957,7 +1959,7 @@ class Widget:
         ):
             return
         cmd = [
-            sys.executable, "-X", "utf8", "order_checkout.py",
+            PY, "-X", "utf8", "order_checkout.py",
             "--접수번호", a["no"], "--금액", str(a["amount"]), "--방식", c["pay_mode"],
         ]
         if real:
@@ -1989,7 +1991,7 @@ class Widget:
             parent=self.root,
         ):
             return
-        cmd = [sys.executable, "-X", "utf8", "order_pay_auction.py", a["no"], "--결제", "--방식", c["pay_mode"]]
+        cmd = [PY, "-X", "utf8", "order_pay_auction.py", a["no"], "--결제", "--방식", c["pay_mode"]]
         if real:
             cmd.append("--실결제")
         subprocess.Popen(
@@ -2067,7 +2069,7 @@ class Widget:
                 parent=win,
             ):
                 return
-            cmd = [sys.executable, "-X", "utf8", "order_notify.py", "요청", a[0], a[1], "--몰", a[2]] + (["--보내기"] if send else [])
+            cmd = [PY, "-X", "utf8", "order_notify.py", "요청", a[0], a[1], "--몰", a[2]] + (["--보내기"] if send else [])
             subprocess.Popen(["cmd", "/k"] + cmd, cwd=here, creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0))
 
         def check():
@@ -2113,7 +2115,7 @@ class Widget:
             ):
                 return
             subprocess.Popen(
-                ["cmd", "/k", sys.executable, "-X", "utf8", "order_teacher.py", "알림"] + (["--보내기"] if send else []),
+                ["cmd", "/k", PY, "-X", "utf8", "order_teacher.py", "알림"] + (["--보내기"] if send else []),
                 cwd=here, creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0),
             )
             for ms in (8000, 30000, 90000):

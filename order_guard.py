@@ -473,4 +473,6 @@ if __name__ == "__main__":
         sys.exit(0)
     if "--selftest" in sys.argv:
         sys.exit(0 if _selftest() else 1)
-    print(json.dumps(status(), ensure_ascii=False))
+    c = _cfg()
+    print(json.dumps({**status(), "진짜결제허용": bool(c["allow_real_pay"]), "자동결제": bool(c["auto_pay"]),
+                      "일시정지": bool(c["paused"]), "결제담당자설정됨": bool(c["approver"])}, ensure_ascii=False))

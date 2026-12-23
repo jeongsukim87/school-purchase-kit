@@ -126,8 +126,10 @@ def process(approved, run=_run, tell=_tell, now=None):
         done = line.startswith("결제 완료") or "결제 완료" in text.split("RESULT_JSON=")[0]
         res = ("결제 완료" if done else "결제 멈춤") + ": " + line
         _log(f"자동 결제 {'끝' if done else '중단'} — 접수 {no}: {line}")
-        if done:
-            tell(f"[자동 결제 완료] {no}", f"접수 {no} 건 결제가 끝났습니다. 서류 3종 발송 결과는 이어서 오는 쪽지/결제용 PC 창에서 확인해 주세요.")
+        if done and code != 0:
+            tell(f"[결제 완료 · 서류 발송 실패] {no}", f"접수 {no} 건 결제는 끝났지만 서류 3종 발송이 실패했습니다. 다시 결제하지 마시고, 결제용 PC에서 서류만 보내 주세요.")
+        elif done:
+            tell(f"[자동 결제 완료] {no}", f"접수 {no} 건 결제가 끝났습니다. 서류 3종이 발송됐는지 쪽지로 확인해 주세요.")
         else:
             tell(f"[자동 결제 멈춤] {no}", f"접수 {no} 건은 결제 도중 멈췄습니다.\n사유: {line}\n"
                  "11번가 주문내역에서 결제됐는지 먼저 확인하세요. 같은 승인으로는 다시 시도하지 않습니다.")

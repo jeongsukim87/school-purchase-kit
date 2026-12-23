@@ -148,7 +148,11 @@ def auto_pay(amount, pw, wait_sec=40):
     if lv is not None:
         if n < 1:
             return False, "등록된 ISP 가 없습니다 (이 PC 의 ISP 인증서를 먼저 등록해야 합니다)"
-        win32gui.SendMessage(lv, 0x102B, 0, _lvitem(3))                # LVM_SETITEMSTATE: 첫 항목 선택
+        # 첫 항목 선택은 키 입력으로 — LVM_SETITEMSTATE 는 내 메모리 주소가 다른 프로그램에 넘어가 그 창이 죽을 수 있다
+        win32gui.SendMessage(lv, 0x0100, 0x24, 0)                      # WM_KEYDOWN VK_HOME
+        time.sleep(0.3)
+        if win32gui.SendMessage(lv, 0x1032, 0, 0) < 1:                 # LVM_GETSELECTEDCOUNT
+            return False, "인증서 목록에서 첫 항목이 선택되지 않았습니다"
     elif "등록된 ISP" in "".join(win32gui.GetWindowText(c) for c in _children(info["top"]) if win32gui.IsWindowVisible(c)):
         return False, "등록된 ISP 가 없습니다 (이 PC 의 ISP 인증서를 먼저 등록해야 합니다)"
     if not fill(info, pw):
@@ -157,20 +161,6 @@ def auto_pay(amount, pw, wait_sec=40):
     if not press_go(info):
         return False, "[결제진행] 단추를 찾지 못했습니다"
     return True, "[결제진행] 누름"
-
-
-def _lvitem(state):
-    """LVITEM 구조체 중 state·stateMask 만 쓰는 최소 구조 (LVM_SETITEMSTATE 용). state=3: 선택+초점"""
-    import ctypes
-
-    class LVITEM(ctypes.Structure):
-        _fields_ = [("mask", ctypes.c_uint), ("iItem", ctypes.c_int), ("iSubItem", ctypes.c_int), ("state", ctypes.c_uint),
-                    ("stateMask", ctypes.c_uint), ("pszText", ctypes.c_void_p), ("cchTextMax", ctypes.c_int), ("iImage", ctypes.c_int),
-                    ("lParam", ctypes.c_void_p)]
-    it = LVITEM()
-    it.state, it.stateMask = state, 3
-    _lvitem.keep = it
-    return ctypes.addressof(it)
 
 
 def main():

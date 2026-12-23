@@ -151,7 +151,7 @@ def main(argv):
             return setup()
         try:      # «조직도 사람만» 이 켜져 있으면 접수 화면의 명단도 최신으로 (실패해도 검증은 계속)
             import order_teacher
-            if order_guard._cfg().get("requester_mode") == "org":
+            if "--list" not in argv and order_guard._cfg().get("requester_mode") == "org":
                 ok_, msg_ = order_teacher.sync_roster()
                 print(("조직도 명단: " if ok_ else "조직도 명단 올리기 실패: ") + msg_)
         except Exception:

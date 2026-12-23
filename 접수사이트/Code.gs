@@ -29,6 +29,7 @@ function _makeSettings(ss) {
   var code = String(Math.floor(100000 + Math.random() * 900000));
   cfg.getRange('A1:B1').setValues([['접수 코드 (선생님들께 알려 주세요 — 바꾸려면 오른쪽 칸을 고치세요)', code]]);
   cfg.setColumnWidth(1, 520);
+  _ensureKey(cfg);   // 결제용 열쇠(B2)도 처음부터 만든다 (Api.gs)
 }
 
 /** 예전 배치(«이메일» 칸이 3열에 있음, «설정» 탭 없음)의 시트를 지금 배치로 맞춘다 */

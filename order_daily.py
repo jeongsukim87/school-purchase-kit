@@ -171,7 +171,7 @@ def schedule(hhmm=None):
 def unschedule():
     r = _run(["schtasks", "/Delete", "/F", "/TN", TASK])
     print("예약을 지웠습니다." if r.returncode == 0 else "지울 예약이 없거나 지우지 못했습니다.")
-    return 0
+    return r.returncode
 
 
 def scheduled():
@@ -246,7 +246,17 @@ def main():
         print(f"{a.날짜} {len(rows)}건 · {sum(r[2] for r in rows):,}원 →", make_xlsx(a.날짜))
         return 0
     if a.cmd == "보내기":
-        return 0 if send(a.날짜, a.초안, a.없어도) else 1
+        try:
+            ok, err = bool(send(a.날짜, a.초안, a.없어도)), ""
+        except Exception as e:
+            ok, err = False, type(e).__name__
+        try:                                     # 예약(창 없음)으로 돌 때 실패를 나중에 볼 수 있게
+            order_guard.CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+            with (order_guard.CONFIG_DIR / "order_daily.log").open("a", encoding="utf-8") as f:
+                f.write(f"{datetime.now():%Y-%m-%d %H:%M} {a.날짜} " + ("보냄/대상 없음 확인" if ok else "안 보냄 " + err) + "\n")
+        except Exception:
+            pass
+        return 0 if ok else 1
     if a.cmd == "예약":
         return schedule(a.시각)
     if a.cmd == "예약해제":

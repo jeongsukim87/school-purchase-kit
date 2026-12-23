@@ -88,6 +88,21 @@ def native_isp():
     return bool(hit)
 
 
+def wait_isp(web_box, timeout=40):
+    """별도 프로그램 ISP 창이 뜨면 True, 웹 비밀번호 칸이 먼저 보이거나 시간이 다 되면 False."""
+    end = time.time() + timeout
+    while time.time() < end:
+        if native_isp():
+            return True
+        try:
+            if web_box():
+                return False
+        except Exception:
+            pass                                   # 팝업이 닫히며 별도 창으로 넘어가는 중
+        time.sleep(0.5)
+    return False
+
+
 def _total(page):
     try:
         return int(re.sub(r"[^0-9]", "", page.locator(".total-amount").first.inner_text()))
@@ -134,7 +149,7 @@ def finish(ctx, page, no, amount, mode, real, unattended=False, wait_min=10):
     ok = _find(lambda: ctx.pages, sel["confirm"], 15)
     if ok:
         label = re.sub(r"[\s,]", "", ok.inner_text())
-        if f"{amount}원" not in label:              # 단추에 적힌 결제 금액이 승인 금액과 다르면 누르지 않는다
+        if str(amount) not in re.findall(r"(\d+)원", label):              # 단추에 적힌 결제 금액이 승인 금액과 다르면 누르지 않는다
             res["결과"] = "«맞아요» 단추의 결제 금액이 승인 금액과 다릅니다 — 누르지 않고 멈춥니다 (창을 직접 확인하세요)"
             return res
         _step("«맞아요» 누름 (배송지 확인 창 · 단추 금액 일치)")
@@ -160,7 +175,7 @@ def finish(ctx, page, no, amount, mode, real, unattended=False, wait_min=10):
             time.sleep(2)
     else:
         _step("«ISP/페이북» 창을 찾지 못했습니다 — 지금 화면에서 사람이 이어서 하세요")
-    if mode == "web" and native_isp():
+    if mode == "web" and wait_isp(lambda: _find(lambda: [p for p in ctx.pages if id(p) not in known], sel["password"], 0.5)):
         import order_isp
         _step("일반결제(ISP) 창은 별도 프로그램 창입니다 — 윈도우 창으로 비밀번호를 입력합니다")
         ok_, why_ = order_isp.auto_pay(amount, pw)

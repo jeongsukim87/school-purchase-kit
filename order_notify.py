@@ -63,9 +63,7 @@ def _ledger_row(no):
     """장부에서 이 접수 건의 요약 정보(품의금액·견적서 총액·판정·주의 종류)만 찾는다. 이름·전화번호는 장부에 없다."""
     try:
         import order_report
-        for r in order_report._read():
-            if r.get("no") == no:
-                return r
+        return order_report._read().get(str(no), {})
     except Exception:
         pass
     return {}

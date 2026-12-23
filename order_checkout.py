@@ -121,6 +121,9 @@ def checkout(no, amount, mode, real, wait_min=10, unattended=False):
                 return res
         order_url = page.url
         before = page.locator("body").inner_text(timeout=3000)
+        if unattended and order_guard.auto_pay_blocker(None, order_secret.exists()):
+            res["결과"] = "그 사이 «자동 결제» 설정이 꺼지거나 바뀌어 멈춥니다 — 아무것도 누르지 않았습니다"
+            return res
         if not order_guard.consume_approval(no, amount, mall="11st", require_real_pay=True):
             res["결과"] = "결제할 수 없습니다. 위젯의 실결제 허용, 일시정지, 11번가 승인과 한도를 확인해 주세요."
             return res
@@ -139,8 +142,7 @@ def checkout(no, amount, mode, real, wait_min=10, unattended=False):
             pay.wait_for_timeout(1500)
         if mode == "web":
             import order_checkout_auction
-            time.sleep(2)
-            if order_checkout_auction.native_isp():        # «일반결제(ISP)» 가 별도 프로그램(VPWallet) 창이면 브라우저가 아니라 윈도우 창으로 입력한다 (2026-12-20 실측)
+            if order_checkout_auction.wait_isp(lambda: _frames_find(pay, sel["password"], 0.5)):        # «일반결제(ISP)» 가 별도 프로그램(VPWallet) 창이면 브라우저가 아니라 윈도우 창으로 입력한다 (2026-12-20 실측)
                 import order_isp
                 _step("일반결제(ISP) 창은 별도 프로그램 창입니다 — 윈도우 창으로 비밀번호를 입력합니다")
                 ok_, why_ = order_isp.auto_pay(amount, pw)
