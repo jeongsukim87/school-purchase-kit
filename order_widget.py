@@ -856,12 +856,22 @@ class Widget:
         )
         self.c_time_lbl.pack(side="left", fill="x", expand=True)
 
-        # 4) 맨 아래 단추 줄 (답장 확인 / 11번가 결제 / 잠시 멈추기)
+        # 4) 새 접수 가져오기 (위젯은 목록만 보므로, 서류를 받아 검증하는 일은 이 단추로 한다)
+        collect_row = tk.Frame(cf, bg=BG)
+        collect_row.pack(fill="x", padx=pad, pady=(0, self._u(4)))
+        self.c_collect_btn = self._make_icon_btn(
+            collect_row, "📥", "▼", "새 접수 가져와 검증", self.start_collect,
+            bg=BTN_BG, fg=INK, hover_bg="#d8e7e1", font=self._f(9, True),
+        )
+        self.c_collect_btn.pack(side="left", fill="x", expand=True, padx=(0, self._u(4)))
+        ToolTip(self.c_collect_btn, "접수함의 새 접수를 내려받아 품의서·견적서를 대조합니다. 검은 창에 결과가 나옵니다. 돈은 나가지 않습니다.", wrap=self._u(280))
+
+        # 5) 맨 아래 단추 줄 (승인 요청·답장 / 결제 / 잠시 멈추기)
         btn_row = tk.Frame(cf, bg=BG)
         btn_row.pack(fill="x", padx=pad, pady=(0, pad))
 
         self.c_notify_btn = self._make_icon_btn(
-            btn_row, "✉", "●", "답장 확인", self.open_notify,
+            btn_row, "✉", "●", "승인 요청·답장", self.open_notify,
             bg=BTN_BG, fg=INK, hover_bg="#d8e7e1", font=self._f(9, True),
         )
         self.c_notify_btn.pack(side="left", fill="x", expand=True, padx=(0, self._u(4)))
@@ -878,11 +888,11 @@ class Widget:
             btn_row, "🛒", "●", "옥션 결제", self.start_auction,
             bg=GREEN, fg="white", hover_bg="#124f4a", font=self._f(9, True),
         )
-        self.c_auction_btn.pack(side="left", fill="x", expand=True, padx=(0, self._u(4)))
+        self.c_auction_btn.pack(side="left", fill="x", expand=True)
         ToolTip(self.c_auction_btn, "승인된 옥션 주문을 결제합니다 — 장바구니에서 견적서 물품 선택 → 주문서 → 비씨카드 → [결제하기] → «맞아요» 까지 가고 ISP 창으로 이어 갑니다. «진짜 결제 허용» 이 꺼져 있으면 연습으로만 실행됩니다.", wrap=self._u(280))
 
         self.c_pause_btn = self._make_icon_btn(
-            btn_row, "⏸", "▲", "잠시 멈추기", self._toggle_pause_quick,
+            collect_row, "⏸", "▲", "잠시 멈추기", self._toggle_pause_quick,
             bg=BTN_BG_ALT, fg=SUB, hover_bg="#dfe5ec", font=self._f(9, True),
         )
         self.c_pause_btn.pack(side="left")
@@ -1264,6 +1274,13 @@ class Widget:
 
         self.pending = tk.Label(card, font=self._f(9, True), bg=SURFACE, fg=GREEN_INK, anchor="w", justify="left")
         self.pending.pack(fill="x", pady=(0, self._u(8)))
+
+        btn_collect = self._make_icon_btn(
+            card, "📥", "▼", "새 접수 가져와 검증 (진행 창 열림)",
+            self.start_collect, bg=BTN_BG, fg=INK, hover_bg="#d8e7e1", font=self._f(10, True), align="left",
+        )
+        btn_collect.pack(fill="x", pady=(0, self._u(5)))
+        ToolTip(btn_collect, "접수함의 새 접수를 내려받아 품의서·견적서를 대조합니다. 결과는 검은 창과 접수 시트에 나옵니다. 돈은 나가지 않습니다.", wrap=self._u(320))
 
         btn_notify = self._make_icon_btn(
             card, "✉", "●", "승인 요청 보내기 · «진행» 답장 확인 (쿨메신저)…",
@@ -1949,6 +1966,18 @@ class Widget:
         self._launch_autopay()
         self._auto_note()
 
+    def start_collect(self):
+        """새 접수를 내려받아 검증한다 (order_collect.py). 결제·발송은 하지 않는다."""
+        import order_collect
+        if not order_collect.connected():
+            messagebox.showinfo("접수함 연결 필요", "접수함이 아직 연결되지 않았습니다.\n큰 창(⚙)의 «접수함·쇼핑몰 연결 설정» 에서 먼저 연결해 주세요.", parent=self.root)
+            return
+        subprocess.Popen(
+            _console([PY, "-X", "utf8", "order_collect.py"]),
+            cwd=os.path.dirname(os.path.abspath(__file__)),
+            creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0),
+        )
+
     def start_checkout(self):
         a = order_guard.latest_approval(mall="11st")
         if not a:
@@ -1988,7 +2017,7 @@ class Widget:
             messagebox.showinfo(
                 "승인된 옥션 주문 없음",
                 "쓸 수 있는 옥션 «진행» 승인이 없습니다 (승인이 없거나 승인 번호 유효 시간이 지났습니다).\n"
-                "먼저 «답장 확인» 에서 옥션 건 승인 요청을 보내고 담당 선생님의 답장을 확인해 주세요.",
+                "먼저 «승인 요청·답장» 에서 옥션 건 승인 요청을 보내고 담당 선생님의 답장을 확인해 주세요.",
                 parent=self.root,
             )
             return
