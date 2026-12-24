@@ -160,6 +160,11 @@ def _save_pos(pos):
 
 
 # ── 말풍선 툴팁 ──────────────────────────────────────────────────────
+def _console(args):
+    """검은 창 명령줄. 바깥 따옴표를 한 겹 씌워야 경로에 빈칸(OneDrive 등)이 있어도 cmd 가 따옴표를 잘라 먹지 않는다."""
+    return 'cmd /s /k "%s"' % subprocess.list2cmdline(args)
+
+
 class ToolTip:
     """마우스를 올리면 약 0.5초 뒤 설명 말풍선을 띄우고, 떼면 없앤다 (tkinter 표준만 사용)."""
 
@@ -1972,7 +1977,7 @@ class Widget:
         if real:
             cmd.append("--실결제")
         subprocess.Popen(
-            ["cmd", "/k"] + cmd,
+            _console(cmd),
             cwd=os.path.dirname(os.path.abspath(__file__)),
             creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0),
         )
@@ -2002,7 +2007,7 @@ class Widget:
         if real:
             cmd.append("--실결제")
         subprocess.Popen(
-            ["cmd", "/k"] + cmd,
+            _console(cmd),
             cwd=os.path.dirname(os.path.abspath(__file__)),
             creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0),
         )
@@ -2078,6 +2083,7 @@ class Widget:
             hint.config(text=tip)
 
         mall_box.bind("<<ComboboxSelected>>", mall_changed)
+        no_v.trace_add("write", lambda *_: (order_v.set(""), file_v.set("")))     # 접수번호를 바꾸면 앞 건의 영수증 값은 지운다
         mall_changed()
 
         def run(send):
@@ -2106,13 +2112,17 @@ class Widget:
                 return
             if not send:
                 cmd.append("--초안")
-            subprocess.Popen(["cmd", "/k"] + cmd, cwd=os.path.dirname(os.path.abspath(__file__)),
+            subprocess.Popen(_console(cmd), cwd=os.path.dirname(os.path.abspath(__file__)),
                              creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0))
+            if send:                                   # 두 번 눌러 두 번 보내는 것을 막는다
+                send_btn.config(state="disabled")
+                win.after(60000, lambda: send_btn.winfo_exists() and send_btn.config(state="normal"))
 
         bf = tk.Frame(win, bg=BG)
         bf.pack(fill="x", padx=14, pady=(8, 0))
         tk.Button(bf, text="쪽지 만들어 보기 (보내지 않음)", command=lambda: run(False), font=f, relief="flat", bg=BTN_BG, padx=8).pack(side="left")
-        tk.Button(bf, text="바로 보내기", command=lambda: run(True), font=f, relief="flat", bg=BTN_WARN_BG, padx=8).pack(side="left", padx=6)
+        send_btn = tk.Button(bf, text="바로 보내기", command=lambda: run(True), font=f, relief="flat", bg=BTN_WARN_BG, padx=8)
+        send_btn.pack(side="left", padx=6)
         tk.Button(win, text="닫기", command=win.destroy, font=f, relief="flat", padx=14).pack(pady=(6, 12))
 
     def show_report(self):
@@ -2185,7 +2195,7 @@ class Widget:
             ):
                 return
             cmd = [PY, "-X", "utf8", "order_notify.py", "요청", a[0], a[1], "--몰", a[2]] + (["--보내기"] if send else [])
-            subprocess.Popen(["cmd", "/k"] + cmd, cwd=here, creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0))
+            subprocess.Popen(_console(cmd), cwd=here, creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0))
 
         def check():
             import order_notify
@@ -2230,7 +2240,7 @@ class Widget:
             ):
                 return
             subprocess.Popen(
-                ["cmd", "/k", PY, "-X", "utf8", "order_teacher.py", "알림"] + (["--보내기"] if send else []),
+                _console([PY, "-X", "utf8", "order_teacher.py", "알림"] + (["--보내기"] if send else [])),
                 cwd=here, creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0),
             )
             for ms in (8000, 30000, 90000):

@@ -187,8 +187,9 @@ def main():
                 pass
         step = "접수함 상태 기록"
         _finish(a.접수번호, set(quotes))
-    except Exception:
-        sys.exit(f"잘못하신 게 아닙니다. {step} 중 문제가 생겼습니다. 쿨메신저와 접수함을 확인해 주세요.")
+    except Exception as e:
+        why = f" ({e})" if type(e) is RuntimeError else ""      # 우리가 적은 안내 문구만 보여 준다
+        sys.exit(f"잘못하신 게 아닙니다. {step} 중 문제가 생겼습니다{why}. 쿨메신저와 접수함을 확인해 주세요.")
     return 0
 
 

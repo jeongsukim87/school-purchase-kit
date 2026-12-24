@@ -159,7 +159,10 @@ def finish(ctx, page, no, amount, mode, real, unattended=False, wait_min=10):
     pop = None
     end_pop = time.time() + 20
     while time.time() < end_pop and pop is None:         # «ISP/페이북» 창
-        pop = next((q for q in ctx.pages if id(q) not in known and ("isp" in q.url.lower() or "페이북" in (q.title() or ""))), None)
+        try:
+            pop = next((q for q in ctx.pages if id(q) not in known and ("isp" in q.url.lower() or "페이북" in (q.title() or ""))), None)
+        except Exception:
+            pop = None                                      # 창이 넘어가는 중 — 다음 바퀴에 다시
         time.sleep(0.5)
     if pop is not None:
         for label, key in (("기타 결제", "other_pay"), ("인증서 등록/결제", "cert_pay")):
@@ -183,7 +186,7 @@ def finish(ctx, page, no, amount, mode, real, unattended=False, wait_min=10):
         _step(why_ + (" (기다리는 중)" if ok_ else " — 사람이 이어서 하세요 (기다리는 중)"))
         mode = "done"
     if mode == "web":
-        box = _find(lambda: [p for p in ctx.pages if id(p) not in known] or ctx.pages, sel["password"], 30)
+        box = _find(lambda: [p for p in ctx.pages if id(p) not in known] or [page], sel["password"], 30)      # 다른 탭의 비밀번호 칸에는 넣지 않는다
         if not box:
             res["결과"] = "비밀번호 칸을 찾지 못했습니다(보안 키패드일 수 있음) — 사람이 이어서 하세요"
             pw = None
@@ -191,7 +194,7 @@ def finish(ctx, page, no, amount, mode, real, unattended=False, wait_min=10):
             box.click()
             box.type(pw, delay=80)
             pw = None
-            go = _find(lambda: ctx.pages, sel["go"], 10)
+            go = _find(lambda: [p for p in ctx.pages if id(p) not in known] or [page], sel["go"], 10)
             if not go:
                 res["결과"] = "[결제진행] 을 찾지 못했습니다 — 사람이 이어서 하세요"
             else:

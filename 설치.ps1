@@ -2,6 +2,7 @@
 # 실행: 키트 폴더에서  powershell -ExecutionPolicy Bypass -File .\설치.ps1
 $ErrorActionPreference = "Continue"
 Set-Location $PSScriptRoot
+try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}   # 파이썬(-X utf8) 출력의 한글이 깨지지 않게
 function Step($m) { Write-Host "`n▶ $m" -ForegroundColor Cyan }
 function Have($c) { [bool](Get-Command $c -ErrorAction SilentlyContinue) }
 
@@ -63,6 +64,9 @@ if (-not $chrome) {
   if (Have winget) { winget install --id Google.Chrome -e --accept-package-agreements --accept-source-agreements }
   else { Write-Host "크롬이 없습니다. https://www.google.com/chrome/ 에서 설치해 주세요." -ForegroundColor Yellow }
 } else { Write-Host "크롬 있음" }
+if (-not (@("$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe", "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe") | Where-Object { Test-Path $_ })) {
+  $ok = $false; Write-Host "크롬이 아직 없습니다. https://www.google.com/chrome/ 에서 설치해 주세요." -ForegroundColor Yellow
+}
 & $vp -X utf8 mcp_등록.py
 try {
   $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) "품의결제.lnk"))
@@ -74,4 +78,4 @@ try {
 } catch { Write-Host "바탕화면 아이콘은 만들지 못했습니다 — 키트 폴더의 위젯_열기.bat 을 쓰시면 됩니다" }
 
 if ($ok) { Write-Host "`n✅ 설치 끝 — 자체 시험과 도구 확인이 모두 통과했습니다." -ForegroundColor Green }
-else { Write-Host "`n⚠️ 위에서 실패한 줄이 있습니다. 잘못하신 게 아닙니다 — 그 화면을 AI 에게 그대로 보여 주세요." -ForegroundColor Yellow }
+else { Write-Host "`n⚠️ 위에서 실패한 줄이 있습니다. 잘못하신 게 아닙니다 — 그 화면을 AI 에게 그대로 보여 주세요." -ForegroundColor Yellow; exit 1 }

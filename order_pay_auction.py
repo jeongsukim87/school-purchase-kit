@@ -159,7 +159,7 @@ def prepare(quote_xls, cap, practice, no=None, go_pay=False, mode="manual", real
                 print("✗ «비씨카드» 가 선택되지 않았습니다. 멈춥니다 (크롬 창에서 일반 결제의 비씨카드를 눈으로 확인해 주세요)")
                 return 1
             print("✓ 일반 결제 · 비씨카드 선택 확인")
-            asked_id = page.get_by_text("본인인증", exact=False).count() > 0
+            asked_id = any(el.is_visible() for el in page.get_by_text("본인인증", exact=False).all())      # 숨은 글자는 세지 않는다
             if go_pay:         # 승인은 [결제하기] 를 누르는 순간 order_checkout_auction 이 한 번 쓴다
                 if not order_guard.peek_approval(no, total, "auction"):
                     print("옥션 승인을 다시 확인해 주세요.")

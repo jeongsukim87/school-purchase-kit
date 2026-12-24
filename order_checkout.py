@@ -91,6 +91,9 @@ def checkout(no, amount, mode, real, wait_min=10, unattended=False):
     with sync_playwright() as p:
         br = p.chromium.connect_over_cdp(f"http://127.0.0.1:{order_pay.PORT}")
         ctx = br.contexts[0]
+        if sum("OrderInfoAction" in p.url or "pay/Order" in p.url for p in ctx.pages) > 1:
+            res["결과"] = "주문서 화면이 두 개 이상 열려 있어 멈춥니다 — 결제할 주문서 하나만 남기고 닫아 주세요"
+            return res
         page = _order_page(ctx)
         if not page:
             res["결과"] = "주문서 화면이 없습니다 — 먼저 order_pay.py 로 주문서를 준비하세요"
@@ -133,13 +136,17 @@ def checkout(no, amount, mode, real, wait_min=10, unattended=False):
         pay = pop.value
         pay.wait_for_load_state("domcontentloaded")
         for label, key in (("기타 결제", "other_pay"), ("인증서 등록/결제", "cert_pay")):
-            el = _frames_find(pay, sel[key], 30)
-            if not el:
-                res["결과"] = f"«{label}» 를 찾지 못했습니다 — 지금 화면에서 사람이 이어서 하세요"
-                return res
+            el = None if pay.is_closed() else _frames_find(pay, sel[key], 30)
+            if not el:                  # 끝내지 않고 아래에서 기다린다 — 사람이 마저 결제해도 기록·서류 발송이 이어지게
+                _step(f"«{label}» 를 찾지 못했습니다 — 지금 화면에서 사람이 이어서 하세요 (기다리는 중)")
+                pw, mode = None, "done"
+                break
             _step(f"«{label}» 누름")
-            el.click()
-            pay.wait_for_timeout(1500)
+            try:
+                el.click()
+                time.sleep(1.5)
+            except Exception:
+                break                   # 창이 닫히며 ISP 창으로 넘어간 경우
         if mode == "web":
             import order_checkout_auction
             if order_checkout_auction.wait_isp(lambda: _frames_find(pay, sel["password"], 0.5)):        # «일반결제(ISP)» 가 별도 프로그램(VPWallet) 창이면 브라우저가 아니라 윈도우 창으로 입력한다 (2026-12-20 실측)
@@ -221,6 +228,9 @@ def main():
         import subprocess
         return subprocess.run([sys.executable, "-X", "utf8", "order_done.py", a.접수번호,
                                "--몰", "11st", "--주문번호", res["주문번호"]]).returncode
+    if res["결과"].startswith("결제 완료") and a.끝나면발송:
+        print("주문번호를 못 읽어 서류를 보내지 못했습니다 — 다시 결제하지 마시고 위젯의 «서류 3종 보내기» 로 보내 주세요.")
+        return 1
     return 0 if res["결과"] in ("연습 완료",) or res["결과"].startswith("결제 완료") else 1
 
 
