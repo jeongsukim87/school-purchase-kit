@@ -1972,7 +1972,7 @@ class Widget:
             return
         cmd = [
             PY, "-X", "utf8", "order_checkout.py",
-            "--접수번호", a["no"], "--금액", str(a["amount"]), "--방식", c["pay_mode"],
+            "--접수번호", a["no"], "--금액", str(a["amount"]), "--방식", c["pay_mode"], "--주문서준비",
         ]
         if real:
             cmd.append("--실결제")
