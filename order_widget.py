@@ -2019,8 +2019,8 @@ class Widget:
             return
         conf = order_helper.cfg()
         link = simpledialog.askstring(
-            "접수 화면 링크 (선택)",
-            "안내 쪽지에 접수 화면 링크를 넣으려면 붙여 넣어 주세요. 넣지 않으려면 비워 두세요.",
+            "선생님들이 접속할 접수 화면 링크",
+            "접수함 구글 시트 «설정» 탭 B4 칸의 링크를 복사해 붙여 넣어 주세요.\n한 번 넣으면 저장되어 다음에는 그대로 나옵니다.",
             initialvalue=conf["link"], parent=self.root,
         )
         if link is None:
@@ -2029,7 +2029,10 @@ class Widget:
         if link and not link.startswith("https://"):
             messagebox.showwarning("링크 확인", "링크는 https:// 로 시작해야 합니다.", parent=self.root)
             return
-        if not messagebox.askyesno("안내 쪽지 보내기", "%d명에게 안내 쪽지를 보낼까요?\n%s" % (len(names), ", ".join(names)), parent=self.root):
+        if not link and not messagebox.askyesno("접수 링크 없음", "접수 화면 링크 없이 보낼까요?\n링크가 없으면 선생님들이 어디서 접수하는지 알 수 없습니다.", parent=self.root):
+            return
+        who = ", ".join(names) + ("\n(«전체»는 작성만 합니다. 내용을 확인하고 [보내기]를 직접 눌러 주세요)" if "전체" in names else "")
+        if not messagebox.askyesno("안내 쪽지 보내기", "안내 쪽지를 준비할까요?\n받는 사람: " + who, parent=self.root):
             return
         order_helper.save_cfg({**conf, "link": link})
         self._run_helper("안내", ",".join(names))
