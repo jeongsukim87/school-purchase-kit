@@ -154,10 +154,19 @@ def process(approved, run=_run, tell=_tell, now=None):
 def once(check=None, **kw):
     import order_notify
     approved, rejected = (check or order_notify.check)(minutes=60)
+    if order_guard._cfg().get("paused"):         # 멈춘 동안 남겨 둔 답장을 20초마다 거듭 알리지 않는다
+        rejected = [r for r in rejected if not str(r.get("reason", "")).startswith("일시정지")]
     order_notify._report(approved, rejected)
     for a in approved:                           # 쇼핑몰은 승인 기록에서 찾는다 (모르면 자동 결제를 하지 않는다)
         a["mall"] = a.get("mall") or order_guard.approved_mall(a["no"])
     return process(approved, **kw)
+
+
+def _why_error(e):
+    if isinstance(e, FileNotFoundError) or (isinstance(e, SystemExit) and "쿨메신저" in str(e)):
+        return ("이 컴퓨터에서 쿨메신저 쪽지함을 찾지 못했습니다. «진행» 답장은 쿨메신저를 깔고 로그인한 PC에서만 볼 수 있습니다. "
+                "쿨메신저가 없는 PC라면 이 창을 닫으세요.")
+    return f"확인 중 오류가 났습니다 ({type(e).__name__}). 계속 다시 확인합니다."
 
 
 def loop(interval=20):
@@ -172,12 +181,25 @@ def loop(interval=20):
     why = blocker()
     print("자동 결제 감시를 시작합니다. 끄려면 이 창에서 Ctrl+C 를 누르거나 창을 닫으세요.")
     print("지금 상태:", "결제할 수 있음 ✅" if not why else f"아직 결제하지 않음 — {why} (켜질 때까지 «진행» 답장만 확인합니다)")
+    last, paused = None, False
     try:
         while True:
+            now_paused = bool(order_guard._cfg().get("paused"))
+            if now_paused != paused:
+                print("«결제 잠시 멈추기» 가 켜져 있어 결제하지 않습니다. 그사이 온 답장은 남겨 둡니다." if now_paused else "멈춤이 풀렸습니다. 다시 확인합니다.")
+                paused = now_paused
             try:
                 once()
+                if last:
+                    print("다시 정상으로 확인합니다.")
+                last = None
             except (Exception, SystemExit) as e:
-                print(f"(확인 중 오류 — 다음 주기에 다시 봅니다: {type(e).__name__})")
+                why_now = _why_error(e)
+                if why_now != last:                # 같은 말은 한 번만 적는다
+                    print(f"⚠ {why_now}\n  잘못하신 게 아닙니다.")
+                    import order_errors
+                    order_errors.record("승인", order_errors.describe(type(e), e, e.__traceback__))
+                last = why_now
             time.sleep(interval)
     except KeyboardInterrupt:
         print("감시를 껐습니다.")
@@ -252,4 +274,5 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    import order_errors
+    sys.exit(order_errors.run("승인", main))

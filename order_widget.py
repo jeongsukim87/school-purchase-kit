@@ -2793,6 +2793,8 @@ class Widget:
 def main(argv):
     _enable_dpi_awareness()
     root = tk.Tk()
+    import order_errors
+    root.report_callback_exception = order_errors.tk_hook("기타")
     Widget(root, autostart=("--shot" not in argv))
     if "--shot" in argv:
         from PIL import ImageGrab
@@ -2811,4 +2813,5 @@ def main(argv):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    import order_errors
+    order_errors.run("기타", main, sys.argv[1:])

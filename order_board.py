@@ -628,6 +628,8 @@ class OrderBoardApp:
         self._filter_placeholder = True
 
         r = self.root = tk.Tk()
+        import order_errors
+        r.report_callback_exception = order_errors.tk_hook("기타")
         r.title("접수 현황 판" + (" (시험)" if demo else ""))
         r.overrideredirect(True)
         r.configure(bg=BORDER)
@@ -1191,4 +1193,5 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
-    main()
+    import order_errors
+    order_errors.run("기타", main)

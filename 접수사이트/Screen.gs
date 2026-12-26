@@ -2,7 +2,7 @@
 function doGet() {
   // 화면을 처음 연 때에도 시트·폴더·타이머가 없으면 만든다 (결제 담당 선생님이 «시험 삼아 열어 보면» 시트가 생긴다)
   var lock = LockService.getScriptLock();
-  if (lock.tryLock(20000)) { try { _init(); } finally { lock.releaseLock(); } }
+  if (lock.tryLock(20000)) { try { _writeLink(_init()); } finally { lock.releaseLock(); } }
   return HtmlService.createHtmlOutput(INDEX_HTML).setTitle('물품 결제 접수');
 }
 
@@ -88,6 +88,10 @@ var INDEX_HTML = String.raw`<!DOCTYPE html>
     font-weight: 750; cursor: pointer;
   }
   button:disabled { background: #496764; cursor: wait; }
+  .linklike { width: auto; min-height: 44px; margin-top: 8px; padding: 8px 4px; background: none; color: var(--accent); font-size: .9375rem; font-weight: 650; text-decoration: underline; }
+  .linklike:disabled { background: none; color: var(--muted); }
+  .linklike:not(:disabled):hover { background: var(--soft); }
+  textarea { display: block; width: 100%; margin-top: 5px; padding: 10px 12px; border: 1px solid #a6b9b3; border-radius: 10px; font: inherit; color: var(--ink); resize: vertical; }
   input:focus-visible, button:focus-visible, .picker:focus-within { outline: 3px solid #227e73; outline-offset: 3px; }
   @media (hover: hover) {
     button:not(:disabled):hover { background: #104e49; }
@@ -200,13 +204,46 @@ var INDEX_HTML = String.raw`<!DOCTYPE html>
       </label>
       <button type="button" id="go" onclick="send()">접수</button>
       <div role="status" aria-live="polite" aria-atomic="true"><div id="msg"></div></div>
+      <button type="button" class="linklike" id="help-open" aria-expanded="false" aria-controls="help">접수가 안 되거나 불편한가요? 알려 주기</button>
+      <div id="help" hidden>
+        <label for="help-text">무엇이 안 됐는지 적어 주세요 <small class="limit">(이름·전화번호는 쓰지 마세요)</small></label>
+        <textarea id="help-text" rows="3" maxlength="300"></textarea>
+        <button type="button" class="linklike" id="help-send">보내기</button>
+        <p class="hint" id="help-msg" role="status"></p>
+      </div>
     </section>
   </div>
 </main>
 
 <script>
 var MAX = 10 * 1024 * 1024;
+// 오류 모으기: 화면에서 난 오류와 «접수가 안 된» 까닭을 접수함의 «피드백» 시트에 남긴다. 이름·전화번호·파일 이름은 지우고 보낸다
+var reported = {}, reportCount = 0;
+function val(id) { var el = document.getElementById(id); return el ? el.value.trim() : ''; }
+function scrub(t) {
+  t = String(t || '');
+  ['name', 'phone'].forEach(function (id) { var v = val(id); if (v.length >= 2) t = t.split(v).join('[가림]'); });
+  ['punui', 'quote', 'quote2'].forEach(function (id) { var el = document.getElementById(id), f = el && el.files[0]; if (f) t = t.split(f.name).join('[파일]'); });
+  return t.slice(0, 500);
+}
+function browserKind() {
+  var u = navigator.userAgent;
+  var b = /KAKAOTALK/i.test(u) ? '카톡 안 브라우저' : /Whale/.test(u) ? '웨일' : /SamsungBrowser/.test(u) ? '삼성' : /Edg/.test(u) ? '엣지' : /Chrome|CriOS/.test(u) ? '크롬' : /Safari/.test(u) ? '사파리' : '기타';
+  return (/Mobi|Android|iPhone|iPad/.test(u) ? '휴대폰 ' : '컴퓨터 ') + b;
+}
+function report(kind, text) {
+  try {
+    var msg = scrub(text);
+    if (!val('code') || reported[kind + msg] || reportCount >= 5) return;
+    reported[kind + msg] = true; reportCount++;
+    google.script.run.withFailureHandler(function () {}).reportProblem({ code: val('code'), kind: kind, text: msg, ua: browserKind() });
+  } catch (e) {}
+}
+window.addEventListener('error', function (e) { report('화면오류', e.message + ' (줄 ' + e.lineno + ')'); });
+window.addEventListener('unhandledrejection', function (e) { report('화면오류', String((e.reason && e.reason.message) || e.reason)); });
 try { document.getElementById('code').value = localStorage.getItem('orderCode') || ''; document.getElementById('name').value = localStorage.getItem('orderName') || ''; document.getElementById('phone').value = localStorage.getItem('orderPhone') || ''; } catch (e) {}
+// 링크에 접수 코드가 담겨 있으면(…/exec?code=123456) 저절로 넣는다. 기억해 둔 예전 코드보다 링크의 코드가 먼저다
+try { google.script.url.getLocation(function (loc) { var c = loc && loc.parameter && loc.parameter.code; if (c) { document.getElementById('code').value = String(c).slice(0, 30); document.getElementById('code-hint').textContent = '링크에 담긴 접수 코드를 자동으로 넣었습니다.'; } }); } catch (e) {}
 function show(text, ok) { var m = document.getElementById('msg'); m.textContent = text; m.className = ok ? 'ok' : 'err'; m.setAttribute('role', ok ? 'status' : 'alert'); m.style.display = 'block'; try { m.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} }
 function readB64(file) {
   return new Promise(function (res, rej) {
@@ -264,10 +301,27 @@ async function send() {
         updateFileName(document.getElementById('quote')); updateFileName(document.getElementById('quote2'));
         btn.disabled = false; btn.textContent = '접수';
       })
-      .withFailureHandler(function (e) { show(e.message || String(e), false); btn.disabled = false; btn.textContent = '접수'; })
+      .withFailureHandler(function (e) { var t = e.message || String(e); show(t, false); if (!/코드/.test(t)) report('접수실패', t); btn.disabled = false; btn.textContent = '접수'; })
       .submitOrder(data);
-  } catch (e) { show(e.message, false); btn.disabled = false; btn.textContent = '접수'; }
+  } catch (e) { show(e.message, false); report('접수실패', e.message); btn.disabled = false; btn.textContent = '접수'; }
 }
+// 선생님이 직접 알려 주기
+document.getElementById('help-open').addEventListener('click', function () {
+  var box = document.getElementById('help'); box.hidden = !box.hidden;
+  this.setAttribute('aria-expanded', String(!box.hidden));
+  if (!box.hidden) document.getElementById('help-text').focus();
+});
+document.getElementById('help-send').addEventListener('click', function () {
+  var b = this, out = document.getElementById('help-msg'), text = val('help-text');
+  if (text.length < 2) { out.textContent = '무엇이 안 됐는지 적어 주세요.'; return; }
+  if (!val('code')) { out.textContent = '위의 접수 코드를 먼저 넣어 주세요.'; return; }
+  var m = document.getElementById('msg'), seen = m.textContent ? ' / 화면에 나온 말: ' + m.textContent : '';
+  b.disabled = true; out.textContent = '보내는 중…';
+  google.script.run
+    .withSuccessHandler(function () { document.getElementById('help-text').value = ''; b.disabled = false; out.textContent = '보냈습니다. 고맙습니다. 결제 담당 선생님이 확인합니다.'; })
+    .withFailureHandler(function (e) { b.disabled = false; out.textContent = e.message || String(e); })
+    .reportProblem({ code: val('code'), kind: '신고', text: scrub(text + seen), ua: browserKind() });
+});
 </script>
 </body>
 </html>

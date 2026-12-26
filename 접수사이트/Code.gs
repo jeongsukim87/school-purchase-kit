@@ -32,6 +32,18 @@ function _makeSettings(ss) {
   _ensureKey(cfg);   // 결제용 열쇠(B2)도 처음부터 만든다 (Api.gs)
 }
 
+/** «설정» 탭 A4·B4: 선생님께 보낼 링크(접수 코드 포함). 코드(B1)를 바꾸면 링크도 따라 바뀐다 */
+function _writeLink(props) {
+  try {
+    var url = ScriptApp.getService().getUrl();
+    if (!/\/exec$/.test(url || '') || props.getProperty('LINK_URL') === url) return;
+    var cfg = SpreadsheetApp.openById(props.getProperty('SHEET_ID')).getSheetByName('설정');
+    cfg.getRange('A4').setValue('선생님께 보낼 링크 (접수 코드가 담겨 있습니다 — 학교 선생님들께만 보내세요)');
+    cfg.getRange('B4').setFormula('="' + url + '?code="&B1');
+    props.setProperty('LINK_URL', url);
+  } catch (e) {}   // 링크를 못 적어도 접수 화면은 그대로 열린다
+}
+
 /** 예전 배치(«이메일» 칸이 3열에 있음, «설정» 탭 없음)의 시트를 지금 배치로 맞춘다 */
 function _migrate(ss) {
   var sh = ss.getSheetByName('접수');
@@ -166,6 +178,43 @@ function submitOrder(form) {
     if (sh.getRange(1, COL.QUOTE2).getValue() !== HEADERS[COL.QUOTE2 - 1]) sh.getRange(1, COL.QUOTE2).setValue(HEADERS[COL.QUOTE2 - 1]).setFontWeight('bold');
     sh.appendRow([no, new Date(), _safe(name), "'" + phone, f1, f2, '접수', '', '', f3]);
     return { no: no };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * 접수 화면에서 난 오류·선생님이 알려 준 문제를 «피드백» 시트에 쌓는다 (Api.gs 의 _fbSheet·_mask 를 쓴다).
+ * 접수 코드가 맞는 화면에서 온 것만 받고 하루 상한이 있다.
+ *  r.kind: '화면오류'·'접수실패' = 화면이 저절로 보냄 (못 받아도 아무 말 없이 버린다) / '신고' = 선생님이 직접 적어 보냄
+ */
+var ERR_PER_DAY = 100;
+function reportProblem(r) {
+  var manual = !!(r && r.kind === '신고');
+  var kind = manual ? '신고' : (r && r.kind === '접수실패' ? '접수실패' : '화면오류');
+  var drop = function (msg) { if (manual) throw new Error(msg); return { ok: true }; };   // 저절로 보낸 것에는 늘 같은 답 (코드 짐작에 못 쓰게)
+  var text = String((r && r.text) || '').trim().slice(0, 600);
+  if (text.length < 2) return drop('무엇이 안 됐는지 적어 주세요.');
+  var cache = CacheService.getScriptCache();
+  if (Number(cache.get('rfails') || 0) >= 10) return drop('코드를 여러 번 틀렸습니다. 10분 뒤에 다시 시도해 주세요.');
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return drop('바쁩니다. 잠시 뒤 다시 보내 주세요.');
+  try {
+    var props = _init();
+    var ss = SpreadsheetApp.openById(props.getProperty('SHEET_ID'));
+    var real = String(ss.getSheetByName('설정').getRange('B1').getValue()).trim();
+    if (!real || String((r && r.code) || '').trim() !== real) {
+      cache.put('rfails', String(Number(cache.get('rfails') || 0) + 1), 600);
+      return drop('접수 코드가 맞지 않습니다. 위의 접수 코드 칸을 확인해 주세요.');
+    }
+    var day = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyMMdd');
+    var was = String(props.getProperty('ERR_COUNT') || '').split(':');
+    var n = was[0] === day ? Number(was[1]) : 0;
+    var sh = _fbSheet(ss);
+    if (n >= ERR_PER_DAY || sh.getLastRow() >= 2000) return drop('지금은 더 받을 수 없습니다. 결제 담당 선생님께 직접 알려 주세요.');
+    sh.appendRow([new Date(), '접수화면', '접수', kind, _safe(_mask(text + ' [' + String((r && r.ua) || '').slice(0, 30) + ']')), '']);
+    props.setProperty('ERR_COUNT', day + ':' + (n + 1));
+    return { ok: true };
   } finally {
     lock.releaseLock();
   }

@@ -377,4 +377,5 @@ def main(argv):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    import order_errors
+    sys.exit(order_errors.run("승인", main, sys.argv[1:]))

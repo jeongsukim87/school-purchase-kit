@@ -633,6 +633,8 @@ def selftest():
 
 
 if __name__ == "__main__":
+    import order_errors
+    order_errors.install("검증")
     a = [x for x in sys.argv[1:] if not x.startswith("--")]
     if "--selftest" in sys.argv:
         selftest()

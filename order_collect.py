@@ -52,11 +52,11 @@ def _ctx():
     return c
 
 
-def call(**req):
+def call(_timeout=120, **req):
     url, key = _cfg()
     body = json.dumps({"key": key, **req}).encode("utf-8")
     r = urllib.request.Request(url, data=body, headers={"Content-Type": "text/plain;charset=utf-8"})
-    with urllib.request.urlopen(r, timeout=120, context=_ctx()) as resp:      # 앱스크립트는 302 로 넘기는데 urllib 이 따라간다
+    with urllib.request.urlopen(r, timeout=_timeout, context=_ctx()) as resp:      # 앱스크립트는 302 로 넘기는데 urllib 이 따라간다
         out = json.loads(resp.read().decode("utf-8"))
     if out.get("ok") is False and out.get("none") is True:
         raise AttachmentMissing("첨부 파일이 없습니다.")
@@ -109,7 +109,7 @@ def connected():
 
 def save_connection(url, key):
     """접수 주소와 열쇠를 저장하고 접수함에 목록을 요청해 맞는지 본다. 틀리면 이전 값으로 되돌리고 InboxError."""
-    url, key = (url or "").strip(), (key or "").strip()
+    url, key = (url or "").strip().split("?")[0], (key or "").strip()      # 코드가 담긴 «보낼 링크» 를 붙여넣어도 주소만 저장
     if not url.startswith("https://") or not url.split("?")[0].endswith("/exec"):
         raise InboxError("접수 주소는 https:// 로 시작해 /exec 로 끝나야 합니다.")
     if not key:
@@ -240,4 +240,5 @@ def main(argv):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    import order_errors
+    order_errors.run("검증", main, sys.argv[1:])

@@ -250,4 +250,5 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    import order_errors
+    sys.exit(order_errors.run("결제준비", main))
