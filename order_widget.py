@@ -896,7 +896,7 @@ class Widget:
             bg=BTN_BG_ALT, fg=SUB, hover_bg="#dfe5ec", font=self._f(9, True),
         )
         self.c_pause_btn.pack(side="left")
-        ToolTip(self.c_pause_btn, "누르면 결제·승인을 바로 잠시 멈추거나 다시 시작합니다.", wrap=self._u(260))
+        ToolTip(self.c_pause_btn, "이 PC의 승인·결제만 잠시 멈추거나 다시 시작합니다. 선생님 접수는 계속 받습니다.", wrap=self._u(260))
 
         self._bind_menu_tree(cf)
 
@@ -1177,12 +1177,12 @@ class Widget:
         pause_row.pack(fill="x")
         self._icon_lbl(pause_row, "⏸", "▲", size=10, bg=DANGER_BG, fg=AMBER).pack(side="left", padx=(0, self._u(2)))
         cb_pause = tk.Checkbutton(
-            pause_row, text="결제 잠시 멈추기 (켜 두면 모든 승인이 거절됩니다)",
+            pause_row, text="결제 잠시 멈추기 (승인·결제만 멈춤, 접수는 받음)",
             variable=self.paused, bg=DANGER_BG, activebackground=DANGER_BG,
             font=self._f(10), fg=INK, anchor="w", command=self._toggle_pause,
         )
         cb_pause.pack(side="left", fill="x", expand=True)
-        ToolTip(cb_pause, "자리를 오래 비우거나 점검할 때 켜 두세요. 켜져 있는 동안에는 담당 선생님이 «진행» 답장을 보내도 승인과 결제가 모두 멈춥니다.", wrap=self._u(320))
+        ToolTip(cb_pause, "자리를 오래 비우거나 점검할 때 켜 두세요. 이 PC의 승인·결제만 멈추고 선생님 접수는 계속 받습니다. 멈춘 동안 온 «진행» 답장은 남아 있어, 풀면 승인되고 자동 결제가 켜져 있으면 바로 결제될 수 있습니다. 이미 넘어가고 있는 결제창은 멈추지 않습니다.", wrap=self._u(320))
 
         cb_real = tk.Checkbutton(
             card, text="진짜 결제 허용 (꺼 두면 연습만 되고 돈이 나가지 않음)",
