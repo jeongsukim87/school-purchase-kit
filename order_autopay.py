@@ -43,10 +43,10 @@ def _done():
         return {}
 
 
-def _mark(no):
+def _mark(key):
     d = _done()
     cut = (datetime.now() - timedelta(days=KEEP_DAYS)).isoformat()
-    d[no] = datetime.now().isoformat()
+    d[key] = datetime.now().isoformat()
     d = {k: v for k, v in d.items() if v >= cut}
     CONFIG_DIR.mkdir(parents=True, exist_ok=True)
     tmp = _paths()[0].with_suffix(".tmp")
@@ -95,6 +95,16 @@ def _tell(title, body):
         print(f"(결과 쪽지를 보내지 못했습니다: {type(e).__name__})")
 
 
+def _already_paid(no, mall):
+    """이 접수의 이 쇼핑몰 결제가 이미 끝났다고 적혀 있는가."""
+    try:
+        import order_report
+        p = (order_report._read().get(no, {}).get("pay") or {}).get(order_report.MALL_NAMES.get(mall, mall)) or {}
+        return p.get("stage") in ("결제완료", "서류발송") or mall in order_guard.mall_done_set(no)
+    except Exception:
+        return False
+
+
 def process(approved, run=_run, tell=_tell, now=None):
     """승인된 건들을 처리한다. 돌려주는 값: [(접수번호, 결과)] — 결제를 시도한 건만."""
     out = []
@@ -108,10 +118,14 @@ def process(approved, run=_run, tell=_tell, now=None):
         if mall != "11st":
             _log(f"자동 결제 안 함 — 접수 {no}: " + ("옥션은 사람이 진행합니다." if mall == "auction" else "쇼핑몰을 확인하지 못했습니다."))
             continue
-        if no in _done():
-            _log(f"자동 결제 건너뜀 — 접수 {no}: 이미 한 번 시도한 건입니다.")
+        key = f"{no}|{mall}|{a.get('at', '')}"      # 새 «진행» 승인을 받으면 다시 시도할 수 있다
+        if key in _done():
+            _log(f"자동 결제 건너뜀 — 접수 {no}: 이 승인으로는 이미 한 번 시도했습니다.")
             continue
-        _mark(no)                                   # 먼저 적는다 — 중간에 죽어도 같은 승인으로 다시 시도하지 않는다
+        if _already_paid(no, mall):
+            _log(f"자동 결제 건너뜀 — 접수 {no}: 이미 결제가 끝난 건입니다.")
+            continue
+        _mark(key)                                  # 먼저 적는다 — 중간에 죽어도 같은 승인으로 다시 시도하지 않는다
         _log(f"자동 결제 시작 — 접수 {no}")
         code, text = run(["order_pay.py", no], 900)
         if code != 0:
@@ -142,7 +156,7 @@ def once(check=None, **kw):
     approved, rejected = (check or order_notify.check)(minutes=60)
     order_notify._report(approved, rejected)
     for a in approved:                           # 쇼핑몰은 승인 기록에서 찾는다 (모르면 자동 결제를 하지 않는다)
-        a["mall"] = order_guard.approved_mall(a["no"])
+        a["mall"] = a.get("mall") or order_guard.approved_mall(a["no"])
     return process(approved, **kw)
 
 
@@ -209,6 +223,11 @@ def selftest():
         # 같은 승인은 두 번 시도하지 않는다
         calls.clear()
         assert process(A("261219-003"), run_ok, tell) == [] and not calls
+        # 새 승인을 받으면 다시 시도한다
+        fail = lambda args, t: (calls.append(args[0]) or (1, "✗ 로그인 필요"))
+        first = [{**A("261219-005")[0], "at": "t1"}]
+        assert process(first, fail, tell) and process(first, fail, tell) == []
+        assert process([{**first[0], "at": "t2"}], run_ok, tell)[0][1].startswith("결제 완료")
         # 주문서 준비가 실패하면 결제 단계로 가지 않는다
         calls.clear()
         r = process(A("261219-004"), run_pay_fail, tell)

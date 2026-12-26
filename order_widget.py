@@ -1301,7 +1301,7 @@ class Widget:
         )
         self.auction_btn.pack(fill="x", pady=(0, self._u(5)))
         ToolTip(self.auction_btn, "담당 선생님이 «진행» 으로 승인한 옥션 주문을 결제합니다. 누르면 진행 상황을 보여 주는 검은 창이 열립니다. «진짜 결제 허용» 이 꺼져 있으면 연습으로만 실행됩니다. 결제가 끝나면 결제영수증 PDF 를 저장한 뒤 «서류 3종 보내기» 단추로 보내야 카드 사용 기록에도 나옵니다.", wrap=self._u(320))
-        ToolTip(self.pay_btn, "담당 선생님이 «진행» 으로 승인한 11번가 주문을 결제합니다. 누르면 진행 상황을 보여 주는 검은 창이 열립니다. «진짜 결제 허용» 이 꺼져 있으면 연습으로만 실행됩니다. (옥션은 전용 주문서 준비 기능을 사용하세요)", wrap=self._u(320))
+        ToolTip(self.pay_btn, "담당 선생님이 «진행» 으로 승인한 11번가 주문을 결제합니다. 누르면 진행 상황을 보여 주는 검은 창이 열립니다. «진짜 결제 허용» 이 꺼져 있으면 연습으로만 실행됩니다. 진짜 결제가 끝나면 서류 3종을 결제 담당자에게 자동으로 보냅니다. (옥션은 옥션 결제 단추를 누르세요)", wrap=self._u(320))
 
         btn_done = self._make_icon_btn(
             card, "📨", "●", "결제 끝난 건 · 서류 3종 보내기",
@@ -1309,6 +1309,13 @@ class Widget:
         )
         btn_done.pack(fill="x", pady=(0, self._u(5)))
         ToolTip(btn_done, "결제가 끝난 건의 지출품의서 · 견적서 · 결제영수증을 결제 담당자에게 쿨메신저로 보냅니다. 접수번호를 고르고, 11번가는 주문번호를, 옥션은 영수증 PDF 파일을 넣으면 됩니다.", wrap=self._u(320))
+
+        btn_board = self._make_icon_btn(
+            card, "📋", "●", "접수 현황 판 열기",
+            self.open_board, bg=BTN_BG_ALT, fg=INK, hover_bg="#dfe5ec", font=self._f(10), align="left",
+        )
+        btn_board.pack(fill="x", pady=(0, self._u(5)))
+        ToolTip(btn_board, "접수 건마다 지금 어느 단계인지 한눈에 봅니다. 보기만 하는 창이라 결제·발송은 하지 않습니다.", wrap=self._u(320))
 
         btn_report = self._make_icon_btn(
             card, "📊", "●", "이번 달 접수 현황 보고서 (엑셀 파일 저장)",
@@ -1994,7 +2001,8 @@ class Widget:
             "결제 진행",
             f"11번가 · {a['amount']:,}원\n결제 방식: "
             f"{'직접 입력' if c['pay_mode'] == 'manual' else '자동 입력'}\n"
-            + ("★ 진짜 결제로 진행합니다." if real else "연습 모드입니다 (실제로 돈이 나가지 않습니다).")
+            + ("★ 진짜 결제로 진행합니다.\n결제가 끝나면 품의서·견적서·영수증 3종을 결제 담당자에게 «자동으로 보냅니다»."
+               if real else "연습 모드입니다 (실제로 돈이 나가지 않습니다).")
             + "\n\n진행 상황을 보여 주는 검은 창을 열까요?",
             parent=self.root,
         ):
@@ -2004,12 +2012,18 @@ class Widget:
             "--접수번호", a["no"], "--금액", str(a["amount"]), "--방식", c["pay_mode"], "--주문서준비",
         ]
         if real:
-            cmd.append("--실결제")
+            cmd += ["--실결제", "--끝나면발송"]
         subprocess.Popen(
             _console(cmd),
             cwd=os.path.dirname(os.path.abspath(__file__)),
             creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0),
         )
+
+    def open_board(self):
+        """접수 현황 판(읽기 전용)을 연다. 이미 열려 있으면 그 프로그램이 알아서 처리한다."""
+        here = os.path.dirname(os.path.abspath(__file__))
+        pyw = Path(PY).with_name("pythonw.exe")
+        subprocess.Popen([str(pyw if pyw.exists() else PY), "-X", "utf8", "order_board.py"], cwd=here)
 
     def start_auction(self):
         a = order_guard.latest_approval(mall="auction")
@@ -2199,12 +2213,79 @@ class Widget:
         form = tk.Frame(win, bg=BG)
         form.pack(fill="x", padx=14)
         no_v, amt_v, mall_v = tk.StringVar(), tk.StringVar(), tk.StringVar(value="11번가")
-        for r, (label, var) in enumerate((("접수번호 (예 261219-001)", no_v), ("주문서 결제 금액(원)", amt_v))):
-            tk.Label(form, text=label, font=f, bg=BG, anchor="w").grid(row=r, column=0, sticky="w", pady=2)
-            tk.Entry(form, textvariable=var, font=f, width=18).grid(row=r, column=1, padx=6, pady=2)
-        tk.Label(form, text="쇼핑몰", font=f, bg=BG, anchor="w").grid(row=2, column=0, sticky="w", pady=2)
-        tk.OptionMenu(form, mall_v, "11번가", "옥션").grid(row=2, column=1, sticky="w", padx=6)
+        pick_v = tk.StringVar()
+        tk.Label(form, text="접수 고르기", font=f, bg=BG, anchor="w").grid(row=0, column=0, sticky="w", pady=2)
+        pick_box = ttk.Combobox(form, textvariable=pick_v, state="readonly", font=f, width=48)
+        pick_box.grid(row=0, column=1, sticky="w", padx=6, pady=2)
+        tk.Label(form, text="접수번호", font=f, bg=BG, anchor="w").grid(row=1, column=0, sticky="w", pady=2)
+        tk.Entry(form, textvariable=no_v, font=f, width=18).grid(row=1, column=1, sticky="w", padx=6, pady=2)
+        tk.Label(form, text="주문서 결제 금액(원)", font=f, bg=BG, anchor="w").grid(row=2, column=0, sticky="w", pady=2)
+        amt_row = tk.Frame(form, bg=BG)
+        amt_row.grid(row=2, column=1, sticky="w", padx=6, pady=2)
+        tk.Entry(amt_row, textvariable=amt_v, font=f, width=18).pack(side="left")
+        tk.Label(form, text="쇼핑몰", font=f, bg=BG, anchor="w").grid(row=3, column=0, sticky="w", pady=2)
+        tk.OptionMenu(form, mall_v, "11번가", "옥션").grid(row=3, column=1, sticky="w", padx=6)
         here = os.path.dirname(os.path.abspath(__file__))
+        hint = tk.Label(win, font=self._f(9), bg=BG, fg=MUTED, justify="left", anchor="w")
+        shown, filled = [], [""]          # 목록에 보이는 건들 · 자동으로 채운 금액
+        nothing = "승인을 요청할 접수가 없습니다. 먼저 «새 접수 가져와 검증» 을 눌러 주세요."
+
+        def reload():
+            import order_report
+            items = self._sheet_items          # 새로 읽는 중이면 직전에 읽은 목록
+            status = None if items is None else {x["no"]: x["status"] for x in items}
+            try:
+                found = order_report.candidates(order_report._read(), status)
+            except Exception:
+                found = []
+            shown[:] = found
+            labels = [f"{x['no']} · {x['name']} · {(x['title'] or '품의명 없음')[:14]} · "
+                      + (f"{x['amount']:,}원" if x["amount"] else "금액 확인 전")
+                      + ("" if x["status"] == "검증통과" else " · 확인필요") for x in found]
+            pick_box.config(values=labels)
+            cur = next((i for i, x in enumerate(found)
+                        if x["no"] == no_v.get().strip() and x["name"] == mall_v.get()), None)
+            pick_v.set(labels[cur] if cur is not None else "")
+            if cur is not None and found[cur]["amount"] and amt_v.get() in ("", filled[0]):
+                filled[0] = str(found[cur]["amount"])
+                amt_v.set(filled[0])
+                hint.config(text="")
+            if not found:
+                hint.config(text=nothing)
+            elif hint.cget("text") == nothing:
+                hint.config(text="")
+
+        def picked(_e=None):
+            x = shown[pick_box.current()]
+            no_v.set(x["no"])
+            mall_v.set(x["name"])
+            filled[0] = str(x["amount"] or "")
+            amt_v.set(filled[0])
+            hint.config(text="" if x["amount"] else "[주문서 금액 확인] 을 누르면 금액이 저절로 채워집니다.")
+
+        pick_box.bind("<<ComboboxSelected>>", picked)
+
+        def check_price():
+            no = no_v.get().strip()
+            if not re.fullmatch(r"\d{6}-\d{3}", no):
+                messagebox.showinfo("입력 확인", "먼저 접수를 골라 주세요.", parent=win)
+                return
+            script = "order_pay_auction.py" if mall_v.get() == "옥션" else "order_pay.py"
+            filled[0] = amt_v.get()          # 새로 읽은 금액이 오면 지금 칸의 값을 바꾼다
+            subprocess.Popen(_console([PY, "-X", "utf8", script, no, "--연습"]), cwd=here,
+                             creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0))
+            hint.config(text="검은 창에서 주문서를 열어 금액을 읽는 중입니다. 끝나면 금액 칸이 채워집니다. (결제하지 않습니다)")
+
+        def tick():
+            if win.winfo_exists():
+                reload()
+                win.after(3000, tick)
+
+        tk.Button(amt_row, text="주문서 금액 확인", command=check_price, font=self._f(9), relief="flat", bg=BTN_BG, padx=8
+                  ).pack(side="left", padx=(8, 0))
+        hint.pack(fill="x", padx=14)
+        self.refresh_all_now()
+        win.after(100, tick)
 
         def args():
             no, amt = no_v.get().strip(), re.sub(r"[,\s원]", "", amt_v.get())

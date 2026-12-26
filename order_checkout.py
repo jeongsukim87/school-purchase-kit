@@ -86,18 +86,29 @@ def _page_total(page):
     return int(m.group(1).replace(",", "")) if m else None
 
 
-def _has_order_page():
+def _open_sheet(no):
+    """열려 있는 주문서를 살핀다 → "reuse"(이 접수의 주문서 하나) · "busy"(결제창이 떠 있음) · "open"(새로 열어야 함)"""
     order_pay.ensure_chrome()
     with sync_playwright() as p:
         ctx = p.chromium.connect_over_cdp(f"http://127.0.0.1:{order_pay.PORT}").contexts[0]
-        return _order_page(ctx) is not None
+        if order_pay.payment_window_open(ctx):
+            return "busy"
+        pages = [x for x in ctx.pages if order_pay.is_order_page(x.url)]
+        if len(pages) == 1 and order_pay.page_tag(pages[0]) == no:
+            return "reuse"
+        order_pay.leave_order_pages(ctx, order_pay.CART)      # 다른 건(또는 모르는) 주문서는 쓰지 않는다
+        return "open"
 
 
 def prepare_order_page(no):
-    """주문서가 없을 때만 order_pay.py 로 연다. 이미 열려 있으면 건드리지 않는다 (결제 중인 화면을 옮기지 않게)."""
-    if _has_order_page():
-        _step("이미 열려 있는 주문서를 씁니다")
+    """이 접수의 주문서가 열려 있으면 그대로 쓰고, 아니면 order_pay.py 로 새로 연다."""
+    state = _open_sheet(no)
+    if state == "reuse":
+        _step("이미 열려 있는 이 접수의 주문서를 씁니다")
         return True
+    if state == "busy":
+        _step("결제창(ISP)이 떠 있습니다. 그 창을 끝내거나 닫은 뒤 다시 눌러 주세요")
+        return False
     _step("주문서를 먼저 엽니다")
     return subprocess.run([sys.executable, "-X", "utf8", str(Path(__file__).with_name("order_pay.py")), no]).returncode == 0
 
@@ -115,6 +126,10 @@ def checkout(no, amount, mode, real, wait_min=10, unattended=False):
         page = _order_page(ctx)
         if not page:
             res["결과"] = "주문서 화면이 없습니다 — 먼저 order_pay.py 로 주문서를 준비하세요"
+            return res
+        tag = order_pay.page_tag(page)
+        if tag and tag != no:
+            res["결과"] = f"열려 있는 주문서는 다른 접수({tag})의 것이라 멈춥니다 — 그 탭을 닫고 다시 하세요"
             return res
         total = _page_total(page)
         _step(f"주문서 결제 금액 {total:,}원 / 승인 금액 {amount:,}원" if total else "주문서 금액을 읽지 못했습니다")
@@ -234,10 +249,14 @@ def main():
     if not (a.접수번호 and a.금액):
         ap.error("--최근승인 또는 --접수번호 와 --금액 이 필요합니다")
     mode = a.방식 or order_guard._cfg()["pay_mode"]
-    if a.주문서준비 and not prepare_order_page(a.접수번호):
-        print("주문서를 열지 못해 멈춥니다 — 아무것도 결제하지 않았습니다. 위에 적힌 이유를 확인해 주세요.")
-        return 1
-    res = checkout(a.접수번호, a.금액, mode, a.실결제, unattended=a.자동)
+    with order_pay.checkout_lock() as free:
+        if not free:
+            print(order_pay.BUSY)
+            return 1
+        if a.주문서준비 and not prepare_order_page(a.접수번호):
+            print("주문서를 열지 못해 멈춥니다 — 아무것도 결제하지 않았습니다. 위에 적힌 이유를 확인해 주세요.")
+            return 1
+        res = checkout(a.접수번호, a.금액, mode, a.실결제, unattended=a.자동)
     print(res["결과"])
     if res["결과"].startswith("결제 완료"):
         try:
@@ -247,7 +266,7 @@ def main():
             pass                               # 기록이 안 돼도 서류 발송은 막지 않는다
     print("RESULT_JSON=" + json.dumps({k: v for k, v in res.items() if k != "주문번호"}, ensure_ascii=False))
     if res["결과"].startswith("결제 완료") and res["주문번호"] and a.끝나면발송:
-        return subprocess.run([sys.executable, "-X", "utf8", "order_done.py", a.접수번호,
+        return subprocess.run([sys.executable, "-X", "utf8", str(Path(__file__).with_name("order_done.py")), a.접수번호,
                                "--몰", "11st", "--주문번호", res["주문번호"]]).returncode
     if res["결과"].startswith("결제 완료") and a.끝나면발송:
         print("주문번호를 못 읽어 서류를 보내지 못했습니다 — 다시 결제하지 마시고 위젯의 «서류 3종 보내기» 로 보내 주세요.")

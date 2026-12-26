@@ -464,7 +464,12 @@ def compare_lump(punui, quote):
 
 def compare(punui, quote, pairs):
     if is_lump(punui, quote, pairs):
-        return compare_lump(punui, quote)
+        r = compare_lump(punui, quote)
+        names = [p["이름"] for p in punui["품목"] if "배송비" not in p["이름"]]
+        if r["판정"] != ROW_BAD and not (names and all(any(w in n for w in LUMP_WORDS) for n in names)):
+            r["주의"].append("품목 이름이 하나도 맞지 않아 총액만 맞춰 보았습니다. 견적서의 물품이 품의 내용과 맞는지 확인해 주세요.")
+            r["판정"] = ROW_CHECK
+        return r
     bad, check, rows = [], [], []
     items = punui["품목"]
     grp = {}                      # 품의 idx → [견적줄…]
@@ -622,7 +627,7 @@ def selftest():
     assert compare(L, {**snack, "총합계": 44000}, [])["판정"] == ROW_BAD, "총액이 넘으면 반려"
     assert compare(L, {**snack, "총합계": None}, [])["판정"] == ROW_CHECK, "총합계 못 읽으면 확인필요"
     L2 = {**L, "품목": [{"순번": "1-1", "이름": "행사 물품 구입", "수량": 1, "단가": 43350, "금액": 43350}]}
-    assert compare(L2, snack, match_text(L2["품목"], snack["줄"]))["판정"] == ROW_OK, "이름이 하나도 안 맞아도 총액이 정확히 같으면 총액 대조"
+    assert compare(L2, snack, match_text(L2["품목"], snack["줄"]))["판정"] == ROW_CHECK, "이름이 하나도 안 맞으면 총액이 같아도 사람이 본다"
     assert compare(L2, {**snack, "총합계": 40000}, match_text(L2["품목"], snack["줄"]))["판정"] == ROW_BAD, "이름도 안 맞고 총액도 다르면 기존대로 반려"
     print("서류 대조 자체 시험 모두 통과")
 

@@ -27,7 +27,8 @@ import win32process
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cool  # noqa: E402
 
-sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+if sys.stdout is not None:                      # pythonw(검은 창 없이 띄운 위젯)에는 출력 창이 없다
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 u32 = ctypes.WinDLL("user32", use_last_error=True)
 k32 = ctypes.WinDLL("kernel32", use_last_error=True)

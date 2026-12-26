@@ -160,8 +160,8 @@ def main(argv):
         todo = [x for x in items if x["status"] == "접수"]
         print(f"대기 {len(todo)}건 (검증 통과해 결제 대기 {len(items) - len(todo)}건)")
         if "--list" in argv:
-            for i, x in enumerate(items, 1):
-                print(f"  목록 {i}번째 → {x['status']}")
+            for x in items:
+                print(f"  접수 {x['no']} → {x['status']}")
             return
         tmp = Path(tempfile.mkdtemp(prefix="order_"))
         for i, x in enumerate(todo, 1):
@@ -178,7 +178,7 @@ def main(argv):
                     p.write_bytes(base64.b64decode(data, validate=True))
                     files[kind] = str(p)
             except Exception:
-                print(f"  대기 {i}번째 → 잘못하신 게 아닙니다. 받기 실패, 다음에 다시")
+                print(f"  접수 {x['no']} → 잘못하신 게 아닙니다. 받기 실패, 다음에 다시")
                 continue
             quotes = [files[k] for k in ("quote", "quote2") if k in files]
             try:
@@ -217,7 +217,7 @@ def main(argv):
             try:
                 call(action="status", no=x["no"], status=status, note=note)
             except Exception:
-                print(f"  대기 {i}번째 → 잘못하신 게 아닙니다. 상태를 저장했는지 확인하지 못했습니다.")
+                print(f"  접수 {x['no']} → 잘못하신 게 아닙니다. 상태를 저장했는지 확인하지 못했습니다.")
                 continue
             try:          # 접수한 선생님께 갈 알림을 대기열에 넣는다 (보내기는 order_teacher.py 알림 — 키보드를 쓰므로 여기서 하지 않는다)
                 import order_teacher
@@ -226,7 +226,7 @@ def main(argv):
             except Exception:
                 pass
             results.append({"순번": i, "상태": status, "사유": note})
-            print(f"  대기 {i}번째 → {status}" + (f" — {note[:80]}" if note else ""))
+            print(f"  접수 {x['no']} → {status}" + (f" — {note[:80]}" if note else ""))
     except InboxError as e:
         print(f"잘못하신 게 아닙니다. {e}")
         raise SystemExit(1) from None

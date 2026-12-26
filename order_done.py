@@ -176,6 +176,7 @@ def main():
                 print("쿨메신저에 초안을 작성했습니다.")
                 return 0
             step = "발송 완료 기록"
+            order_guard.settle(a.접수번호, a.몰)        # 직접 결제한 건의 남은 승인 정리 (다시 결제되지 않게, 하루 한도에는 남게)
             order_guard.mark_mall_done(a.접수번호, a.몰)
             try:
                 import order_report

@@ -17,6 +17,7 @@ r"""11번가 학교 공용 계정 장바구니에서 «견적서에 적힌 물�
 """
 import argparse
 import json
+import msvcrt
 import os
 import re
 import socket
@@ -24,6 +25,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -115,6 +117,72 @@ def click_choice(page, input_id):
             "els => { const e = els.find(x => x.offsetParent !== null) || els[0]; if (e) e.click(); }")
 
 
+def is_order_page(url):
+    return "OrderInfoAction" in url or "pay/Order" in url
+
+
+def page_tag(page):
+    """이 프로그램이 주문서를 만들 때 붙인 접수번호 (화면을 새로 불러오면 사라진다). 모르면 None."""
+    try:
+        return page.evaluate("() => window.__kitOrderNo || null")
+    except Exception:
+        return None
+
+
+PAY_WINDOW = re.compile(r"(?<![a-z])isp|paybooc", re.I)        # «display»·«dispNo» 같은 보통 주소는 걸리지 않게
+
+
+def is_pay_window(url, title=""):
+    return bool(PAY_WINDOW.search(url)) or "페이북" in title
+
+
+def _title(page):
+    try:
+        return page.title()
+    except Exception:
+        return ""
+
+
+def payment_window_open(ctx):
+    """결제창(ISP·페이북)이 떠 있으면 다른 주문서를 건드리지 않는다."""
+    import order_checkout_auction
+    return order_checkout_auction.native_isp() or any(is_pay_window(p.url, _title(p)) for p in ctx.pages)
+
+
+def leave_order_pages(ctx, cart, keep=None):
+    """남아 있는 주문서 탭을 장바구니로 돌린다 (결제는 하지 않는다)."""
+    for p in [x for x in ctx.pages if x is not keep and is_order_page(x.url)]:
+        print("이전에 열어 둔 주문서를 닫습니다")
+        try:
+            p.goto(cart, wait_until="domcontentloaded", timeout=10000)
+        except Exception:
+            p.close()
+
+
+@contextmanager
+def checkout_lock():
+    """결제 진행은 한 번에 하나만. 다른 창이 진행 중이면 False. 결제 프로그램이 부른 하위 실행은 그대로 통과한다."""
+    if os.environ.get("KIT_CHECKOUT_LOCKED"):
+        yield True
+        return
+    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+    with (CONFIG_DIR / "order_checkout.lock").open("a+b") as f:
+        try:
+            f.seek(0)
+            msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+        except OSError:
+            yield False
+            return
+        os.environ["KIT_CHECKOUT_LOCKED"] = "1"
+        try:
+            yield True
+        finally:
+            os.environ.pop("KIT_CHECKOUT_LOCKED", None)
+
+
+BUSY = "다른 결제 창이 진행 중입니다. 그 검은 창이 끝난 뒤(또는 닫은 뒤) 다시 눌러 주세요 — 아무것도 누르지 않았습니다."
+
+
 def close_order_page(page, cart):
     try:
         page.goto(cart, wait_until="domcontentloaded", timeout=10000)
@@ -134,7 +202,11 @@ def prepare(quote_pdf, phone, cap, practice=False, no=None):
     with sync_playwright() as p:
         br = p.chromium.connect_over_cdp(f"http://127.0.0.1:{PORT}")
         ctx = br.contexts[0]
+        if payment_window_open(ctx):
+            print("결제창(ISP)이 떠 있어 멈춥니다. 그 창을 끝내거나 닫은 뒤 다시 실행해 주세요.")
+            return 1
         page = ctx.pages[0] if ctx.pages else ctx.new_page()
+        leave_order_pages(ctx, CART, keep=page)
         page.goto(CART)
         try:                                   # 장바구니 줄은 화면이 뜬 뒤 몇 초 있다가 그려진다 (기다리지 않으면 로그인 안 된 걸로 오판한다)
             page.wait_for_selector("li.s_cart_prd", timeout=15000)
@@ -181,6 +253,12 @@ def prepare(quote_pdf, phone, cap, practice=False, no=None):
                 print(f"✗ 주문서 금액 {total:,}원이 품의금액 {cap:,}원을 넘습니다. 멈춥니다 (결제하지 마세요)")
                 return 1
             if practice:
+                if no:
+                    try:
+                        import order_report
+                        order_report.record_checked(no, "11st", total)      # 승인 요청 창이 이 금액을 자동으로 채운다
+                    except Exception:
+                        pass
                 print(f"✓ 연습: 물품 {len(picked)}건, 결제 금액 {total:,}원")
                 for note in notes:
                     print("  !", note)
@@ -216,6 +294,8 @@ def prepare(quote_pdf, phone, cap, practice=False, no=None):
             print("  → 크롬 창에서 배송지·연락처·«비씨카드» 선택을 눈으로 확인하고, 카드 정보 입력과 [결제하기] 는 직접 해 주세요.")
             print("RESULT_JSON=" + json.dumps({"물품": len(picked), "금액": total, "주의": notes}, ensure_ascii=False))
             # 결제 버튼은 누르지 않는다. 크롬 창은 그대로 둔다.
+            if no:
+                page.evaluate("n => { window.__kitOrderNo = n }", no)      # 다른 건의 결제에 이 주문서를 쓰지 않게 표시
             handed_off = True
         finally:
             if not handed_off:
@@ -224,6 +304,14 @@ def prepare(quote_pdf, phone, cap, practice=False, no=None):
 
 
 def main():
+    with checkout_lock() as free:
+        if not free:
+            print(BUSY)
+            return 1
+        return _main()
+
+
+def _main():
     ap = argparse.ArgumentParser()
     ap.add_argument("대상", nargs="*")
     ap.add_argument("--견적서")

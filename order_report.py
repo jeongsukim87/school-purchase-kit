@@ -20,7 +20,7 @@ import sys
 import time
 from contextlib import contextmanager
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 CONFIG_DIR = Path(os.environ.get("NEIS_CONFIG_DIR") or (Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "neis-automation"))
@@ -28,7 +28,7 @@ LEDGER = CONFIG_DIR / "order_ledger.jsonl"
 REPORT_DIR = CONFIG_DIR / "보고서"
 
 # 주의 문구에 이 글자가 있으면 이 분류로 센다 (앞쪽이 우선)
-KINDS = [("쪽 수", "쪽 빠짐"), ("승인일자", "결재 미완료"), ("결재란", "결재란 못 읽음"), ("같은 품의번호", "중복 접수"),
+KINDS = [("총액만 맞춰", "품목 이름 불일치"), ("쪽 수", "쪽 빠짐"), ("승인일자", "결재 미완료"), ("결재란", "결재란 못 읽음"), ("같은 품의번호", "중복 접수"),
          ("품의번호를 읽지", "품의번호 못 읽음"), ("단가", "단가 초과"), ("수량", "수량 초과"), ("이번 견적서에 없", "품목 누락"),
          ("같은 물품을 못", "짝 못 찾음"), ("확신이 낮", "짝 확신 낮음"), ("합계", "합계 불일치"), ("읽지 못", "읽기 실패")]
 
@@ -123,6 +123,54 @@ def record_pay(no, mall, stage, amount=None, now=None, fallback=False):
                      "paid_at": (now.strftime("%Y-%m-%d %H:%M") if stage == "결제완료" else keep.get("paid_at"))}
         _write(rows)
         return True
+
+
+def record_checked(no, mall, amount, now=None):
+    """«주문서 금액 확인» 에서 읽은 금액을 적는다 (승인 요청 창이 자동으로 채운다). 보고서 장부와는 따로 둔다."""
+    now = now or datetime.now()
+    with _ledger_lock():
+        data = _read_checked()
+        data.setdefault(str(no), {})[MALL_NAMES.get(mall, mall)] = {"amount": int(amount), "at": now.strftime("%Y-%m-%d %H:%M:%S")}
+        cut = (now - timedelta(days=30)).strftime("%Y-%m-%d")
+        data = {k: v for k, v in data.items() if any(x.get("at", "") >= cut for x in v.values())}
+        tmp = _checked_path().with_suffix(".tmp")
+        tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        tmp.replace(_checked_path())
+
+
+def _checked_path():
+    return CONFIG_DIR / "order_checked.json"
+
+
+def _read_checked():
+    try:
+        data = json.loads(_checked_path().read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def candidates(rows, open_status=None, now=None):
+    """승인을 요청할 수 있는 (접수, 쇼핑몰) 목록 — 새 접수가 위. open_status = 접수함 {접수번호: 상태}, 못 읽었으면 None(이 PC 기록만)."""
+    now = now or datetime.now()
+    if open_status is not None:
+        nos = {no: s for no, s in open_status.items() if s in ("검증통과", "확인필요")}
+    else:
+        cut = (now - timedelta(days=30)).strftime("%Y-%m-%d")
+        nos = {no: ("검증통과" if x.get("verdict") == "통과" else "확인필요")
+               for no, x in rows.items() if x.get("verdict") in ("통과", "확인필요") and x.get("date", "") >= cut}
+    out, checked = [], _read_checked()
+    for no in sorted(nos, reverse=True):
+        row = rows.get(no, {})
+        for name in (row.get("mall") or ("11번가" if row else "11번가+옥션")).split("+"):      # 다른 PC 에서 검증한 건은 몰을 몰라 둘 다
+            pay = (row.get("pay") or {}).get(name) or {}
+            if pay.get("stage") in ("결제완료", "서류발송"):
+                continue
+            seen = [x for x in (checked.get(no, {}).get(name), pay) if x and x.get("amount")]
+            amount = max(seen, key=lambda x: x.get("at", ""))["amount"] if seen else None
+            out.append({"no": no, "mall": "auction" if name == "옥션" else "11st", "name": name, "status": nos[no],
+                        "title": row.get("title") or "", "total": row.get("total"), "amount": amount})
+    return out
 
 
 def _paid_status():
@@ -236,6 +284,16 @@ def selftest():
         assert "11번가 서류발송" in csvtxt and "옥션 서류발송" in csvtxt and "(예정)" not in csvtxt
         txt = save_csv(rep).read_text(encoding="utf-8-sig")
         assert "261202-001" in txt and "쪽 빠짐" in txt and "이름" not in txt.splitlines()[0]
+        record("261204-001", {"판정": "통과", "주의": [], "반려사유": []}, P, Q, datetime(2026, 12, 4))
+        record_checked("261204-001", "auction", 12345)
+        record_checked("261205-009", "11st", 500)                  # 이 PC 장부에 없는 접수
+        assert [(x["mall"], x["amount"]) for x in candidates(_read(), {"261205-009": "검증통과"})] == [("11st", 500), ("auction", None)]
+        assert "261205-009" not in _read()                        # 보고서 장부는 늘지 않는다
+        both = [("261204-001", "11st", None), ("261204-001", "auction", 12345)]
+        c = candidates(_read(), {"261204-001": "검증통과", "261201-001": "검증통과", "261203-001": "접수"})
+        assert [(x["no"], x["mall"], x["amount"]) for x in c] == both, c      # 결제 끝난 몰·아직 검증 전 접수는 빠진다
+        c = candidates(_read(), None, datetime(2026, 12, 5))                   # 접수함을 못 읽으면 이 PC 기록으로
+        assert [(x["no"], x["mall"], x["amount"]) for x in c] == both, c
     print("접수 현황 자체 시험 통과")
 
 

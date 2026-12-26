@@ -140,6 +140,12 @@ def prepare(quote_xls, cap, practice, no=None, go_pay=False, mode="manual", real
                 print(f"✗ 주문서 금액 {total:,}원이 품의금액 {cap:,}원을 넘습니다. 멈춥니다 (결제하지 마세요)")
                 return 1
             if practice:
+                if no:
+                    try:
+                        import order_report
+                        order_report.record_checked(no, "auction", total)
+                    except Exception:
+                        pass
                 print(f"✓ 연습: 주문서까지 열었습니다 — 물품 {len(picked)}건, 결제 금액 {total:,}원 (결제수단은 고르지 않았습니다)")
                 for n in notes:
                     print("  !", n)
@@ -233,8 +239,12 @@ def main():
             sys.exit("이 접수에는 옥션 견적서가 없습니다.")
         pp.write_bytes(base64.b64decode(order_collect.call(action="file", no=no, kind="punui")["data"]))
         cap = (lambda d: d["품의금액"] or d["합계"])(order_verify.parse_punui(str(pp)))
-        return prepare(str(qp), cap, a.연습, no, go_pay=a.결제, mode=a.방식 or order_guard._cfg()["pay_mode"],
-                       real=a.실결제, unattended=a.자동)
+        with order_pay.checkout_lock() as free:
+            if not free:
+                print(order_pay.BUSY)
+                return 1
+            return prepare(str(qp), cap, a.연습, no, go_pay=a.결제, mode=a.방식 or order_guard._cfg()["pay_mode"],
+                           real=a.실결제, unattended=a.자동)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

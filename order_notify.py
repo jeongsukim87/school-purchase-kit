@@ -176,19 +176,17 @@ def notify_unanswered(minutes=None, cool=None):
 
 def check(minutes=120, messages=None):
     """받은 쪽지 중 «진행 …» 형식을 order_guard 에 확인받는다. 승인된 건 목록을 돌려준다.
-    messages: 시험용으로 (key, sender, body) 목록을 직접 줄 수 있다."""
+    messages: 시험용으로 (key, sender, body) 또는 (key, sender, body, 받은 시각) 목록을 직접 줄 수 있다."""
     seen = _seen()
     live = messages is None
     if messages is None:
         _, cool = _cool_modules()
         got = cool.fetch(since=datetime.now() - timedelta(minutes=minutes), limit=500)
-        messages = [(m["key"], m["sender"].get("name", "") if isinstance(m["sender"], dict) else str(m["sender"]), m["body"])
-                    for m in got]
+        messages = [(m["key"], m["sender"].get("name", "") if isinstance(m["sender"], dict) else str(m["sender"]), m["body"],
+                     m.get("dt")) for m in got]
     c = order_guard._cfg()
     approved, rejected = [], []
-    if live:
-        notify_unanswered()
-    for key, sender, body in messages:
+    for key, sender, body, *rest in messages:
         if str(key) in seen:
             continue
         text = (body or "").strip()
@@ -197,14 +195,23 @@ def check(minutes=120, messages=None):
         norm = lambda s: "".join((s or "").split())
         if norm(sender) != norm(order_guard.active_approver(c)):          # 담당자가 아닌 사람의 «진행» 은 확인 대상도 아니다 (오답 횟수도 올리지 않는다)
             continue
-        res = order_guard.verify_approval(sender, text)
+        if c.get("paused"):                              # 읽음으로 남기지 않는다 — 일시정지를 풀고 다시 확인하면 살아 있게
+            got_no = order_guard.parse_approval(text, c)
+            rejected.append({"no": (got_no or {}).get("no"), "reason": "일시정지 중입니다. 일시정지를 푼 뒤 «진행» 답장 확인을 다시 눌러 주세요"})
+            continue
+        try:
+            sent = datetime.fromisoformat(str(rest[0])) if rest and rest[0] else None
+        except ValueError:
+            sent = None
+        res = order_guard.verify_approval(sender, text, sent=sent)
         _remember(seen, key)
         seen = _seen()
         if res["ok"]:
-            a = next((x for x in [order_guard.latest_approval()] if x and x["no"] == res["no"]), None)
-            approved.append({"no": res["no"], "amount": res["amount"], "mall": (a or {}).get("mall")})
+            approved.append({"no": res["no"], "amount": res["amount"], "mall": res["mall"], "at": res["at"]})
         else:
             rejected.append({"no": res.get("no"), "reason": res["reason"]})
+    if live:                                              # 도착한 답장을 먼저 처리한 뒤에 «답이 없는 건» 을 본다
+        notify_unanswered()
     return approved, rejected
 
 
@@ -212,10 +219,7 @@ def _report(approved, rejected):
     for a in approved:
         m = MALL_NAMES.get(a["mall"], a["mall"] or "쇼핑몰 확인 필요")
         print(f"✓ 승인됨 — 접수 {a['no']} · {m} · {a['amount']:,}원")
-        if a["mall"] == "auction":
-            print(f"  다음: .\\.venv\\Scripts\\python.exe -X utf8 order_pay_auction.py {a['no']}")
-        else:
-            print(f"  다음: .\\.venv\\Scripts\\python.exe -X utf8 order_pay.py {a['no']}")
+        print(f"  다음: 위젯의 [{'옥션 결제' if a['mall'] == 'auction' else '11번가 결제'}] 단추를 누르세요.")
     for r in rejected:
         print(f"✗ 승인 안 됨 — 접수 {r['no'] or '(번호 못 읽음)'}: {r['reason']}")
 

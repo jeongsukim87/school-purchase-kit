@@ -119,8 +119,12 @@ def _save(s):
     _write_json(_paths()[1], s)
 
 
-def _today(s, now):
-    t = [a for a in s["approved"] if a["time_iso"][:10] == now.date().isoformat()]
+def _today(s, now, ttl_minutes):
+    """오늘 한도에 넣을 승인: 오늘 결제에 쓴 것 + 오늘 승인돼 아직 쓸 수 있는 것. 못 쓰고 만료된 승인은 세지 않는다."""
+    day, ttl = now.date().isoformat(), timedelta(minutes=ttl_minutes)
+    t = [a for a in s["approved"]
+         if ((a.get("consumed_iso") or a["time_iso"])[:10] == day if a.get("consumed")
+             else a["time_iso"][:10] == day and now - datetime.fromisoformat(a["time_iso"]) <= ttl)]
     return len(t), sum(a["amount"] for a in t)
 
 
@@ -150,7 +154,7 @@ def _new_request(no, amount, mall, now):
     p = s["pending"].get(no)
     if p and not p["used"] and now.isoformat() <= p["expires_iso"] and p.get("mall", "11st") != mall:
         return {"error": "같은 접수의 다른 쇼핑몰 승인을 기다리는 중입니다"}
-    e = _limit_error(c, amount, *_today(s, now))
+    e = _limit_error(c, amount, *_today(s, now, c["code_ttl_minutes"]))
     if e:
         return {"error": e}
     code = f"{secrets.randbelow(10000):04d}"
@@ -175,12 +179,13 @@ def parse_approval(text, cfg=None):
     return {"no": m.group(1), "code": m.group(2), "amount": int(m.group(3).replace(",", ""))}
 
 
-def verify_approval(sender, text, now=None):
+def verify_approval(sender, text, now=None, sent=None):
+    """sent = 답장 쪽지를 받은 시각. 주면 만료는 그 시각으로 본다 (제때 온 답장을 늦게 확인해도 인정)."""
     with _state_lock():
-        return _verify_approval(sender, text, now or datetime.now())
+        return _verify_approval(sender, text, now or datetime.now(), sent)
 
 
-def _verify_approval(sender, text, now):
+def _verify_approval(sender, text, now, sent=None):
     c, s = _cfg(), _load(now)
     no = None
 
@@ -199,7 +204,7 @@ def _verify_approval(sender, text, now):
     p = s["pending"].get(no)
     if not p or p["used"]:
         return no_("승인 대기 중인 건이 아니거나 이미 처리된 건입니다")
-    if now.isoformat() > p["expires_iso"]:
+    if min(sent or now, now).isoformat() > p["expires_iso"]:
         return no_("확인코드가 만료되었습니다 (새로 요청해야 합니다)")
     if not hmac.compare_digest(a["code"], p["code"]) or (a["amount"] is not None and a["amount"] != p["amount"]):   # 금액 되묻기를 끈 설정이면 금액 없는 답장도 인정
         p["wrong"] += 1
@@ -209,14 +214,14 @@ def _verify_approval(sender, text, now):
             msg += " — 3회 틀려 이 건의 승인이 무효가 되었습니다"
         _save(s)
         return no_(msg)
-    e = _limit_error(c, p["amount"], *_today(s, now))
+    e = _limit_error(c, p["amount"], *_today(s, now, c["code_ttl_minutes"]))
     if e:
         return no_(e)
     p["used"] = True
     s["approved"].append({"no": no, "amount": p["amount"], "mall": p.get("mall", "11st"),
                           "time_iso": now.isoformat(), "consumed": False})
     _save(s)
-    return {"ok": True, "no": no, "amount": p["amount"], "reason": ""}
+    return {"ok": True, "no": no, "amount": p["amount"], "reason": "", "mall": p.get("mall", "11st"), "at": now.isoformat()}
 
 
 def _valid_approvals(s, c, now, mall):
@@ -276,6 +281,18 @@ def consume_approval(no, amount, mall=None, *, now=None, require_real_pay=False)
         return True
 
 
+def settle(no, mall):
+    """사람이 직접 결제해 서류까지 보낸 건: 남은 승인을 «사용» 으로 적는다 (하루 한도에 남고, 같은 승인으로 다시 결제되지 않는다)."""
+    with _state_lock():
+        s = _load()
+        a = next((x for x in reversed(s["approved"]) if x["no"] == no and x.get("mall", "11st") == mall), None)
+        if a is None or a.get("consumed"):       # 최근 승인이 이미 쓰였으면 그 결제는 적혀 있다. 그 전의 안 쓴 승인은 건드리지 않는다
+            return False
+        a["consumed"], a["consumed_iso"] = True, a["time_iso"]
+        _save(s)
+        return True
+
+
 def approved_mall(no):
     """«진행» 으로 승인된 접수번호의 쇼핑몰 (승인 기록에 없으면 None)"""
     with _state_lock():
@@ -324,7 +341,7 @@ def mall_done_set(no):
 def status(now=None):
     with _state_lock():
         now = now or datetime.now()
-        n, total = _today(_load(now), now)
+        n, total = _today(_load(now), now, _cfg()["code_ttl_minutes"])
     return {"오늘_승인건수": n, "오늘_승인합계": total}
 
 
@@ -375,6 +392,30 @@ def _run_selftest():
     reset()
     r = ask("261218-003", 1000, now=datetime.now() - timedelta(hours=1))
     chk("만료", not verify_approval("담당자A", f"진행 261218-003 {r['code']} 1000")["ok"])
+    reset()
+    old = datetime.now() - timedelta(minutes=40)
+    r = ask("261218-060", 1000, now=old)
+    chk("제때 온 답장은 늦게 확인해도 인정", verify_approval("담당자A", f"진행 261218-060 {r['code']} 1000", sent=old + timedelta(minutes=5))["ok"])
+    r = ask("261218-061", 1000, now=old)
+    chk("만료 뒤 온 답장은 거절", not verify_approval("담당자A", f"진행 261218-061 {r['code']} 1000", sent=old + timedelta(minutes=35))["ok"])
+    reset(max_amount_per_day=500000)
+    past = datetime.now() - timedelta(hours=2)
+    if past.date() == datetime.now().date():
+        r = ask("261218-062", 400000, now=past)
+        verify_approval("담당자A", f"진행 261218-062 {r['code']} 400000", now=past)
+        chk("못 쓰고 만료된 승인은 한도에서 뺀다", "code" in ask("261218-062", 400000))
+    reset()
+    r = ask("261218-063", 1000)
+    verify_approval("담당자A", f"진행 261218-063 {r['code']} 1000")
+    chk("직접 결제한 승인 정리", settle("261218-063", "11st") and latest_approval() is None and not settle("261218-063", "11st"))
+    reset()
+    past = datetime.now() - timedelta(hours=2)
+    r = ask("261218-064", 1000, now=past)
+    verify_approval("담당자A", f"진행 261218-064 {r['code']} 1000", now=past)
+    r = ask("261218-064", 2000)
+    verify_approval("담당자A", f"진행 261218-064 {r['code']} 2000")
+    chk("다시 승인받아 결제하면 예전 승인은 한도에 안 넣는다", consume_approval("261218-064", 2000, "11st")
+        and not settle("261218-064", "11st") and status()["오늘_승인합계"] == 2000)
     reset()
     chk("건당 한도 초과", "error" in ask("261218-004", 500001))
     reset(max_orders_per_day=2)

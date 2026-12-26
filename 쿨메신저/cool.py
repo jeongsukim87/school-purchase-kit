@@ -23,7 +23,8 @@ import sys
 import tempfile
 from datetime import datetime, timedelta
 
-sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+if sys.stdout is not None:                      # pythonw(검은 창 없이 띄운 위젯)에는 출력 창이 없다
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 SKILL_DIR = os.path.dirname(os.path.abspath(__file__))
 STATE_PATH = os.path.join(SKILL_DIR, "state.json")
@@ -72,14 +73,23 @@ def find_db() -> str:
 
 
 def open_db(path: str) -> sqlite3.Connection:
-    """WAL까지 통째로 임시폴더에 복사해 읽는다 (쿨메신저가 켜져 있어도 안전)."""
+    """WAL까지 통째로 임시폴더에 복사해 읽는다 (쿨메신저가 켜져 있어도 안전).
+    읽은 내용은 메모리로 옮기고 사본은 바로 지운다 — 쪽지 사본이 임시 폴더에 쌓이지 않게."""
     tmp = tempfile.mkdtemp(prefix="coolmsg_")
-    dst = os.path.join(tmp, "memo.udb")
-    shutil.copy2(path, dst)
-    for suffix in ("-wal", "-shm"):
-        if os.path.exists(path + suffix):
-            shutil.copy2(path + suffix, dst + suffix)
-    conn = sqlite3.connect(dst)
+    conn = sqlite3.connect(":memory:")
+    try:
+        dst = os.path.join(tmp, "memo.udb")
+        shutil.copy2(path, dst)
+        for suffix in ("-wal", "-shm"):
+            if os.path.exists(path + suffix):
+                shutil.copy2(path + suffix, dst + suffix)
+        src = sqlite3.connect(dst)
+        try:
+            src.backup(conn)
+        finally:
+            src.close()
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
     conn.row_factory = sqlite3.Row
     return conn
 
