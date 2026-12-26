@@ -2276,6 +2276,16 @@ details.chapter {
 
   <!-- 4단계: 설치 후 점검 -->
   <section class="card">
+    <h2 id="ch1-helper">(선택) AI 답장 도우미 — 쿨메신저 «질문» 쪽지에 AI가 답하기</h2>
+    <p>선생님들이 도우미 계정(예: <strong>재무</strong>)에게 «질문 …» 쪽지를 보내면, 결제용 PC의 안티그래비티가 안내문을 근거로 답장합니다. 결제·승인은 하지 않습니다.</p>
+    <ol class="step-list">
+      <li>결제용 PC 쿨메신저를 도우미 계정으로 로그인해 둡니다.</li>
+      <li>PowerShell 창에 <code>irm https://antigravity.google/cli/install.ps1 | iex</code> 를 붙여 넣고 Enter (안티그래비티 CLI 설치).</li>
+      <li>위젯 큰 창 «고급 설정» → <strong>[① 로그인]</strong>(도우미용 안티그래비티 계정, 처음 한 번) → <strong>[② 켜기]</strong> → <strong>[③ 안내 쪽지 보내기]</strong>.</li>
+    </ol>
+    <div class="box box-info">검은 창이 켜져 있는 동안만 답합니다. 질문 글은 구글 AI로 보내지므로 카드번호·비밀번호·학생 정보는 보내지 않도록 알려 주세요. 자세한 내용은 <code>안내/09_답장_도우미.md</code>에 있습니다.</div>
+  </section>
+  <section class="card">
     <h2 id="ch1-s7">4단계. 설치 후 점검 (인증서 PC 첫날 점검)</h2>
     <p>실제 돈을 결제하기 전에 아래 순서대로 연습 점검을 끝내세요.</p>
     <ol class="step-list">

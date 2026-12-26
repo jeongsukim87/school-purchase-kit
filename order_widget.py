@@ -24,7 +24,7 @@ import tkinter as tk
 import tkinter.font as tkfont
 from datetime import date, datetime
 from pathlib import Path
-from tkinter import messagebox, ttk, filedialog
+from tkinter import messagebox, ttk, filedialog, simpledialog
 
 import order_guard
 
@@ -1410,6 +1410,20 @@ class Widget:
         btn_helper.pack(side="right")
         ToolTip(btn_helper, "컴퓨터를 껐다 켠 뒤나 도우미 창을 닫았을 때만 누르세요. 평소에는 자동 결제를 켜면 도우미가 자동으로 실행됩니다.", wrap=self._u(300))
 
+        # AI 답장 도우미 — 도우미 계정([재무])으로 온 «질문» 쪽지에 답한다 (order_helper.py)
+        tk.Frame(self.adv_body, bg=HAIRLINE, height=1).pack(fill="x", pady=self._u(4))
+        tk.Label(self.adv_body, text="AI 답장 도우미 (쿨메신저 «질문» 쪽지에 답하기)", font=self._f(9, True), bg=SURFACE, fg=INK, anchor="w").pack(fill="x", pady=(self._u(4), 0))
+        ai_row = tk.Frame(self.adv_body, bg=SURFACE)
+        ai_row.pack(fill="x", pady=(self._u(2), self._u(6)))
+        for text, cmd, tip in (
+            ("① 로그인", self.helper_login, "도우미가 답을 만들 때 쓰는 안티그래비티(구글) 계정으로 로그인합니다. 처음 한 번만 하면 됩니다."),
+            ("② 켜기", self.start_helper, "검은 창이 켜져 있는 동안, 이 컴퓨터 쿨메신저 계정으로 온 «질문» 쪽지에 AI가 답장을 보냅니다. 결제·승인은 하지 않습니다."),
+            ("③ 안내 쪽지 보내기", self.helper_intro, "선생님들께 «저는 품의결제 AI 에이전트입니다» 사용법 쪽지를 보냅니다."),
+        ):
+            b_ai = tk.Button(ai_row, text=text, command=cmd, font=self._f(9), relief="flat", bg=BTN_BG_ALT, fg=SUB, padx=self._u(8), pady=self._u(3), cursor="hand2")
+            b_ai.pack(side="left", padx=(0, self._u(4)))
+            ToolTip(b_ai, tip, wrap=self._u(300))
+
         # 3) 상세 창 확인 번호 (PIN)
         tk.Frame(self.adv_body, bg=HAIRLINE, height=1).pack(fill="x", pady=self._u(4))
         pin_head = tk.Frame(self.adv_body, bg=SURFACE)
@@ -1972,6 +1986,53 @@ class Widget:
             return
         self._launch_autopay()
         self._auto_note()
+
+    def _run_helper(self, *args):
+        subprocess.Popen(_console([PY, "-X", "utf8", "order_helper.py", *args]),
+                         cwd=os.path.dirname(os.path.abspath(__file__)), creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0))
+
+    def helper_login(self):
+        self._run_helper("로그인")
+
+    def start_helper(self):
+        if messagebox.askyesno(
+            "AI 답장 도우미 켜기",
+            "이 컴퓨터 쿨메신저 계정으로 온 «질문» 쪽지에 AI가 자동으로 답장합니다.\n"
+            "질문 글(화면은 글자만)은 답을 만들기 위해 구글 AI로 보내집니다.\n\n켤까요?",
+            parent=self.root,
+        ):
+            self._run_helper()
+
+    def helper_intro(self):
+        import order_helper
+        names = simpledialog.askstring(
+            "안내 쪽지 보내기",
+            "받는 선생님의 쿨메신저 이름을 적어 주세요. 여러 명은 쉼표(,)로 나눕니다.\n"
+            "«전체» 라고 적으면 작성만 해 두고, 보내기는 선생님이 직접 누릅니다.",
+            parent=self.root,
+        )
+        names = [n.strip() for n in (names or "").split(",") if n.strip()]
+        if not names:
+            return
+        if any(re.search(r'[&|<>^%!"]', n) for n in names):
+            messagebox.showwarning("이름 확인", "이름에 쓸 수 없는 기호가 있습니다. 쿨메신저에 보이는 이름만 적어 주세요.", parent=self.root)
+            return
+        conf = order_helper.cfg()
+        link = simpledialog.askstring(
+            "접수 화면 링크 (선택)",
+            "안내 쪽지에 접수 화면 링크를 넣으려면 붙여 넣어 주세요. 넣지 않으려면 비워 두세요.",
+            initialvalue=conf["link"], parent=self.root,
+        )
+        if link is None:
+            return
+        link = link.strip()
+        if link and not link.startswith("https://"):
+            messagebox.showwarning("링크 확인", "링크는 https:// 로 시작해야 합니다.", parent=self.root)
+            return
+        if not messagebox.askyesno("안내 쪽지 보내기", "%d명에게 안내 쪽지를 보낼까요?\n%s" % (len(names), ", ".join(names)), parent=self.root):
+            return
+        order_helper.save_cfg({**conf, "link": link})
+        self._run_helper("안내", ",".join(names))
 
     def start_collect(self):
         """새 접수를 내려받아 검증한다 (order_collect.py). 결제·발송은 하지 않는다."""

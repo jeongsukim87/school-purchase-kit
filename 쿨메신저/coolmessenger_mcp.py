@@ -1,5 +1,7 @@
 import asyncio
+import contextlib
 import json
+import msvcrt
 import os
 import threading
 import time
@@ -2043,7 +2045,36 @@ def insert_emoticon(send_hwnd: int, pid: int, name: str) -> str:
     return ""
 
 
+@contextlib.contextmanager
+def send_lock(timeout=180):
+    """쿨메신저 전송창은 하나뿐이라, 여러 프로그램(자동 결제·알림·답장 도우미)이 동시에 쓰지 않게 차례를 기다린다."""
+    path = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "neis-automation", "cool_send.lock")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "a+b") as f:                      # 프로그램이 끝나면 운영체제가 잠금을 푼다
+        end = time.monotonic() + timeout
+        while True:
+            f.seek(0)
+            try:
+                msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+                break
+            except OSError:
+                if time.monotonic() >= end:
+                    raise RuntimeError("다른 프로그램이 쿨메신저로 보내는 중입니다. 잠시 뒤 다시 시도해 주세요.")
+                time.sleep(0.2)
+        try:
+            yield
+        finally:
+            f.seek(0)
+            msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+
+
 def send_coolmessenger_message(*args, **kw) -> str:
+    """한 번에 한 프로그램만 전송창을 쓴다."""
+    with send_lock():
+        return _send_with_focus_guard(*args, **kw)
+
+
+def _send_with_focus_guard(*args, **kw) -> str:
     """발송하는 동안 쿨메신저가 앞(키보드)을 가져가면 0.05초 안에 원래 창으로 돌려준다 (QUIET 일 때)."""
     if not QUIET:
         return _send_coolmessenger_message(*args, **kw)
