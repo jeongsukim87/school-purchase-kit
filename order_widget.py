@@ -455,6 +455,7 @@ class Widget:
 
         if autostart:
             self.root.after(400, self._auto_start_if_ready)
+            self.root.after(1500, self._check_update_quietly)
 
     # ── 스케일 · 글꼴 · 이모지 도우미 ────────────────────────────────
     def _u(self, px):
@@ -1002,6 +1003,14 @@ class Widget:
         )
         self.f_shrink_top_btn.pack(side="right")
 
+        self.f_update_btn = tk.Button(
+            tb_in, text="⬆ 키트 업데이트", command=self.update_kit,
+            bg=BTN_BG_ALT, fg=INK, font=self._f(9), relief="flat",
+            padx=self._u(8), pady=self._u(4), cursor="hand2",
+        )
+        self.f_update_btn.pack(side="right", padx=(0, self._u(6)))
+        ToolTip(self.f_update_btn, "개발자가 고친 새 버전을 받아 바꿉니다. 설정과 접수 자료는 그대로입니다.", wrap=self._u(300))
+
         # 2) 가운데 스크롤 영역
         mid = tk.Frame(ff, bg=BG)
         mid.pack(fill="both", expand=True)
@@ -1397,6 +1406,17 @@ class Widget:
             self.adv_body, text="※ 위 항목을 바꾼 뒤 «기본 설정» 카드의 [저장] 을 눌러야 반영됩니다.",
             font=self._f(8), bg=SURFACE, fg=MUTED, anchor="w",
         ).pack(fill="x", pady=(self._u(4), self._u(6)))
+
+        # 문제 자동 보고 — order_errors.py
+        import order_errors
+        self.report_on = tk.BooleanVar(value=order_errors.report_allowed())
+        cb_report = tk.Checkbutton(
+            self.adv_body, text="문제가 생기면 키트 개발자에게 자동으로 알리기",
+            variable=self.report_on, command=lambda: order_errors.set_report(self.report_on.get()),
+            bg=SURFACE, activebackground=SURFACE, font=self._f(9), fg=INK, anchor="w",
+        )
+        cb_report.pack(fill="x", pady=(0, self._u(6)))
+        ToolTip(cb_report, "프로그램이 멈추거나 AI가 문제를 발견하면, 어느 단계에서 무슨 일이 있었는지를 개발자에게 보냅니다. 이름·전화번호·접수번호·금액은 지우고 보냅니다. 누르면 바로 저장됩니다.", wrap=self._u(320))
 
         # 2) 자동 결제 도우미 다시 켜기
         tk.Frame(self.adv_body, bg=HAIRLINE, height=1).pack(fill="x", pady=self._u(4))
@@ -1986,6 +2006,76 @@ class Widget:
             return
         self._launch_autopay()
         self._auto_note()
+
+    def _background(self, work, done):
+        """오래 걸리는 일을 따로 돌리고, 끝나면 창에서 done(결과, 오류) 를 부른다"""
+        box = []
+
+        def run():
+            try:
+                box.append((work(), None))
+            except Exception as e:
+                box.append((None, e))
+
+        def wait():
+            if self._destroyed:
+                return
+            if box:
+                done(*box[0])
+            else:
+                self.root.after(300, wait)
+
+        threading.Thread(target=run, daemon=True).start()
+        self.root.after(300, wait)
+
+    def _check_update_quietly(self):
+        import order_update
+
+        def done(found, error):
+            if found and found["new"]:
+                self.f_update_btn.config(text="⬆ 새 버전 있음 — 업데이트", bg=BTN_WARN_BG)
+                self.gear_btn.config(text="⚙ 새 버전", bg=BTN_WARN_BG, fg=INK, font=self._f(9, True))
+                self.msg.config(text="키트 새 버전이 있습니다. 위쪽 [⬆ 새 버전 있음 — 업데이트]를 눌러 주세요.")
+
+        self._background(order_update.check, done)
+
+    def update_kit(self):
+        import order_update
+        self.f_update_btn.config(state="disabled", text="확인하는 중…")
+
+        def reset(text="⬆ 키트 업데이트"):
+            self.f_update_btn.config(state="normal", text=text, bg=BTN_BG_ALT)
+
+        def failed(error):
+            import order_errors
+            order_errors.record("설치", "키트 업데이트 실패: " + str(error), kind="막힘")
+            reset()
+            messagebox.showwarning("업데이트", "잘못하신 게 아닙니다. 새 버전을 받지 못했습니다.\n인터넷 연결을 확인하고 다시 눌러 주세요.\n\n" + str(error)[:300], parent=self.root)
+
+        def applied(names, error):
+            if error:
+                return failed(error)
+            reset()
+            messagebox.showinfo("업데이트 끝", "새 버전으로 바꿨습니다. 위젯을 다시 켭니다.\n자동 결제·답장 도우미의 검은 창이 켜져 있으면 닫았다가 다시 켜 주세요.", parent=self.root)
+            here = Path(__file__).resolve().parent
+            subprocess.Popen([sys.executable, str(here / "order_widget.py")], cwd=here)
+            self._on_close()
+
+        def checked(found, error):
+            if error:
+                return failed(error)
+            if not found["new"]:
+                reset()
+                return messagebox.showinfo("업데이트", "지금이 최신입니다.", parent=self.root)
+            text = "새 버전이 있습니다. 지금 바꿀까요?\n\n" + "\n".join("· " + t[:60] for t in found["titles"][:6])
+            if found["changed"]:
+                text += "\n\n※ 이 PC에서 고친 파일이 %d개 있습니다. 백업해 두고 새 버전으로 바꿉니다." % len(found["changed"])
+            if not messagebox.askyesno("키트 업데이트", text, parent=self.root):
+                return reset()
+            self.f_update_btn.config(text="바꾸는 중…")
+            self._background(lambda: order_update.apply(backup_local=bool(found["changed"])), applied)
+
+        self._background(order_update.check, checked)
 
     def _run_helper(self, *args):
         subprocess.Popen(_console([PY, "-X", "utf8", "order_helper.py", *args]),

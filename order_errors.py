@@ -12,6 +12,7 @@ r"""결제 PC에서 난 오류를 모은다. 나중에 한꺼번에 보고 키�
 남는 곳
   - 이 PC: %LOCALAPPDATA%\neis-automation\order_errors.jsonl (최근 200건)
   - 접수함(결제 담당 선생님 자신의 구글 시트) «피드백» 탭. 접수함이 연결되지 않았거나 인터넷이 없으면 다음 기회에 보낸다.
+  - 키트 개발자의 «보고 수집함» (개발자 깃허브의 비공개 저장소). 위젯의 «자동으로 알리기» 를 끄면 보내지 않는다.
 이름·전화번호·접수번호·확인코드·금액·폴더 경로는 지우고 남긴다. 결제 비밀번호를 다루는 프로그램은 오류 종류와 위치만 남긴다.
 """
 import argparse
@@ -23,6 +24,7 @@ import re
 import sys
 import threading
 import traceback
+import urllib.request
 from pathlib import Path
 
 import feedback
@@ -34,6 +36,9 @@ LOG = CONFIG_DIR / "order_errors.jsonl"
 KEEP = 200
 SEND_PER_DAY = 30
 SEND_TIMEOUT = 8
+# 개발자의 보고 수집함 주소 (개발자용/보고수집). 비우면 개발자에게는 보내지 않는다
+REPORT_URL = "https://script.google.com/macros/s/AKfycbxjhUoh_3FnWeb1jHV2P6NKNpErsnOs8HiIwx5nnXzuHnpxWcGvXFJaYRhjNk-9gcIjDg/exec"
+REPORT_OFF = "order_report_off"    # 설정 폴더에 이 파일이 있으면 개발자에게 보내지 않는다
 _LOCK = threading.Lock()
 _bare = False          # True 면 오류 글을 남기지 않고 종류·위치만 (비밀번호를 다루는 프로그램)
 
@@ -72,21 +77,55 @@ def _post(row):
                        kind=row["kind"], text=row["text"])
 
 
+def report_allowed():
+    """위젯의 «개발자에게 자동으로 알리기» 상태"""
+    return not (CONFIG_DIR / REPORT_OFF).exists()
+
+
+def set_report(on):
+    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+    if on:
+        (CONFIG_DIR / REPORT_OFF).unlink(missing_ok=True)
+    else:
+        (CONFIG_DIR / REPORT_OFF).touch()
+
+
+def _post_dev(row):
+    """개발자의 보고 수집함으로 보낸다. 보내는 것은 버전·단계·종류·가린 글뿐이다."""
+    body = json.dumps({k: row[k] for k in ("ver", "stage", "kind", "text")}).encode("utf-8")
+    req = urllib.request.Request(REPORT_URL, data=body, headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=SEND_TIMEOUT) as r:
+        if not json.loads(r.read().decode("utf-8")).get("ok"):
+            raise RuntimeError("보고 수집함이 받지 않았습니다")
+
+
+def _send_pending(rows, mark, post, limit):
+    """mark 칸이 빈 것을 post 로 보낸다 (하루 SEND_PER_DAY 건까지). 보낸 건수"""
+    n = 0
+    today = datetime.date.today().isoformat()
+    used = sum(1 for r in rows if str(r.get(mark, "")).startswith(today))
+    try:
+        for r in [r for r in rows if not r.get(mark)][:max(0, min(limit, SEND_PER_DAY - used))]:
+            post(r)
+            r[mark] = datetime.datetime.now().isoformat(timespec="seconds")
+            n += 1
+            _write(rows)
+    except (Exception, SystemExit):
+        pass
+    return n
+
+
 def flush(limit=5):
-    """아직 못 보낸 것을 보낸다. 보낸 건수를 돌려준다. 어떤 경우에도 예외를 올리지 않는다."""
+    """아직 못 보낸 것을 보낸다. 접수함에 보낸 건수를 돌려준다. 어떤 경우에도 예외를 올리지 않는다."""
     n = 0
     try:
         if not _may_send():
             return 0
         with _LOCK:
             rows = _read()
-            today = datetime.date.today().isoformat()
-            used = sum(1 for r in rows if str(r.get("sent_at", "")).startswith(today))
-            for r in [r for r in rows if not r.get("sent_at")][:max(0, min(limit, SEND_PER_DAY - used))]:
-                _post(r)
-                r["sent_at"] = datetime.datetime.now().isoformat(timespec="seconds")
-                n += 1
-                _write(rows)
+            n = _send_pending(rows, "sent_at", _post, limit)
+            if REPORT_URL and report_allowed():
+                _send_pending(rows, "dev_sent_at", _post_dev, limit)
     except (Exception, SystemExit):
         pass
     return n
@@ -210,6 +249,15 @@ def selftest():
                 bad.append("같은 글 두 번")
             if _may_send():
                 bad.append("임시 폴더에서 보내려 함")
+            set_report(False)
+            off = report_allowed()
+            set_report(True)
+            if off or not report_allowed():
+                bad.append("자동 보고 끄기")
+            got = []
+            rows = _read()
+            if _send_pending(rows, "dev_sent_at", got.append, 5) != 1 or _send_pending(rows, "dev_sent_at", got.append, 5) != 0:
+                bad.append("개발자 보고 한 번만")
 
             def stop():
                 sys.exit("장바구니에서 찾지 못했습니다")
