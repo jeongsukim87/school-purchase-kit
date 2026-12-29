@@ -30,7 +30,7 @@ function _fbSheet(ss) {
 /** «설정» B2: 결제용 컴퓨터가 접수함을 읽을 때 쓰는 열쇠 (선생님들께 알리지 않는다) */
 function _ensureKey(cfg) {
   if (String(cfg.getRange('B2').getValue()).trim()) return;
-  var k = '';
+  var k = typeof FIRST_KEY === 'string' && FIRST_KEY.length === 32 ? FIRST_KEY : '';
   while (k.length < 32) k += Utilities.getUuid().replace(/-/g, '');
   cfg.getRange('A2:B2').setValues([['결제용 컴퓨터 열쇠 (선생님들께 알리지 마세요 — 결제 컴퓨터 설정에만 씁니다)', k.slice(0, 32)]]);
 }
@@ -52,6 +52,7 @@ function doPost(e) {
       cache.put('afails', String(Number(cache.get('afails') || 0) + 1), 600);
       return out({ ok: false, error: '열쇠가 맞지 않습니다.' });
     }
+    if (req.action === 'sheet') return out({ ok: true, url: ss.getUrl() });
     var sh = ss.getSheetByName('접수');
     var n = sh.getLastRow() - 1;
     var rows = n > 0 ? sh.getRange(2, 1, n, COL.QUOTE2).getValues() : [];

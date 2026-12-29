@@ -925,14 +925,12 @@ details.chapter {
 .sidebar{visibility:visible}
 @media (max-width:900px){body:not(.menu) .sidebar{visibility:hidden}}
 /* 위 단추(사람 고르기)와 사람별 화면 */
-.tabs{position:sticky;top:0;z-index:14;background:var(--bg);padding:12px 0 10px;margin-bottom:14px;border-bottom:1px solid var(--border)}
-.tabs-in{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.tabs button{border:2px solid var(--primary-border);background:#fff;border-radius:14px;padding:12px 8px;font:inherit;font-weight:800;font-size:1.05rem;line-height:1.3;color:var(--text);cursor:pointer;word-break:keep-all}
-.tabs button small{display:block;font-weight:400;font-size:.82rem;color:var(--text-muted)}
+.tabs{position:sticky;top:0;z-index:14;background:var(--bg);padding:10px 0 9px;margin-bottom:14px;border-bottom:1px solid var(--border)}
+.tabs-in{display:flex;flex-wrap:wrap;gap:6px}
+.tabs button{border:1px solid var(--primary-border);background:#fff;border-radius:999px;padding:6px 16px;font:inherit;font-weight:700;font-size:.95rem;line-height:1.4;color:var(--text);cursor:pointer;word-break:keep-all}
 .tabs button:hover{border-color:var(--primary);background:var(--primary-light)}
 .tabs button:focus-visible{outline:3px solid #d99a2b;outline-offset:2px}
 .tabs button[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:#fff}
-.tabs button[aria-pressed="true"] small{color:#e6f1ec}
 .pane,.s-role{display:none}
 body[data-role="common"] #pane-common,body[data-role="common"] .s-role[data-for="common"]{display:block}
 body[data-role="drafter"] #pane-drafter,body[data-role="drafter"] .s-role[data-for="drafter"]{display:block}
@@ -943,11 +941,11 @@ body[data-role="dev"] #pane-dev,body[data-role="dev"] .s-role[data-for="dev"]{di
 h2.stage{margin:30px 0 12px;padding:10px 16px;border-left:6px solid var(--primary);border-radius:10px;background:var(--primary-light);font-size:1.15rem;color:var(--primary-dark)}
 .back-btn{position:fixed;right:18px;bottom:18px;z-index:16;border:0;border-radius:999px;padding:12px 18px;background:#2c3e66;color:#fff;font:inherit;font-weight:700;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.25)}
 :focus:not(:focus-visible){outline:none}.back-btn[hidden]{display:none}
-.fx{top:auto;bottom:18px;left:18px;right:auto;z-index:21;width:304px}
+.fx{top:auto;bottom:0;left:0;right:auto;z-index:21;width:339px;box-sizing:border-box;padding:10px 18px 16px;background:#fbfaf6}
 .fx button{flex:1;padding:9px 8px;font-size:.88rem;box-shadow:none}
 .sidebar{padding-bottom:84px}
-.pane [id]{scroll-margin-top:112px!important}
-@media (max-width:900px){.tabs{top:0;padding:8px 0 6px}.tabs-in{gap:5px}.tabs button{padding:9px 2px;font-size:.93rem;border-radius:10px}.tabs button small{display:none}.menu-btn{top:auto;bottom:16px;left:14px;right:auto;padding:11px 16px;background:var(--primary);color:#fff}.pane [id]{scroll-margin-top:76px!important}}
+.pane [id]{scroll-margin-top:72px!important}
+@media (max-width:900px){.tabs{top:0;padding:8px 0 6px}.tabs-in{gap:5px}.tabs button{padding:6px 11px;font-size:.88rem}.menu-btn{top:auto;bottom:16px;left:14px;right:auto;padding:11px 16px;background:var(--primary);color:#fff}.pane [id]{scroll-margin-top:64px!important}}
 @media print{.tabs,.fx,.back-btn{display:none}.pane{display:block}}
 </style></head><body data-role="common">
 <div class="fx"><button type="button" id="fx-ex">＋ 모두 펼치기</button><button type="button" id="fx-co">－ 모두 접기</button></div>
@@ -1005,8 +1003,8 @@ h2.stage{margin:30px 0 12px;padding:10px 16px;border-left:6px solid var(--primar
 <a class="s-ch" href="#ch-k2" data-t="ch-k2" data-open="ch-k2"><span><b>K-2</b> 설치와 자체 시험</span></a>
 <a class="s-ch" href="#ch-k3" data-t="ch-k3" data-open="ch-k3"><span><b>K-3</b> 쿨메신저 연결</span></a>
 <div class="s-group">접수함 연결과 설정</div>
-<a class="s-ch" href="#ch-form" data-t="ch-form" data-open="ch-form"><span><b>K-4 준비</b> 구글 접수 화면 만들기</span></a>
-<a class="s-ch" href="#ch-k4" data-t="ch-k4" data-open="ch-k4"><span><b>K-4</b> 접수함 연결</span></a>
+<a class="s-ch" href="#ch-form" data-t="ch-form" data-open="ch-form"><span><b>K-4 준비</b> AI로 접수함 만들기</span></a>
+<a class="s-ch" href="#ch-k4" data-t="ch-k4" data-open="ch-k4"><span><b>K-4</b> 학교 접수함 연결</span></a>
 <a class="s-ch" href="#ch-k5" data-t="ch-k5" data-open="ch-k5"><span><b>K-5</b> 담당자와 한도 설정</span></a>
 <a class="s-ch" href="#ch-k6" data-t="ch-k6" data-open="ch-k6"><span><b>K-6</b> 11번가 로그인과 금액 확인</span></a>
 <a class="s-ch" href="#ch-k7" data-t="ch-k7" data-open="ch-k7"><span><b>K-7</b> 인증서와 일반결제(ISP) 창 점검</span></a>
@@ -1033,10 +1031,10 @@ h2.stage{margin:30px 0 12px;padding:10px 16px;border-left:6px solid var(--primar
 <div id="copy-live" class="sr-only" aria-live="polite"></div>
 <div class="container" id="top">
 <div class="tabs" role="group" aria-label="보는 사람 고르기"><div class="tabs-in">
-<button type="button" data-role="common">공통<small>모두 먼저 읽기</small></button>
-<button type="button" data-role="drafter">기안자(선생님)<small>물건을 신청하는 사람</small></button>
-<button type="button" data-role="payer">결제자<small>승인하고 결제하는 사람</small></button>
-<button type="button" data-role="dev">개발자<small>설치하고 고치는 사람</small></button>
+<button type="button" data-role="common" title="모두 먼저 읽기">공통</button>
+<button type="button" data-role="drafter" title="물건을 신청하는 사람">기안자(선생님)</button>
+<button type="button" data-role="payer" title="승인하고 결제하는 사람">결제자</button>
+<button type="button" data-role="dev" title="설치하고 고치는 사람">개발자</button>
 </div></div>
 <div class="pane" id="pane-common"><div class="native">
 <section class="card step" id="ov-what">
@@ -1147,7 +1145,7 @@ h2.stage{margin:30px 0 12px;padding:10px 16px;border-left:6px solid var(--primar
   <p class="goal">구글 시트의 [설정] 탭에서 B1과 B2를 구분하세요.</p>
   <div class="branch">
     <div><strong>접수 코드 · B1 · 6자리</strong>교직원끼리만 공유하세요.</div>
-    <div><strong>결제용 열쇠 · B2 · 32자리</strong>결제용 PC에만 넣으세요.</div>
+    <div><strong>결제용 열쇠 · B2 · 32자리</strong>새로 만들면 결제용 PC에 자동으로 저장됩니다.</div>
     <div><strong>확인코드 · 4자리</strong>결제자가 답장에 한 번만 사용</div>
   </div>
   <p class="muted">결제용 열쇠와 쿨메신저 승인 요청에 있는 확인코드는 다른 사람과 공유하지 마세요.</p>
@@ -1166,7 +1164,7 @@ h2.stage{margin:30px 0 12px;padding:10px 16px;border-left:6px solid var(--primar
   <details class="more">
     <summary>승인 후 결제하거나 비밀번호를 입력할 때</summary>
     <p>결제용 PC의 관리 창을 위젯이라고 합니다. 승인된 건만 위젯의 <strong>[11번가 결제]</strong> 또는 <strong>[옥션 결제]</strong>로 진행하세요. 11번가만 <a href="#ch-auto">자동 결제 조건 7가지 (결제자)</a>를 모두 갖추면 자동으로 결제할 수 있습니다. 기본 설정은 꺼짐입니다.</p>
-    <p>접수함 주소와 열쇠는 위젯 설정이나 새로 열린 명령 창(CMD·PowerShell)에만 직접 넣으세요. 결제 비밀번호는 결제할 때마다 직접 입력할 수 있습니다.</p>
+    <p>학교 접수함을 직접 연결할 때는 위젯이나 명령 창에만 주소와 열쇠를 넣으세요. 결제 비밀번호는 결제할 때마다 직접 입력할 수 있습니다.</p>
     <p>저장할 때는 위젯의 <strong>[결제 비밀번호 저장…]</strong> 창이나 <code>order_secret.py</code> 실행 창에만 직접 입력하세요. 이 PC의 윈도우 자격 증명에만 저장하세요.</p>
   </details>
   <details class="more" id="ov-share">
@@ -1841,6 +1839,7 @@ h2.stage{margin:30px 0 12px;padding:10px 16px;border-left:6px solid var(--primar
 <p class="muted">키트를 설치하고 연결하고 고치는 사람이 보는 화면입니다.</p>
 <p class="goal"><span class="where">결제용 PC</span> 다음에 할 일을 누르면 해당 단계가 열립니다.</p>
 <div class="okbox"><strong>여기까지는 돈이 나가지 않습니다</strong> · 전체 연습이 끝날 때까지 «진짜 결제 허용»과 자동 결제를 꺼 두세요.</div>
+<p>새 접수함은 <a href="#ch-form">K-4 준비</a>에서 만드세요. 연결까지 되면 K-5로 가세요.<br>학교에 접수함이 있다면 <a href="#ch-k4">K-4</a>로 가세요.</p>
 <div class="flow2">
 <div><a href="#sec-prep"><strong>준비물</strong><span>계정과 한도</span></a></div>
 <div><a href="#ch-k0"><strong>K-0</strong><span>AI 앱 열기</span></a></div>
@@ -1849,8 +1848,8 @@ h2.stage{margin:30px 0 12px;padding:10px 16px;border-left:6px solid var(--primar
 </div>
 <div class="flow2">
 <div><a href="#ch-k3"><strong>K-3</strong><span>쿨메신저</span></a></div>
-<div><a href="#ch-form"><strong>K-4 준비</strong><span>구글 접수 화면</span></a></div>
-<div><a href="#ch-k4"><strong>K-4</strong><span>접수함 연결</span></a></div>
+<div><a href="#ch-form"><strong>K-4 준비</strong><span>AI로 새로 만들기</span></a></div>
+<div><a href="#ch-k4"><strong>K-4</strong><span>학교 접수함 연결</span></a></div>
 <div><a href="#ch-k5"><strong>K-5</strong><span>담당자와 한도</span></a></div>
 </div>
 <div class="flow2">
@@ -1875,6 +1874,7 @@ h2.stage{margin:30px 0 12px;padding:10px 16px;border-left:6px solid var(--primar
 <tr><th scope="row">크롬과 쿨메신저</th><td>시작 메뉴에서 구글 크롬을 한 번 여세요. 쿨메신저에 로그인해 조직도가 보이는지 확인하세요.</td></tr>
 <tr><th scope="row">AI 로그인 계정</th><td>안티그래비티에는 2단계 인증을 켠 개인 구글 계정을 씁니다. 학교·교육청 계정은 제외하세요. GitHub 가입은 필요 없습니다.</td></tr>
 <tr><th scope="row">접수함 소유 계정</th><td>이름·전화번호·품의서가 쌓입니다. 개인 구글 계정에 두려면 정보부장님께 먼저 허락을 받고 메모하세요. 허락이 어렵다면 학교에서 허용한 계정을 쓰세요.</td></tr>
+<tr><th scope="row">구글 열쇠 파일</th><td>새 접수함을 만들 때만 필요합니다. <a href="#ch-form">K-4 준비 1번</a>에서 한 번 받으세요. 이 PC에 구글 MCP가 연결돼 있으면 2번부터 하세요.</td></tr>
 <tr><th scope="row">쇼핑몰 계정</th><td>학교 공용 11번가 계정을 준비하세요. 옥션을 쓰면 옥션 공용 계정도 확인하세요. 로그인은 전용 크롬에서 직접 합니다.</td></tr>
 <tr><th scope="row">결제자와 한도</th><td>결제자 1명의 쿨메신저 표시 이름을 확인하세요. 한 건 최대 금액, 하루 전체 최대 금액과 최대 결제 횟수를 학교 기준으로 정하세요.</td></tr>
 <tr><th scope="row">인증서</th><td>K-7에서 행정실의 결제용 인증서가 필요합니다. 자동 결제를 고려한다면 먼저 행정실과 학교 회계 기준에 맞는지 협의하세요.</td></tr>
@@ -2022,7 +2022,7 @@ h2.stage{margin:30px 0 12px;padding:10px 16px;border-left:6px solid var(--primar
 <details class="more"><summary>막혔을 때 · 도구가 없거나 실행 중이 아니라고 나올 때</summary>
 <p>설치 중 이미 등록했어도 도구가 안 보이면 Quit으로 다시 시작하세요. 계속 안 보이면 AI에게 등록 경로가 전체 경로인지 확인해 달라고 하세요.</p>
 <p>쿨메신저 로그인과 화면 잠금을 확인하세요. 새 대화에 «쿨메신저 MCP의 check_coolmessenger_status로 켜져 있는지만 확인해 줘. 쪽지는 보내지 말고 창 제목·이름·부서는 적지 마.»라고 보내세요.</p>
-<p>MCP는 AI와 프로그램을 연결하는 방식입니다. 키트의 <code>.mcp.json</code>에 연결 정보가 있습니다. 구글·한글·깃허브 연결은 필요 없습니다.</p>
+<p>MCP는 AI와 프로그램을 연결하는 방식입니다. 키트의 <code>.mcp.json</code>에 연결 정보가 있습니다. 쿨메신저 연결은 여기까지입니다. 새 접수함은 <a href="#ch-form">K-4 준비</a>에서 구글에 로그인하세요.</p>
 </details>
 <details class="more"><summary>쪽지 없이 PowerShell에서 연결만 시험할 때</summary>
 <p>키트 폴더에서 실행하세요. «쿨메신저 도구 확인 완료»가 나오면 됩니다.</p><pre class="manual"><code>.\.venv\Scripts\python.exe -X utf8 -c "import sys; sys.path.insert(0, '쿨메신저'); import coolmessenger_mcp as cm; cm.find_coolmessenger_pid(); print('쿨메신저 도구 확인 완료')"</code></pre>
@@ -2037,19 +2037,139 @@ h2.stage{margin:30px 0 12px;padding:10px 16px;border-left:6px solid var(--primar
 <div class="chapter-body">
 <p class="goal">학교 접수함이 이미 있나요?</p>
 <div class="branch">
-<div class="go"><strong>네, 있어요</strong><a href="#ch-k4">주소와 열쇠를 준비해 K-4로</a></div>
-<div class="wait"><strong>아니요, 처음이에요</strong>아래 순서로 한 번만 만드세요.</div>
+<div class="go"><strong>접수함이 있어요</strong><a href="#ch-k4">K-4에서 연결하기</a></div>
+<div class="wait"><strong>이 PC에 구글 MCP를 연결했어요</strong><a href="#form-ai">2번부터 AI에게 맡기기</a></div>
+<div class="fix"><strong>처음이에요</strong><a href="#form-key">1번부터 열쇠 받기</a></div>
 </div>
+<p><span class="where">결제용 PC · 크롬</span> <a href="#sec-prep">학교에서 허락받은 계정</a>으로 만드세요.</p>
+<h3 id="form-key">1. 구글 열쇠 받기 (처음 한 번 · 약 10분)</h3>
+<h4>① 계정 확인</h4>
+<ol>
+<li>크롬 오른쪽 위 동그라미를 누르세요.</li>
+<li>접수함 주인으로 쓸 계정을 고르세요. 개인 지메일은 학교 허락을 먼저 받으세요.</li>
+<li>다른 계정의 크롬 창은 닫으세요.</li>
+<li><a href="https://myaccount.google.com/security" target="_blank" rel="noopener">Google 계정 보안 설정 ↗</a>에서 2단계 인증을 켜세요.</li>
+</ol>
+<p class="muted">학교 계정에서 차단되면 정보 담당 선생님께 문의하세요.</p>
+<h4>② 구글 클라우드 프로젝트 만들기</h4>
+<ol>
+<li><a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">새 프로젝트 ↗</a>를 여세요.</li>
+<li>프로젝트 이름에 <code>school-google</code>을 적으세요.</li>
+<li>[만들기]를 누르세요.</li>
+<li>오른쪽 위 알림에서 [프로젝트 선택]을 누르세요.</li>
+</ol>
+<h4>③ Apps Script API 하나만 켜기</h4>
+<ol>
+<li><a href="https://console.cloud.google.com/apis/library/script.googleapis.com" target="_blank" rel="noopener">Apps Script API ↗</a>를 여세요.</li>
+<li>맨 위에 방금 만든 프로젝트 이름이 보이는지 확인하세요.</li>
+<li>[사용]을 누르세요. [관리]가 보이면 이미 켜져 있습니다.</li>
+</ol>
+<h4>④ 인증 화면 만들기 · 브랜딩 · 앱 게시</h4>
+<ol>
+<li><a href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noopener">Google 인증 플랫폼 ↗</a>에서 [시작하기]를 누르세요.</li>
+<li>앱 이름에 <code>school-google</code>을 적으세요.</li>
+<li>지원 이메일로 내 구글 계정을 고르세요.</li>
+<li>[대상]에서 [외부]를 고르세요.</li>
+<li>연락처에 내 이메일을 적으세요.</li>
+<li>정책을 읽고 동의하세요.</li>
+<li>[만들기]를 누르세요.</li>
+<li>왼쪽 [브랜딩]을 누르세요.</li>
+<li>앱 도메인과 승인된 도메인 칸에 아래 세 줄을 그대로 넣으세요.</li>
+</ol>
+<p class="muted">세 칸을 채워야 [앱 게시]가 켜집니다. 아래는 키트를 만든 선생님의 임시 주소입니다. 내 홈페이지가 있으면 그 주소를 넣으세요.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">① 애플리케이션 홈페이지 (임시 예시)</th><td><code>https://jeongsukim87.github.io/</code></td></tr>
+<tr><th scope="row">② 애플리케이션 개인정보처리방침 링크 (임시 예시)</th><td><code>https://jeongsukim87.github.io/privacy</code></td></tr>
+<tr><th scope="row">③ 승인된 도메인 1 (임시 예시)</th><td><code>jeongsukim87.github.io</code></td></tr>
+</tbody></table></div>
+<ol start="10">
+<li>[저장]을 누르세요.</li>
+<li>왼쪽 [대상]을 누르세요.</li>
+<li>[앱 게시]를 누르세요.</li>
+<li>게시 상태가 «프로덕션 단계»인지 확인하세요.</li>
+</ol>
+<p class="muted">인증 상태에 빨간 느낌표가 보여도 괜찮습니다. [문제 보기]는 누르지 마세요.</p>
+<p class="muted">«테스트 중»으로 두면 7일 뒤 다시 로그인해야 할 수 있습니다.</p>
+<h4>⑤ 데스크톱 앱 JSON 내려받기 · Apps Script 스위치 켜기</h4>
+<ol>
+<li><a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener">클라이언트 ↗</a>에서 [클라이언트 만들기]를 누르세요.</li>
+<li>애플리케이션 유형에서 <strong>데스크톱 앱</strong>을 고르세요.</li>
+<li>[만들기]를 누르세요.</li>
+<li>[JSON 다운로드]를 누르세요.</li>
+<li>내려받은 파일을 다운로드 폴더에 그대로 두세요.</li>
+<li><a href="https://script.google.com/home/usersettings" target="_blank" rel="noopener">Apps Script 사용자 설정 ↗</a>을 여세요.</li>
+<li>Google Apps Script API 스위치를 켜세요.</li>
+</ol>
+<p class="pc-alert">JSON 파일은 구글 연결용 열쇠입니다. AI 대화창이나 공유 드라이브에 올리지 마세요.</p>
+<h3 id="form-ai">2. AI 에게 맡기기</h3>
+<p>아래 [복사]를 누르세요. AI 대화창에 붙여 넣고 Enter를 누르세요.</p>
+<p>주소를 아는 누구나 접수 화면을 열 수 있습니다. 시트와 파일 폴더는 나만 봅니다.</p>
+<div class="prompt-wrap">
+<div class="prompt-header"><span class="prompt-label">AI가 할 일 · 구글 접수 화면 만들기와 연결 확인</span>
+<button type="button" class="copy-btn" data-target="prompt-form" aria-label="K-4 준비 프롬프트 복사">복사</button></div>
+<details class="prompt-fold"><summary>AI가 읽는 긴 지시문 펼쳐 보기 (읽지 않으셔도 됩니다)</summary>
+<pre id="prompt-form">[공통]
+너는 지금 어느 학교 선생님의 윈도우 컴퓨터에서 켜졌어. 이 선생님은 개발자가 아니야. 전부 한국어 존댓말로 쉬운 말로 해. 명령은 네가 직접 실행하고, 선생님 손이 꼭 필요한 곳(로그인·비밀 정보 입력·[예]/[허용]·앱 껐다 켜기)에서만 멈춰서 할 일을 한 번에 하나씩 알려 줘. 나머지는 묻지 말고 이어서 해. 파일 위치·설치 여부·설정 상태처럼 네가 확인할 수 있는 것은 묻지 말고 직접 확인하고, 이미 끝난 단계는 건너뛰어. 일하는 폴더는 바탕화면의 「품의결제」 폴더이고, 키트는 그 안의 「키트」 폴더야(없으면 이 장의 내용대로 만들어). 명령은 「키트」 폴더에서 돌려(지금 폴더에 order_collect.py 가 없으면 바탕화면의 품의결제\키트 로 먼저 이동해). 파이썬은 `.\.venv\Scripts\python.exe -X utf8 파일.py` 꼴로 돌려. 빨간 글씨가 나오면 먼저 «잘못하신 게 아닙니다» 라고 말해. 개인정보·접수 코드·열쇠·비밀번호·확인코드·카드 정보를 대화에 적거나 파일에 남기지 마. 비밀번호·열쇠는 선생님이 직접 입력창(CMD·위젯)에 넣게 하고 너는 값을 보지 마. [결제하기]·[결제진행]·[결제취소]·[결재취소]·[삭제] 버튼은 누르지 말고 카드·인증서 비밀번호는 입력하지 마. «진행» 승인은 order_guard.verify_approval 이 통과(ok)한 것만 인정하고, 위젯의 «진짜 결제 허용»·«자동 결제» 를 임의로 켜거나 order_checkout.py --실결제·order_pay_auction.py --결제 --실결제·order_autopay.py 를 선생님 지시 없이 돌리지 마. 쿨메신저 보내기는 항상 초안(send=false) 먼저. 커밋·푸시 금지. 키트 파일은 네가 고치지 말고, 문제를 찾으면 `order_errors.py 기록` 으로 남긴 뒤 나에게 «위젯의 [키트 업데이트]를 기다려 주세요» 라고 말해. 됐다고 말하기 전에 실제로 돌려 보고, 확인 못 한 건 «확인 못 했다» 고 말해.
+
+접수 화면을 만들고 이 PC에 연결해 줘.
+열쇠 파일 내용·열쇠·주소·코드·ID를 읽어 주거나 화면에 찍지 마.
+명령 출력은 필요한 결과만 걸러서 보여 줘.
+로그인과 권한 허용은 내가 해. 단추를 대신 누르지 마.
+1) order_site.py 상태를 실행해.
+2) order_site.py 만들기로 검사만 해.
+이미 연결됐으면 새로 만들지 말고 5번으로 가.
+연결값이 있는데 응답이 없으면 덮어쓰지 말고 멈춰.
+3) 구글에 만들 접수 화면과 시트·파일 폴더를 설명해.
+주소를 아는 누구나 화면을 열 수 있다고 알려 줘.
+시트와 폴더는 나만 본다고 알려 줘.
+«만들까요?»라고 한 번만 물어봐.
+4) 내가 예라고 하면 order_site.py 만들기 --진행을 실행해.
+시간 제한은 20분으로 잡아. 안 되면 뒤에서 한 번만 돌려.
+창이 뜨면 내가 아래 3번을 따라 하게 해. 끝날 때까지 기다려.
+google-auth-oauthlib가 없으면 키트에서 아래 명령을 돌려.
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+설치가 끝나면 멈춘 명령을 다시 실행해.
+실패하면 해결 방법 한 가지만 알려 줘. 성공하면 결과 표만 전해.
+5) order_collect.py --list 출력을 첫 줄만 보이게 걸러 줘.
+PowerShell에서 | Select-Object -First 1을 붙여 건수만 알려 줘.
+6) order_site.py 시트열기로 시트를 열어 줘.
+[설정] 탭 B4에 선생님께 보낼 안내 링크가 있다고 알려 줘.
+시트 내용은 읽지 마. 연결됐으면 K-5로 안내해.</pre>
+</details>
+</div>
+<h3>3. 내가 누를 것</h3>
+<p>첫 번째는 키트가 접수 화면을 만들 권한입니다. 두 번째는 접수 화면이 시트와 파일을 관리할 권한입니다.</p>
+<p class="pc-alert">내가 만든 앱과 접수함 주인 계정이 맞을 때만 허용하세요.</p>
+<div class="flow2"><div><strong>첫 번째 창</strong>구글 로그인</div><div><strong>두 번째 창</strong>접수 화면 권한 허용</div></div>
+<h4>첫 번째 창 · 구글 로그인</h4>
+<ol>
+<li>로그인 창에서 접수함 주인 계정을 고르세요.</li>
+<li>«확인하지 않은 앱»이 뜨면 [고급]을 누르세요.</li>
+<li>경고가 뜬 경우 내 앱으로 [이동]을 누르세요.</li>
+<li>[모두 선택]을 누르세요.</li>
+<li>[계속]을 누르세요.</li>
+</ol>
+<h4>두 번째 창 · 접수 화면 권한 허용</h4>
+<ol>
+<li>같은 계정의 크롬 창에서 접수 화면의 [권한 검토]를 누르세요.</li>
+<li>내 계정을 고르세요.</li>
+<li>경고가 뜨면 [고급]을 누르세요.</li>
+<li>경고가 뜬 경우 «물품결제접수(안전하지 않음)로 이동»을 누르세요.</li>
+<li>[허용]을 누르세요.</li>
+</ol>
+<p>시트 아래 [설정] 탭을 누르세요. B4의 안내 링크만 학교 선생님께 보내세요.</p>
+<div class="okbox"><strong>«대기 0건»이 보이면 K-4까지 끝났습니다.</strong> <a href="#ch-k5">K-5 담당자와 한도 설정으로 가세요.</a></div>
+<details class="more"><summary>막혔을 때 · 손으로 만들기</summary>
 <p><span class="where">결제용 PC · 크롬</span> 접수함을 맡은 선생님이 <a href="#sec-prep">허락받은 소유 계정</a>으로 로그인해 직접 만듭니다.</p>
 <div class="flow2">
-<div><strong>시트 만들기</strong>새 프로젝트</div>
+<div><strong>새 프로젝트</strong>편집기 열기</div>
 <div><strong>파일 4개 붙이기</strong>같은 이름에 저장</div>
 <div><strong>Drive API v3</strong>서비스 추가</div>
 <div><strong>배포</strong>웹 앱 열기</div>
 <div><strong>주소·열쇠</strong>/exec와 B2</div>
 </div>
 <p class="muted">시트는 배포한 웹 앱 주소를 열면 자동으로 생깁니다. 빈 시트를 따로 만들 필요가 없습니다.</p>
-<h3>1. 시트를 만들 프로젝트 준비하기</h3>
+<h3>1. 새 프로젝트 만들기</h3>
 <p>크롬 주소창에 <code>script.google.com</code>을 입력하세요. 구글 앱스크립트 편집기에서 [새 프로젝트]를 누르세요. 이름은 예를 들어 «물품결제접수»로 정하세요. 학교에 작업 중인 프로젝트가 있다면 그것을 여세요.</p>
 <h3>2. 키트의 «접수사이트» 폴더에서 파일 4개 붙이기</h3>
 <ol>
@@ -2058,7 +2178,7 @@ h2.stage{margin:30px 0 12px;padding:10px 16px;border-left:6px solid var(--primar
 <li>메모장으로 <strong>Code.gs, Screen.gs, Api.gs, appsscript.json</strong>을 하나씩 여세요. 전체 내용을 복사해 편집기에서 같은 이름의 탭에 붙이고 위쪽 [저장]을 누르세요.</li>
 </ol>
 <h3>3. 드라이브에 파일을 올리는 기능 추가하기</h3>
-<p>왼쪽 [서비스] → [+] → <strong>Drive API → v3 → [추가]</strong>를 누르세요. 빠뜨리면 접수할 때 «Drive 오류»가 납니다.</p>
+<p>왼쪽 [서비스]에 Drive API v3가 있는지 보세요. 없을 때만 [+] → <strong>Drive API → v3 → [추가]</strong>를 누르세요. 빠뜨리면 접수할 때 «Drive 오류»가 납니다.</p>
 <h3>4. 웹 앱으로 배포하기</h3>
 <p>오른쪽 위 [배포] → [새 배포] → «유형 선택» 옆 ⚙ → 웹 앱을 고르세요.</p>
 <p>«다음 사용자 인증정보로 실행»은 <strong>나</strong>, «액세스 권한이 있는 사용자»는 <strong>모든 사용자</strong>로 정하세요.</p>
@@ -2070,8 +2190,9 @@ h2.stage{margin:30px 0 12px;padding:10px 16px;border-left:6px solid var(--primar
 <tr><th scope="row">B1 · 접수 코드</th><td>교직원용 6자리 숫자입니다. 값을 바꾸고 Enter를 누르면 바로 적용됩니다.</td></tr>
 <tr><th scope="row">B4 · 안내 링크</th><td>접수 코드가 자동으로 들어가는 교직원용 링크입니다. 비어 있으면 접수 화면을 한 번 더 열고 시트를 새로 고치세요.</td></tr>
 <tr><th scope="row">B2 · 결제용 열쇠</th><td>32자리로 결제용 PC에만 넣습니다. 교직원이나 AI에게 공유하지 마세요. 비어 있으면 <a href="#ch-k4">K-4에서 생성</a>하세요.</td></tr>
-</tbody></table></div><div class="okbox"><strong>이렇게 보이면 성공</strong>　«물품 결제 접수» 화면이 열리고 드라이브에 접수 시트가 생깁니다. 이제 <a href="#ch-k4">K-4로 가세요.</a></div><details class="more"><summary>막혔을 때 · Drive 오류가 나거나 코드를 고친 뒤 화면이 그대로일 때</summary>
+</tbody></table></div><div class="okbox"><strong>이렇게 보이면 성공</strong>　«물품 결제 접수» 화면이 열리고 드라이브에 접수 시트가 생깁니다. <a href="#ch-k4">K-4로 가세요.</a></div><details class="more"><summary>막혔을 때 · Drive 오류가 나거나 코드를 고친 뒤 화면이 그대로일 때</summary>
 <p>서비스에 Drive API v3가 있는지 보세요. «상태 값 오류»나 명단 올리기 «알 수 없는 요청»이 뜨면 키트의 최신 파일 4개를 다시 붙여 저장하세요.</p><p>저장만 하면 배포한 화면은 그대로입니다. [배포] → [배포 관리] → 연필 → [새 버전] → [배포]를 누르세요. 웹 앱 주소는 유지됩니다.</p>
+</details>
 </details>
 </div>
 </details>
@@ -2079,7 +2200,7 @@ h2.stage{margin:30px 0 12px;padding:10px 16px;border-left:6px solid var(--primar
 <summary><span class="summary-left"><span class="chapter-code">K-4</span><span class="chapter-title">접수함 연결</span></span>
 <span class="summary-right"><span class="time-badge">약 5분</span><span class="chevron" aria-hidden="true">▼</span></span></summary>
 <div class="chapter-body">
-<p class="goal">학교 접수함을 연결하고 기다리는 접수가 몇 건인지 확인합니다.</p>
+<p class="goal">학교에 접수함이 이미 있을 때만 이 장을 따라 하세요. 새로 만들어 연결했다면 <a href="#ch-k5">K-5로 가세요.</a></p>
 <div class="todo-box"><div class="label">내가 할 일</div><ol>
 <li>접수함 담당 선생님께 /exec로 끝나는 주소와 [설정] B2의 열쇠를 받으세요. <strong>둘 다 AI에 적지 마세요.</strong> 아래 [복사] 문장만 보내세요.</li>
 <li>이미 «대기 N건»이 나오면 여기서 마치세요. 처음이면 «품의결제 도우미» 창을 찾으세요. 이 창을 위젯이라고 합니다. 작은 창이면 먼저 오른쪽 위 ⚙를 누르세요. [접수함·쇼핑몰 연결 설정 (11번가 · 옥션)…]을 누르세요.</li>
@@ -2445,9 +2566,9 @@ h2.stage{margin:30px 0 12px;padding:10px 16px;border-left:6px solid var(--primar
 <li><label><input type="checkbox"> <span>학교 업무망 결제용 PC 한 대에만 설치했고 접수함 소유 계정에 대한 허락을 받았습니다.</span></label></li>
 <li><label><input type="checkbox"> <span>정해진 버전의 도구를 설치하고 서로 맞는지 확인했습니다. 자체 시험 3개를 통과해 «✅ 설치 끝»을 확인했습니다.</span></label></li>
 <li><label><input type="checkbox"> <span>쿨메신저 조직도가 열리고 AI에서 쿨메신저 실행 상태를 확인했습니다.</span></label></li>
-<li><label><input type="checkbox"> <span>Drive API v3를 추가하고 실행은 «나», 웹 앱 접근은 «모든 사용자»로 배포했습니다.</span></label></li>
+<li><label><input type="checkbox"> <span>접수 화면은 주소를 아는 누구나 열 수 있음을 확인했습니다.</span></label></li>
 <li><label><input type="checkbox"> <span>접수 시트와 드라이브 폴더는 소유자만 봅니다. 교직원에게는 B4 링크나 접수 주소와 B1만 안내합니다.</span></label></li>
-<li><label><input type="checkbox"> <span>B2는 결제용 PC에만 넣었습니다. 접수함에 «대기 N건»이 뜹니다.</span></label></li>
+<li><label><input type="checkbox"> <span>B2는 다른 사람에게 알리지 않았습니다. 접수함에 «대기 N건»이 뜹니다.</span></label></li>
 <li><label><input type="checkbox"> <span>결제자 한 사람과 학교 한도를 저장했습니다. 연습 모드와 현황 네 칸을 확인했습니다.</span></label></li>
 <li><label><input type="checkbox"> <span>11번가 전용 크롬 로그인과 주문서 금액을 확인하고 ISP 창 상태와 입력시험을 점검했습니다.</span></label></li>
 <li><label><input type="checkbox"> <span>학교 품의서의 결재 완료·모든 쪽·마지막 결재일을 확인하고 체크했습니다. 금액·품의번호 판독과 중복 검사 기준을 확인했습니다.</span></label></li>
@@ -2464,8 +2585,14 @@ h2.stage{margin:30px 0 12px;padding:10px 16px;border-left:6px solid var(--primar
 <h3>학교에서 설치를 맡은 분이 할 일</h3>
 <ol>
 <li><span class="where">결제용 PC</span> 위젯 큰 창 위쪽의 <strong>[⬆ 키트 업데이트]</strong>를 누르세요.</li>
-<li>접수 화면 파일이 바뀐 때는 키트의 최신 접수 화면 파일을 구글 편집기에 다시 붙여 넣고 저장하세요. <strong>[배포] → [배포 관리] → 연필 → [새 버전] → [배포]</strong>를 누르세요. (<a href="#ch-form">K-4 준비</a> 맨 아래 접힌 칸 참고)</li>
+<li>접수 화면도 고쳤다면 만든 방법에 따라 아래 한 가지만 하세요.</li>
 </ol>
+<p><strong>order_site.py로 만든 접수함</strong> · 만든 PC에서 AI에게 아래 문장을 보내세요.</p>
+<pre class="manual"><code>키트에서 .\.venv\Scripts\python.exe -X utf8 order_site.py 업데이트 로 검사해 줘.
+문제가 없으면 order_site.py 업데이트 --진행으로 같은 주소에 올려 줘.</code></pre>
+<p><strong>손으로 만든 접수함</strong> · 구글 편집기에 최신 파일 4개를 다시 붙여 저장하세요.<br>
+[배포] → [배포 관리] → 연필 → [새 버전] → [배포]를 누르세요.<br>
+<a href="#ch-form">K-4 준비</a>의 «막혔을 때 · 손으로 만들기»를 참고하세요.</p>
 <p class="muted">보고를 보고 코드를 고쳐 깃허브에 올리는 일은 키트를 만드는 사람만 합니다. 학교에서 설치만 맡은 분은 위 두 가지만 하시면 됩니다.</p>
 <h3>문제가 모이는 방식</h3>
 <p>결제용 PC의 프로그램과 AI가 남긴 문제는 개발자의 비공개 보고 수집함에 저절로 모입니다. 이때 이름·전화번호·접수번호·금액은 지워집니다.</p>
@@ -2484,7 +2611,7 @@ h2.stage{margin:30px 0 12px;padding:10px 16px;border-left:6px solid var(--primar
 <h2 class="stage">막혔을 때</h2>
 <section class="card" id="sec-stuck"><h2>설치·연결이 막혔을 때</h2><p class="pc-alert">승인·결제 오류나 이중 결제 방지는 <a href="#ch3-s8">막혔을 때 확인하기 (결제자)</a>를 보세요. 결과가 불분명하면 절대 다시 결제하지 마세요.</p><div class="table-wrap"><table><tbody>
 <tr><th scope="row">설치나 연결이 안 돼요</th><td>파이썬을 설치한 뒤에는 <a href="#ch-k2">새 창에서 다시 실행</a>하세요. 쿨메신저는 로그인과 화면 잠금, <a href="#ch-k3">Quit 후 재시작</a>을 확인하세요.</td></tr>
-<tr><th scope="row">Drive 오류·상태 값 오류</th><td><a href="#ch-form">구글 접수 화면 만들기</a>에서 서비스 추가와 새 버전 배포를 확인하세요.</td></tr>
+<tr><th scope="row">Drive 오류·상태 값 오류</th><td><a href="#dev-care">접수 화면 업데이트</a>에서 만든 방법에 맞게 새 버전을 올리세요.</td></tr>
 <tr><th scope="row">열쇠가 잠겼어요</th><td>10분 뒤 시트 [설정]의 B2를 복사하세요. <a href="#ch-k4">위젯의 결제용 열쇠 칸</a>에 붙여 넣고 [연결 확인하고 저장]을 누르세요.</td></tr>
 <tr><th scope="row">승인·결제 오류나 이중 결제</th><td>먼저 주문목록을 확인하세요. 자세한 대처는 <a href="#ch3-s8">막혔을 때 확인하기 (결제자)</a>와 <a href="#ch-auto">자동 결제 조건 7가지 (결제자)</a>를 보세요.</td></tr>
 <tr><th scope="row">사람이 이어서 하세요</th><td>등록된 ISP가 없으면 <a href="#ch-k7">K-7 인증서 점검</a>으로 가세요. 결제 중 대처는 <a href="#ch3-s8">막혔을 때 확인하기 (결제자)</a>를 보세요.</td></tr>
@@ -2497,6 +2624,15 @@ h2.stage{margin:30px 0 12px;padding:10px 16px;border-left:6px solid var(--primar
 </details></section>
 
 <section class="card" id="sec-faq"><h2>자주 묻는 것</h2>
+<details class="more"><summary>구글 MCP를 먼저 설치해야 하나요?</summary>
+<p>아니요. <a href="#ch-form">K-4 준비</a>에서 구글 열쇠만 받으세요. 구글 MCP가 연결된 PC에서도 접수함 주인 계정은 직접 고르세요.</p>
+</details>
+<details class="more"><summary>접수 화면을 만들다가 멈췄어요.</summary>
+<p>잘못하신 게 아닙니다. 같은 PC에서 <a href="#form-ai">2번 지시문</a>을 다시 보내세요. «열쇠가 맞지 않습니다»가 뜨면 재시도를 멈추세요. <a href="#ch-k4">K-4에서 직접 연결하세요.</a></p>
+</details>
+<details class="more"><summary>키트 업데이트 후에도 접수 화면이 그대로예요.</summary>
+<p><a href="#dev-care">접수 화면도 같은 주소에 새 버전으로 올려 주세요.</a></p>
+</details>
 <details class="more"><summary>무료 AI 계정으로도 되나요?</summary>
 <p>무료로 시험할 수 있습니다. Settings → Models에서 남은 사용량을 보세요. 부족하면 유료 플랜을 고려하세요.</p>
 </details>
@@ -2568,7 +2704,7 @@ h2.stage{margin:30px 0 12px;padding:10px 16px;border-left:6px solid var(--primar
 </div></details>
 <details class="chapter" id="ap-2"><summary><div class="summary-left"><span class="chapter-code">부록 2</span><span class="chapter-title">막혔을 때 화면 문구로 찾아보기</span></div><div class="summary-right"><span class="chevron" aria-hidden="true">▼</span></div></summary><div class="chapter-body ap-body">
 <p><strong>잘못하신 게 아닙니다.</strong> 아래 표에서 화면과 비슷한 줄을 찾아 오른쪽의 해결 방법을 따라 해 보세요. AI에게 보여 줄 때는 개인정보와 비밀 값을 먼저 가리고, 오류 문구는 그대로 복사합니다.</p>
-<div class="table-wrap"><table><thead><tr><th scope="col">증상</th><th scope="col">원인</th><th scope="col">해결</th></tr></thead><tbody><tr><td>SSL 오류에 <code class="inline">Missing Authority Key Identifier</code>가 보입니다.</td><td><code class="inline">order_collect.py</code>의 설명에 따르면 일부 PC의 보안 프로그램과 Python 3.13의 엄격한 인증서 검사 조합에서 생길 수 있습니다.</td><td>현재 키트의 수집 프로그램(<code class="inline">order_collect.py</code>)이 있는 폴더에서 연결을 다시 확인합니다. 이 파일은 엄격 검사 옵션만 조정하고 인증서 검증은 유지합니다. 같은 오류가 계속되면 실행한 파일이 키트 안의 파일인지 확인하고, 전산 담당자에게 오류 문구를 보여 주세요.</td></tr><tr><td><code class="inline">CoolMessenger가 실행 중이지 않습니다.</code>가 보이거나 발송 창이 열리지 않습니다.</td><td>쿨메신저가 꺼져 있거나 화면 조작에 필요한 창을 찾지 못했습니다.</td><td>학교 업무망에서 쿨메신저를 켜고 로그인한 뒤 결제용 PC 화면 잠금을 풉니다. <a href="#ch-k3">따라하기 K-3</a>를 다시 확인하세요.</td></tr><tr><td>11번가에 로그인해 달라는 말이 반복되거나 5분 뒤 멈춥니다.</td><td>전용 크롬의 로그인이 풀렸거나 장바구니에 물품이 없어 프로그램이 로그인 완료를 확인하지 못했습니다.</td><td>결제용 PC에서 <code class="inline">order_pay.py</code>가 여는 전용 크롬에 공용 계정으로 직접 로그인하고 장바구니를 확인합니다. 이미 사용 처리된 승인은 다시 쓰지 말고 <a href="#ap-1">부록 1의 승인 절차</a>를 따릅니다. 주문서 준비 코드(<code class="inline">order_pay.py</code>)</td></tr><tr><td>접수함에서 <code class="inline">상태 값 오류</code>가 보입니다.</td><td>예전 앱스크립트 배포가 <code class="inline">확인필요</code> 같은 상태를 받지 못할 수 있습니다. 현재 <code class="inline">Api.gs</code>는 이 상태를 받습니다.</td><td>소유자가 편집기에서 현재 키트의 파일이 저장됐는지 확인하고 <strong>[배포] → [배포 관리] → 연필 → [새 버전] → [배포]</strong>를 누릅니다. 기존 웹 앱 주소로 다시 접수 목록과 해당 건의 상태를 확인합니다. <a href="#ch-form">접수함 설치안내</a> · 상태 처리 코드(<code class="inline">Api.gs</code>)</td></tr><tr><td>결제영수증 PDF 저장이 멈추거나 주문번호를 찾지 못했다고 나옵니다.</td><td>프로그램은 전용 크롬에서 최근 60일 주문목록을 검색하고, 해당 주문의 영수증 팝업을 열어 PDF로 저장합니다. 주문이 목록에 없거나 팝업이 열리지 않으면 여기서 멈춥니다.</td><td>같은 전용 창에 로그인되어 있는지, 주문번호가 숫자 12~20자리인지, 해당 주문에서 <strong>[결제영수증 출력]</strong>이 직접 열리는지 확인하고 초안을 다시 시도합니다. 자동 저장이 계속 실패하면 담당자가 팝업에서 인쇄해 <strong>[PDF로 저장]</strong>을 선택합니다. 저장한 폴더를 탐색기로 열어 PDF가 열리는지 확인한 뒤 3종을 직접 첨부할 수 있습니다. 영수증 처리 코드(<code class="inline">order_done.py</code>)</td></tr><tr><td><code class="inline">열쇠를 여러 번 틀렸습니다. 10분 뒤 다시.</code>가 나옵니다.</td><td>결제용 PC 열쇠가 10번 틀려 앱스크립트가 요청을 잠시 막았습니다.</td><td>추가 시도를 멈추고 10분 기다립니다. 그동안 웹 앱 주소와 시트의 <strong>[설정] B2</strong>를 소유자 화면에서 확인한 뒤 <code class="inline">python order_collect.py setup</code>을 다시 실행합니다. B1은 접수 화면용 코드입니다. 열쇠 검사 코드(<code class="inline">Api.gs</code>)</td></tr><tr><td>검증 시험 중 PDF 자체시험(<code class="inline">order_testpdf.py selftest</code>)에서 글꼴 오류나 실패가 나옵니다.</td><td><code class="inline">order_testpdf.py selftest</code>는 가짜 시험 자료를 스스로 만들어 시험하며, PDF를 그릴 때 Windows의 <strong>맑은 고딕</strong> 글꼴(<code class="inline">C:\Windows\Fonts\malgun.ttf</code>)이 필요합니다.</td><td>PC에 맑은 고딕 글꼴이 설치되어 있는지 확인한 뒤 다시 실행합니다. 성공하면 마지막 줄에 <code class="inline">통과</code>가 표시됩니다. PDF 시험 코드(<code class="inline">order_testpdf.py</code>)</td></tr><tr><td><code class="inline">승인 권한자가 아닙니다</code>, <code class="inline">확인코드가 만료되었습니다</code> 또는 <code class="inline">3회 틀려 … 무효</code>가 보입니다.</td><td>지정한 담당자의 메시지가 아니거나, 확인코드가 만료됐거나, 코드·금액 불일치가 세 번 누적됐습니다.</td><td>담당자 설정과 실제 발신자를 확인합니다. 만료되거나 무효가 된 경우 같은 건의 새 승인 요청을 만들고 담당자가 새 확인코드와 금액으로 답장하도록 합니다. 승인 검사 코드(<code class="inline">order_guard.py</code>)</td></tr><tr><td>쿨메신저는 <code class="inline">[중단]</code>, <code class="inline">[경고]</code> 또는 <code class="inline">[확인 필요]</code>인데 시트에 <code class="inline">결제완료</code>가 보입니다.</td><td><code class="inline">order_done.py</code>는 메신저가 이런 결과 문구를 반환해도 완료 상태를 기록할 수 있습니다.</td><td>보낸 기록과 담당자의 수신을 확인합니다. 보내지 않은 것이 확인된 뒤에만 받는 사람과 첨부 3종을 살펴 다시 발송합니다. 결제를 다시 진행할 필요는 없습니다. 완료 처리 코드(<code class="inline">order_done.py</code>) · 메신저 도구(<code class="inline">coolmessenger_mcp.py</code>)</td></tr><tr><td>접수 화면에 <code class="inline">Drive 오류</code>가 나옵니다.</td><td>접수함 앱스크립트의 Drive API 서비스 설정을 확인해야 합니다.</td><td>소유자가 편집기 왼쪽 <strong>[서비스] → [+] → [Drive API] → [v3] → [추가]</strong>를 확인합니다. 변경한 경우 새 버전을 배포하고 시험 접수합니다. <a href="#ch-form">접수함 설치안내</a></td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">증상</th><th scope="col">원인</th><th scope="col">해결</th></tr></thead><tbody><tr><td>구글 열쇠가 없어요.</td><td>새 접수함을 만들 때 필요합니다.</td><td>연수자료 K-4 준비에서 데스크톱 앱 JSON을 받으세요. 구글 MCP를 연결한 PC라면 2번부터 하세요.</td></tr><tr><td><code class="inline">google-auth-oauthlib</code>가 필요합니다.</td><td>설치가 덜 됐습니다.</td><td>AI에게 키트에서 <code class="inline">.\.venv\Scripts\python.exe -m pip install -r requirements.txt</code>를 실행해 달라고 하세요.</td></tr><tr><td>Apps Script API 스위치를 켜라고 합니다.</td><td>계정에서 꺼져 있습니다.</td><td><a href="https://script.google.com/home/usersettings">사용자 설정</a>에서 켜세요.</td></tr><tr><td>클라우드 프로젝트에서 API를 켜라고 합니다.</td><td>열쇠를 만든 프로젝트에서 꺼져 있습니다.</td><td>해당 프로젝트에서 <a href="https://console.cloud.google.com/apis/library/script.googleapis.com">Apps Script API</a>의 [사용]을 누르세요.</td></tr><tr><td>로그인이 만료됐거나 권한이 부족합니다.</td><td>계정이나 권한을 확인해야 합니다.</td><td>같은 PC에서 다시 실행하세요. 접수함 주인 계정으로 [모두 선택]을 누르세요.</td></tr><tr><td>프로젝트 생성 결과가 확인되지 않습니다.</td><td>구글이 만들기 요청에 응답하기 전에 연결이 끊겼습니다.</td><td>앱스 스크립트에서 «물품결제접수»를 찾으세요. 있으면 그 프로젝트로 K-4 준비의 손으로 만들기 2번부터 하세요. 없으면 담당자에게 확인을 부탁하세요.</td></tr><tr><td>만들다가 8분이 지났습니다.</td><td>접수 화면 권한을 기다렸습니다.</td><td>[권한 검토]를 마친 뒤 같은 PC에서 AI에게 <code class="inline">order_site.py 만들기 --진행</code>을 다시 맡기세요.</td></tr><tr><td>열쇠가 맞지 않습니다.</td><td>시트의 열쇠가 다릅니다.</td><td>재시도를 멈추세요. K-4에서 [설정] B2로 직접 연결하세요.</td></tr><tr><td>시트열기에서 업데이트를 먼저 하라고 합니다.</td><td>접수 화면이 이전 버전입니다.</td><td>만든 PC에서 AI에게 <code class="inline">order_site.py 업데이트</code> 검사 후 <code class="inline">order_site.py 업데이트 --진행</code>을 맡기세요. 손으로 만든 경우 «상태 값 오류» 행을 보세요.</td></tr><tr><td>SSL 오류에 <code class="inline">Missing Authority Key Identifier</code>가 보입니다.</td><td><code class="inline">order_collect.py</code>의 설명에 따르면 일부 PC의 보안 프로그램과 Python 3.13의 엄격한 인증서 검사 조합에서 생길 수 있습니다.</td><td>현재 키트의 수집 프로그램(<code class="inline">order_collect.py</code>)이 있는 폴더에서 연결을 다시 확인합니다. 이 파일은 엄격 검사 옵션만 조정하고 인증서 검증은 유지합니다. 같은 오류가 계속되면 실행한 파일이 키트 안의 파일인지 확인하고, 전산 담당자에게 오류 문구를 보여 주세요.</td></tr><tr><td><code class="inline">CoolMessenger가 실행 중이지 않습니다.</code>가 보이거나 발송 창이 열리지 않습니다.</td><td>쿨메신저가 꺼져 있거나 화면 조작에 필요한 창을 찾지 못했습니다.</td><td>학교 업무망에서 쿨메신저를 켜고 로그인한 뒤 결제용 PC 화면 잠금을 풉니다. <a href="#ch-k3">따라하기 K-3</a>를 다시 확인하세요.</td></tr><tr><td>11번가에 로그인해 달라는 말이 반복되거나 5분 뒤 멈춥니다.</td><td>전용 크롬의 로그인이 풀렸거나 장바구니에 물품이 없어 프로그램이 로그인 완료를 확인하지 못했습니다.</td><td>결제용 PC에서 <code class="inline">order_pay.py</code>가 여는 전용 크롬에 공용 계정으로 직접 로그인하고 장바구니를 확인합니다. 이미 사용 처리된 승인은 다시 쓰지 말고 <a href="#ap-1">부록 1의 승인 절차</a>를 따릅니다. 주문서 준비 코드(<code class="inline">order_pay.py</code>)</td></tr><tr><td>접수함에 <code class="inline">상태 값 오류</code>가 나옵니다.</td><td>새 버전이 필요합니다.</td><td>자동으로 만들었다면 위 업데이트 명령을 쓰세요. 손으로 만들었다면 최신 파일 4개를 붙여 저장하세요. [배포] → [배포 관리] → 연필 → [새 버전] → [배포]를 누르세요.</td></tr><tr><td>결제영수증 PDF 저장이 멈추거나 주문번호를 찾지 못했다고 나옵니다.</td><td>프로그램은 전용 크롬에서 최근 60일 주문목록을 검색하고, 해당 주문의 영수증 팝업을 열어 PDF로 저장합니다. 주문이 목록에 없거나 팝업이 열리지 않으면 여기서 멈춥니다.</td><td>같은 전용 창에 로그인되어 있는지, 주문번호가 숫자 12~20자리인지, 해당 주문에서 <strong>[결제영수증 출력]</strong>이 직접 열리는지 확인하고 초안을 다시 시도합니다. 자동 저장이 계속 실패하면 담당자가 팝업에서 인쇄해 <strong>[PDF로 저장]</strong>을 선택합니다. 저장한 폴더를 탐색기로 열어 PDF가 열리는지 확인한 뒤 3종을 직접 첨부할 수 있습니다. 영수증 처리 코드(<code class="inline">order_done.py</code>)</td></tr><tr><td><code class="inline">열쇠를 여러 번 틀렸습니다. 10분 뒤 다시.</code>가 나옵니다.</td><td>결제용 PC 열쇠가 10번 틀려 앱스크립트가 요청을 잠시 막았습니다.</td><td>추가 시도를 멈추고 10분 기다립니다. 그동안 웹 앱 주소와 시트의 <strong>[설정] B2</strong>를 소유자 화면에서 확인한 뒤 <code class="inline">python order_collect.py setup</code>을 다시 실행합니다. B1은 접수 화면용 코드입니다. 열쇠 검사 코드(<code class="inline">Api.gs</code>)</td></tr><tr><td>검증 시험 중 PDF 자체시험(<code class="inline">order_testpdf.py selftest</code>)에서 글꼴 오류나 실패가 나옵니다.</td><td><code class="inline">order_testpdf.py selftest</code>는 가짜 시험 자료를 스스로 만들어 시험하며, PDF를 그릴 때 Windows의 <strong>맑은 고딕</strong> 글꼴(<code class="inline">C:\Windows\Fonts\malgun.ttf</code>)이 필요합니다.</td><td>PC에 맑은 고딕 글꼴이 설치되어 있는지 확인한 뒤 다시 실행합니다. 성공하면 마지막 줄에 <code class="inline">통과</code>가 표시됩니다. PDF 시험 코드(<code class="inline">order_testpdf.py</code>)</td></tr><tr><td><code class="inline">승인 권한자가 아닙니다</code>, <code class="inline">확인코드가 만료되었습니다</code> 또는 <code class="inline">3회 틀려 … 무효</code>가 보입니다.</td><td>지정한 담당자의 메시지가 아니거나, 확인코드가 만료됐거나, 코드·금액 불일치가 세 번 누적됐습니다.</td><td>담당자 설정과 실제 발신자를 확인합니다. 만료되거나 무효가 된 경우 같은 건의 새 승인 요청을 만들고 담당자가 새 확인코드와 금액으로 답장하도록 합니다. 승인 검사 코드(<code class="inline">order_guard.py</code>)</td></tr><tr><td>쿨메신저는 <code class="inline">[중단]</code>, <code class="inline">[경고]</code> 또는 <code class="inline">[확인 필요]</code>인데 시트에 <code class="inline">결제완료</code>가 보입니다.</td><td><code class="inline">order_done.py</code>는 메신저가 이런 결과 문구를 반환해도 완료 상태를 기록할 수 있습니다.</td><td>보낸 기록과 담당자의 수신을 확인합니다. 보내지 않은 것이 확인된 뒤에만 받는 사람과 첨부 3종을 살펴 다시 발송합니다. 결제를 다시 진행할 필요는 없습니다. 완료 처리 코드(<code class="inline">order_done.py</code>) · 메신저 도구(<code class="inline">coolmessenger_mcp.py</code>)</td></tr><tr><td>접수 화면에 <code class="inline">Drive 오류</code>가 나옵니다.</td><td>Drive 서비스 확인이 필요합니다.</td><td><a href="#ch-form">접수함 설치안내</a>의 업데이트 순서를 따르세요. 손으로 만들었다면 [서비스]에서 Drive API v3를 확인하세요.</td></tr></tbody></table></div>
 </div></details>
 <details class="chapter" id="ap-3"><summary><div class="summary-left"><span class="chapter-code">부록 3</span><span class="chapter-title">인증서 PC 첫날 점검</span></div><div class="summary-right"><span class="chevron" aria-hidden="true">▼</span></div></summary><div class="chapter-body ap-body">
 <p>목표: 이 컴퓨터에서 «결제 직전까지» 가 되는지 확인하고, ISP 창이 웹 화면인지 보안 프로그램 창인지 알아낸다. <strong>처음에는 실제로 결제하지 않습니다.</strong><br>막히면 «잘못하신 게 아닙니다». 그 화면을 캡처해서 AI 에게 보여 주세요. (카드 번호가 보이면 가리세요)</p>
