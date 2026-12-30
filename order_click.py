@@ -1,13 +1,55 @@
 """허락받은 동안만 크롬의 구글 권한 단추를 확인한다. .참고/webapp_참고.py에서 필요한 부분만 사용."""
+import os
 import re
+import subprocess
 import threading
 import time
 import webbrowser
 from contextlib import contextmanager
+from pathlib import Path
 from urllib.parse import urlsplit
 
 SETTINGS = "https://script.google.com/home/usersettings"
 HOSTS = ("accounts.google.com", "script.google.com", "script.googleusercontent.com")
+
+
+def _windows():
+    import psutil
+    import win32gui
+    import win32process
+    found = set()
+
+    def look(h, _):
+        try:
+            if (win32gui.IsWindowVisible(h) and win32gui.GetClassName(h) == "Chrome_WidgetWin_1" and win32gui.GetWindowText(h)
+                    and psutil.Process(win32process.GetWindowThreadProcessId(h)[1]).name().lower() == "chrome.exe"):
+                found.add(h)
+        except Exception:
+            pass
+    win32gui.EnumWindows(look, None)
+    return found
+
+
+def open_window(url):
+    """크롬 새 창을 띄워 맨 앞으로 가져온다. 이미 열린 창의 탭으로 열리면 뒤에 숨어 선생님이 못 찾는다 (2026-12-30 실제로 겪음)."""
+    chrome = next((p for f in ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA") if os.environ.get(f)
+                   for p in [Path(os.environ[f]) / "Google/Chrome/Application/chrome.exe"] if p.is_file()), None)
+    if not chrome:
+        return webbrowser.open(url)
+    try:
+        before = _windows()
+        subprocess.Popen([str(chrome), "--new-window", url])
+        for _ in range(20):
+            time.sleep(0.5)
+            new = _windows() - before
+            if new:
+                from pywinauto import Desktop
+                win = Desktop(backend="uia").window(handle=new.pop()).wrapper_object()
+                win.set_focus()
+                break
+    except Exception:            # 창은 떴는데 앞으로만 못 가져온 경우 — 작업 표시줄에서 고를 수 있다
+        pass
+    return True
 
 
 def trusted(address, settings=False):
@@ -126,6 +168,6 @@ def watching(title):
 
 def enable_api(title):
     print("Apps Script API 설정을 엽니다. 앱 이름이 안 보이면 직접 스위치를 켜세요. 1분 안에 다시 확인합니다.", flush=True)
-    if webbrowser.open(SETTINGS):
+    if open_window(SETTINGS):
         approve(title, threading.Event(), settings=True)
         time.sleep(2)

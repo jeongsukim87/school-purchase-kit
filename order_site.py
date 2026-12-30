@@ -15,6 +15,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -154,6 +155,29 @@ def clasp_command():
     raise Stop("클랩을 설치하지 못했습니다. Node.js와 인터넷 연결을 확인하세요.")
 
 
+def run_clasp(args, cwd, timeout=480):
+    """클랩이 여는 로그인 창은 안 뜨거나 뒤에 숨기도 한다. 주소를 받아 새 창으로 맨 앞에 띄운다."""
+    import order_click
+    # 클랩이 연 창이 같이 떠도 어느 쪽에서 로그인하든 된다.
+    p = subprocess.Popen(args, cwd=cwd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                         text=True, encoding="utf-8", errors="replace")
+
+    def watch():
+        for line in p.stdout:
+            found = re.search(r"https://accounts\.google\.com/[^\s`]+", line)
+            if found:
+                order_click.open_window(found.group())
+                print("크롬 새 창에 구글 로그인 화면을 띄웠습니다. 안 보이면 작업 표시줄의 크롬을 눌러 보세요.", flush=True)
+
+    threading.Thread(target=watch, daemon=True).start()
+    try:
+        if p.wait(timeout=timeout):
+            raise subprocess.CalledProcessError(p.returncode, "clasp")
+    finally:
+        if p.poll() is None:
+            p.kill()
+
+
 def clasp_login(command):
     with tempfile.TemporaryDirectory(dir=STATE.parent) as tmp:
         work = Path(tmp)
@@ -162,8 +186,7 @@ def clasp_login(command):
                            (".clasp.json", {"scriptId": "x", "rootDir": "."})):
             (work / name).write_text(json.dumps(data), encoding="utf-8")
         try:
-            subprocess.run(command + ["login", "--use-project-scopes", "--auth", str(auth)],
-                           cwd=work, timeout=480, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            run_clasp(command + ["login", "--use-project-scopes", "--auth", str(auth)], work)
             data = json.loads(auth.read_text(encoding="utf-8"))
             token = data.get("tokens", {}).get("default") or data["token"]
             info = {k: token[k] for k in ("client_id", "client_secret", "refresh_token")}
@@ -372,7 +395,8 @@ def inbox(url, key=None, action="list", timeout=20):
 def connect(url, key):
     print("접수함을 만든 계정으로 크롬에서 권한을 확인하세요.\n"
           "[권한 검토] → 내 계정 → [고급] → «물품결제접수(안전하지 않음)로 이동» → [허용]", flush=True)
-    if not webbrowser.open(url):
+    import order_click
+    if not order_click.open_window(url):
         raise Stop("기본 브라우저를 크롬으로 설정한 뒤 다시 실행하세요.")
     end = time.monotonic() + 480
     while (left := end - time.monotonic()) > 0:
@@ -563,7 +587,7 @@ def selftest():
         with (patch.dict(globals(), STATE=root / "state.json", keyring=ring, collect=fake,
                          downloads=lambda: root, login=lambda c: session),
               patch.object(Path, "home", return_value=root),
-              patch.object(webbrowser, "open"), patch.object(time, "sleep", lambda s: sleep(min(s, 0.1))),
+              patch.object(webbrowser, "open"), patch("order_click.open_window"), patch.object(time, "sleep", lambda s: sleep(min(s, 0.1))),
               patch.object(urllib.request, "urlopen", web), redirect_stdout(output)):
             import order_click
             assert order_click.trusted("accounts.google.com/auth")
@@ -582,8 +606,7 @@ def selftest():
                 args = npm.call_args.args[0]
                 assert npm.call_count == 4 and "--ignore-scripts" in args and "@google/clasp@3.4.1" in args
 
-            def fake_login(args, cwd, timeout, check, stdout, stderr):
-                assert stdout == stderr == subprocess.DEVNULL and timeout == 480
+            def fake_login(args, cwd):
                 assert args[2:-1] == ["login", "--use-project-scopes", "--auth"]
                 assert json.loads((cwd / "appsscript.json").read_text()) == {"oauthScopes": CLASP_SCOPES}
                 assert json.loads((cwd / ".clasp.json").read_text()) == {"scriptId": "x", "rootDir": "."}
@@ -591,14 +614,15 @@ def selftest():
 
             token = dict.fromkeys(("client_id", "client_secret", "refresh_token"), "hidden-value")
             command = ["node", "clasp.js"]
-            with patch.object(subprocess, "run", side_effect=fake_login) as proc:
+            with patch.dict(globals(), run_clasp=Mock(side_effect=fake_login)):
+                proc = run_clasp
                 for payload in ({"token": token}, {"tokens": {"default": token}}):
                     clasp_login(command)
-                    assert not proc.call_args.kwargs["cwd"].exists()
+                    assert not proc.call_args.args[1].exists()
                     assert client() is None and json.loads(store.pop(TOKEN)) == dict(token, scopes=CLASP_SCOPES)
                 proc.side_effect = subprocess.TimeoutExpired("node", 480)
                 expect_stop(lambda: clasp_login(command), "8분")
-                assert not proc.call_args.kwargs["cwd"].exists()
+                assert not proc.call_args.args[1].exists()
             disabled = SimpleNamespace(status_code=403, text="usersettings")
             retry = Mock(click_title="clasp")
             retry.request.side_effect = [disabled, disabled]
