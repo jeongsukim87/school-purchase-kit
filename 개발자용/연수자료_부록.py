@@ -22,8 +22,8 @@ DOCS = [  # (번호, 파일, 제목)
 ]
 SKIP_SECTIONS = {"개발자용"}          # 선생님이 볼 필요 없는 절
 OTHER = {                             # 부록에 없는 문서 → 연수자료 본문의 같은 내용
-    "02_설치와_연결_순서.md": ("#ch-k3", None),
-    "설치안내.md": ("#ch-form", None),
+    "02_설치와_연결_순서.md": ("#dev-1-2", None),
+    "설치안내.md": ("#dev-2-1", None),
 }
 MARK = {k: (f"<!-- 부록 {k} 시작 (개발자용/연수자료_부록.py 가 만듦) -->", f"<!-- 부록 {k} 끝 -->")
         for k in ("차례", "본문")}
@@ -58,7 +58,7 @@ def inline(s):
         text, url = m.group(1), m.group(2)
         href, _ = target(url)
         if href:
-            text = re.sub(r"^02의 6단계$", "따라하기 K-3", text)          # 파일 번호 대신 연수자료 안의 이름으로
+            text = re.sub(r"^02의 6단계$", "개발자 1-2 · AI와 첫 점검", text)          # 파일 번호 대신 연수자료 안의 이름으로
             text = re.sub(r"^03의 ", "부록 1의 ", text)
             return hold(f'<a href="{href}">{html.escape(text)}</a>')
         if url.startswith("http"):
@@ -69,7 +69,7 @@ def inline(s):
     s = re.sub(r"\[([^\[\]]+)\]\(([^)]+)\)", link, s)
     s = html.escape(s, quote=False)
     s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s)
-    s = re.sub("(«따라하기 K-10»)", r'<a href="#ch-k10">\1</a>', s)
+    s = re.sub("(«개발자 5-2» 지시문)", r'<a href="#dev-5-2">«개발자 5-2 · AI 답장 도우미»</a> 지시문', s)
     while "\0" in s:
         s = re.sub("\0(\\d+)\0", lambda m: keep[int(m.group(1))], s)
     return s

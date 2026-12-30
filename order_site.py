@@ -2,6 +2,8 @@ r"""구글 접수 화면을 만들고 같은 주소에 새 버전을 올린다.
 
   .\.venv\Scripts\python.exe -X utf8 order_site.py 상태
   만들기 / 업데이트     검사만 한다. 실제로 하려면 뒤에 --진행
+  구글 MCP·데스크톱 열쇠 파일이 없으면 클랩으로 로그인한다.
+  선생님이 허락했을 때만 --대신누르기 추가. 계정 선택·비밀번호·2단계 인증은 직접 한다.
   시트열기              크롬에서 접수 시트를 연다.
 """
 import json
@@ -9,18 +11,23 @@ import logging
 import os
 import re
 import secrets
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
 import webbrowser
+from contextlib import nullcontext
 from pathlib import Path
 
 SITE = Path(__file__).resolve().parent / "접수사이트"
 STATE = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "neis-automation/order_site.json"
 TOKEN, FIRST = "order_site_login", "order_site_first"
 SCOPES = ["https://www.googleapis.com/auth/script." + s for s in ("projects", "deployments")]
+CLASP_SCOPES = SCOPES + ["https://www.googleapis.com/auth/userinfo.email"]
+CLASP_VERSION = "3.4.1"
 ROOT = "https://script.googleapis.com/v1/projects"
 TITLE = "물품결제접수"
 MANUAL = ("손으로 만든 접수함은 편집기에 최신 파일 4개를 붙여 저장하세요.\n"
@@ -69,14 +76,17 @@ def find_client():
     for p in paths:
         if p.is_file():
             return p
-    return max((p for p in downloads().glob("client_secret_*.json") if p.is_file()),
+    return max((p for p in downloads().glob("client_secret*.json") if p.is_file()),
                key=lambda p: p.stat().st_mtime_ns, default=None)
 
 
 def client():
+    saved = get(TOKEN)
+    if saved and CLASP_SCOPES[-1] in (json.loads(saved).get("scopes") or []):
+        return None
     path = find_client()
     if path is None:
-        raise Stop("연수자료 K-4 준비 1번에서 구글 열쇠를 받아 주세요.")
+        return None
     try:
         data = json.loads(path.read_text(encoding="utf-8-sig"))
         if "installed" not in data and "web" in data:
@@ -107,6 +117,64 @@ def check_scopes(scopes):
         scopes = scopes.split()
     if not set(SCOPES).issubset(scopes or []):
         raise Stop(PERMISSION)
+
+
+def clasp_command():
+    folder = STATE.parent / "clasp"
+    folder.mkdir(parents=True, exist_ok=True)
+    node = shutil.which("node") or r"C:\Program Files\nodejs\node.exe"
+    npm = shutil.which("npm.cmd") or str(Path(node).with_name("npm.cmd"))
+    if not Path(node).is_file():
+        raise Stop("설치.ps1을 다시 실행해 Node.js LTS를 설치하고 새 창에서 시작하세요.")
+    package = folder / "node_modules/@google/clasp"
+
+    def installed():
+        try:
+            meta = json.loads((package / "package.json").read_text(encoding="utf-8"))
+            entry = meta["bin"]
+            js = package / (entry["clasp"] if isinstance(entry, dict) else entry)
+            if meta["version"] == CLASP_VERSION and js.is_file():
+                return [node, str(js)]
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+
+    command = installed()
+    if command:
+        return command
+    for _ in range(4):  # 첫 시도 + 최대 세 번 재시도
+        try:
+            subprocess.run([npm, "install", "--ignore-scripts", "--prefix", str(folder),
+                            "@google/clasp@" + CLASP_VERSION], cwd=folder, timeout=180,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+            command = installed()
+            if command:
+                return command
+        except (OSError, subprocess.SubprocessError):
+            time.sleep(1)
+    raise Stop("클랩을 설치하지 못했습니다. Node.js와 인터넷 연결을 확인하세요.")
+
+
+def clasp_login(command):
+    with tempfile.TemporaryDirectory(dir=STATE.parent) as tmp:
+        work = Path(tmp)
+        auth = work / "auth.json"
+        for name, data in (("appsscript.json", {"oauthScopes": CLASP_SCOPES}),
+                           (".clasp.json", {"scriptId": "x", "rootDir": "."})):
+            (work / name).write_text(json.dumps(data), encoding="utf-8")
+        try:
+            subprocess.run(command + ["login", "--use-project-scopes", "--auth", str(auth)],
+                           cwd=work, timeout=480, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            data = json.loads(auth.read_text(encoding="utf-8"))
+            token = data.get("tokens", {}).get("default") or data["token"]
+            info = {k: token[k] for k in ("client_id", "client_secret", "refresh_token")}
+            if not all(info.values()):
+                raise ValueError
+            check_scopes(token.get("scope", CLASP_SCOPES))
+            put(TOKEN, json.dumps(dict(info, scopes=CLASP_SCOPES)))
+        except subprocess.TimeoutExpired:
+            raise Stop("8분이 지나 클랩을 종료했습니다. 다시 실행하세요.")
+        except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError):
+            raise Stop("클랩 로그인을 마치지 못했습니다. 구글 계정과 권한 허용을 확인하세요.")
 
 
 def login(config):
@@ -169,6 +237,11 @@ def api(session, method, path="", body=None):
     if r.status_code >= 400:
         raw = r.text.lower()
         if "usersettings" in raw or "user has not enabled" in raw or "user has disabled" in raw:
+            if getattr(session, "click_title", None):
+                import order_click
+                title, session.click_title = session.click_title, None
+                order_click.enable_api(title)
+                return api(session, method, path, body)
             msg = "https://script.google.com/home/usersettings 에서 Apps Script API 스위치를 켜세요."
         elif any(s in raw for s in ("service_disabled", "accessnotconfigured", "has not been used", "disabled")):
             msg = "열쇠를 만든 구글 클라우드 프로젝트에서 Apps Script API를 켜세요."
@@ -243,7 +316,7 @@ def prepare(session, state, first):
                 state["deployment"] = d["deploymentId"]
                 save(state)
                 if not first:
-                    raise Stop("이미 만든 화면입니다. K-4에서 연결하세요.")
+                    raise Stop("이미 만든 화면입니다. 위젯에서 접수함을 연결하세요.")
                 return first
         # 버전은 만들었는데 배포 직전에 끊겼을 때도 열쇠를 다시 올리지 않는다.
         for v in api(session, "GET", path + "/versions").get("versions", []):
@@ -286,9 +359,9 @@ def inbox(url, key=None, action="list", timeout=20):
         return out
     error = out.get("error", "")
     if "열쇠가 맞지 않습니다" in error:
-        raise Stop("열쇠가 맞지 않습니다. K-4에서 [설정] B2로 직접 연결하세요.")
+        raise Stop("열쇠가 맞지 않습니다. 위젯에서 [설정] B2로 직접 연결하세요.")
     if "10분" in error:
-        raise Stop("열쇠가 잠겼습니다. 10분 뒤 K-4에서 연결하세요.")
+        raise Stop("열쇠가 잠겼습니다. 10분 뒤 위젯에서 연결하세요.")
     if "바쁩니다" in error:
         raise Slow("접수함이 바쁩니다. 잠시 뒤 다시 실행하세요.")
     if "알 수 없는 요청" in error:
@@ -297,7 +370,7 @@ def inbox(url, key=None, action="list", timeout=20):
 
 
 def connect(url, key):
-    print("열쇠 파일로 로그인한 계정의 크롬 창에서 직접 허용하세요.\n"
+    print("접수함을 만든 계정으로 크롬에서 권한을 확인하세요.\n"
           "[권한 검토] → 내 계정 → [고급] → «물품결제접수(안전하지 않음)로 이동» → [허용]", flush=True)
     if not webbrowser.open(url):
         raise Stop("기본 브라우저를 크롬으로 설정한 뒤 다시 실행하세요.")
@@ -316,7 +389,7 @@ def connect(url, key):
 
 def sheet():
     if not collect.connected():
-        raise Stop("먼저 K-4에서 접수함을 연결하세요.")
+        raise Stop("먼저 위젯에서 접수함을 연결하세요.")
     result = inbox(*collect._cfg(), action="sheet")
     url = (result or {}).get("url", "")
     if not re.fullmatch(r"https://docs\.google\.com/spreadsheets/d/[\w-]+(?:/edit)?", url):
@@ -333,7 +406,7 @@ def sheet():
 
 
 def table(state, page=None):
-    rows = {"구글 열쇠 파일": find_client(), "로그인": get(TOKEN),
+    rows = {"로그인": get(TOKEN),
             "접수 화면 만들기": state.get("deployment"), "접수함 연결": collect.connected()}
     if page is not None:
         rows["접수 화면 열기"] = page
@@ -341,7 +414,7 @@ def table(state, page=None):
         print(name, "됨" if ok else "안 됨", sep="\t")
 
 
-def run(cmd, go):
+def run(cmd, go, click=False):
     if cmd == "시트열기":
         return sheet()
     state = json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {}
@@ -356,26 +429,28 @@ def run(cmd, go):
             try:
                 collect.call(action="list", _timeout=20)
             except Exception:
-                raise Stop("연결값이 있지만 접수함이 응답하지 않습니다. K-4에서 연결을 확인하세요.")
+                raise Stop("연결값이 있지만 접수함이 응답하지 않습니다. 위젯에서 연결을 확인하세요.")
             if not pending or url != address(state):
                 print("이미 연결됐습니다.")
                 return
         if url != address(state):
             raise Stop("이 접수함의 배포 기록이 없습니다. " + MANUAL)
     elif collect.CFG.exists() or get(collect.KEYNAME):
-        raise Stop("연결 설정이 일부 남아 있습니다. K-4에서 먼저 확인하세요.")
+        raise Stop("연결 설정이 일부 남아 있습니다. 위젯에서 먼저 확인하세요.")
     if updating and not state.get("deployment"):
         raise Stop("이 PC에 배포 기록이 없습니다. " + MANUAL)
     if updating and pending and not linked:
         raise Stop("만들기 --진행으로 연결을 먼저 마치세요.")
     if state.get("deployment") and not linked and not updating and not pending:
-        raise Stop("이미 만든 화면입니다. K-4에서 연결하세요.")
+        raise Stop("이미 만든 화면입니다. 위젯에서 접수함을 연결하세요.")
     if pending and not re.fullmatch("[0-9a-f]{32}", pending):
-        raise Stop("임시 열쇠를 확인할 수 없습니다. K-4에서 연결하세요.")
+        raise Stop("임시 열쇠를 확인할 수 없습니다. 위젯에서 접수함을 연결하세요.")
     config = client()
     files()
     if not go:
         table(state)
+        if not get(TOKEN):
+            print("구글 열쇠 파일로 로그인합니다." if config else "구글 열쇠 파일 없이 클랩으로 로그인합니다. Node.js가 필요합니다.")
         if updating or linked:
             print("같은 주소에 최신 접수 화면을 올립니다.")
         else:
@@ -383,10 +458,24 @@ def run(cmd, go):
             print("주소를 아는 누구나 화면을 열 수 있습니다. 시트와 폴더는 나만 봅니다.")
         print(f"실제로 하려면 {cmd} --진행을 실행하세요.")
         return
-    session = login(config)
+    import order_click
+    saved = get(TOKEN)
+    app = (config or {}).get("installed", {})
+    title = app.get("app_name") or app.get("project_id")
+    if not app:
+        title = "clasp" if not saved or CLASP_SCOPES[-1] in json.loads(saved)["scopes"] else TITLE
+    if not saved:
+        print("구글 계정 선택과 로그인은 직접 하세요. 권한 화면이 멈춰 있으면 직접 확인해 주세요.", flush=True)
+    command = clasp_command() if not saved and not config else None
+    with order_click.watching(title) if click and title and not saved else nullcontext():
+        if command:
+            clasp_login(command)
+        session = login(config)
+    session.click_title = title if click else None
     if not updating and not linked:
         pending = prepare(session, state, pending)
-        connect(address(state), pending)
+        with order_click.watching(TITLE) if click else nullcontext():
+            connect(address(state), pending)
     # 연결 저장 직후 끊겨도 임시 열쇠가 남아 있으면 여기서 마무리한다.
     deploy(session, state)
     if pending:
@@ -394,7 +483,7 @@ def run(cmd, go):
     page = inbox(address(state))
     table(state, page)
     if not collect.connected():
-        print("다음은 K-4에서 이 PC를 연결하세요.")
+        print("다음은 위젯에서 이 PC를 연결하세요.")
     else:
         print("다음은 시트열기로 [설정] B4를 확인하세요." if page else "접수 화면을 다시 열고 [설정] B4를 확인하세요.")
 
@@ -476,6 +565,47 @@ def selftest():
               patch.object(Path, "home", return_value=root),
               patch.object(webbrowser, "open"), patch.object(time, "sleep", lambda s: sleep(min(s, 0.1))),
               patch.object(urllib.request, "urlopen", web), redirect_stdout(output)):
+            import order_click
+            assert order_click.trusted("accounts.google.com/auth")
+            assert not order_click.trusted("https://accounts.google.com.invalid/")
+            assert not order_click.trusted("http://script.google.com/")
+            buttons = [("Text", "clasp"), ("Button", "허용"), ("CheckBox", "모두 선택")]
+            assert order_click.next_button(buttons, "clasp") == 2
+            assert order_click.next_button(buttons, TITLE) is None
+            assert order_click.next_button(buttons + [("Text", "계정 선택")], "clasp") is None
+            assert order_click.next_button([("Text", TITLE), ("CheckBox", "Apps Script API")], TITLE, True) == 1
+            assert client() is None
+            run("만들기", False)
+            with (patch.object(shutil, "which", return_value=sys.executable),
+                  patch.object(subprocess, "run", side_effect=OSError) as npm):
+                expect_stop(clasp_command, "설치하지")
+                args = npm.call_args.args[0]
+                assert npm.call_count == 4 and "--ignore-scripts" in args and "@google/clasp@3.4.1" in args
+
+            def fake_login(args, cwd, timeout, check, stdout, stderr):
+                assert stdout == stderr == subprocess.DEVNULL and timeout == 480
+                assert args[2:-1] == ["login", "--use-project-scopes", "--auth"]
+                assert json.loads((cwd / "appsscript.json").read_text()) == {"oauthScopes": CLASP_SCOPES}
+                assert json.loads((cwd / ".clasp.json").read_text()) == {"scriptId": "x", "rootDir": "."}
+                Path(args[-1]).write_text(json.dumps(payload))
+
+            token = dict.fromkeys(("client_id", "client_secret", "refresh_token"), "hidden-value")
+            command = ["node", "clasp.js"]
+            with patch.object(subprocess, "run", side_effect=fake_login) as proc:
+                for payload in ({"token": token}, {"tokens": {"default": token}}):
+                    clasp_login(command)
+                    assert not proc.call_args.kwargs["cwd"].exists()
+                    assert client() is None and json.loads(store.pop(TOKEN)) == dict(token, scopes=CLASP_SCOPES)
+                proc.side_effect = subprocess.TimeoutExpired("node", 480)
+                expect_stop(lambda: clasp_login(command), "8분")
+                assert not proc.call_args.kwargs["cwd"].exists()
+            disabled = SimpleNamespace(status_code=403, text="usersettings")
+            retry = Mock(click_title="clasp")
+            retry.request.side_effect = [disabled, disabled]
+            with patch.object(order_click, "enable_api") as switch, redirect_stdout(io.StringIO()):
+                expect_stop(lambda: api(retry, "GET"), "스위치")
+                assert retry.request.call_count == 2 and switch.call_count == 1
+            assert "hidden-value" not in output.getvalue()
             path.write_text('{"web":{}}')
             expect_stop(client, "데스크톱 앱")
             expect_stop(lambda: check_scopes(SCOPES[:1]), "권한")
@@ -529,11 +659,12 @@ def main(args):
     global collect, keyring
     if args == ["--selftest"]:
         return selftest()
-    if not args or args[0] not in ("상태", "시트열기", "만들기", "업데이트") or args[1:] not in ([], ["--진행"]):
-        raise Stop("상태 / 만들기 [--진행] / 업데이트 [--진행] / 시트열기 / --selftest 중 골라 주세요.")
+    if not (args in (["상태"], ["시트열기"]) or
+            (args and args[0] in ("만들기", "업데이트") and set(args[1:]) <= {"--진행", "--대신누르기"})):
+        raise Stop("상태 / 만들기·업데이트 [--진행] [--대신누르기] / 시트열기 / --selftest 중 골라 주세요.")
     import keyring
     import order_collect as collect
-    run(args[0], "--진행" in args)
+    run(args[0], "--진행" in args, "--대신누르기" in args)
 
 
 if __name__ == "__main__":
@@ -546,6 +677,6 @@ if __name__ == "__main__":
         print("멈췄습니다. 같은 명령으로 이어서 하세요.")
         sys.exit(1)
     except Exception:
-        print("잘못하신 게 아닙니다. 접수 화면 작업을 마치지 못했습니다. 연수자료 K-4 준비를 확인하세요.")
+        print("잘못하신 게 아닙니다. 접수 화면 작업을 마치지 못했습니다. 연수자료의 접수함 준비를 확인하세요.")
         sys.exit(1)
 

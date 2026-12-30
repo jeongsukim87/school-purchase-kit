@@ -1,6 +1,7 @@
 /**
  * 결제용 컴퓨터 전용 창구 (POST). 접수 화면과 달리 «읽기»가 된다 → 열쇠(시트 «설정» B2)가 없으면 아무것도 주지 않는다.
  * 요청: JSON {key, action, ...}
+ *   link                      → 접수 코드가 포함된 접수 화면 주소
  *   list                      → 상태가 «접수»·«검증통과»·«확인필요» 인 건 목록 (접수번호·시각·이름·전화번호·상태)
  *   file  {no, kind}          → kind = 'punui' | 'quote'(11번가 PDF) | 'quote2'(옥션 엑셀) : 파일을 base64 로 (없으면 ok:false)
  *   status{no, status, note}  → 상태(접수·검증통과·확인필요·반려·결제완료)·사유를 적는다
@@ -53,6 +54,12 @@ function doPost(e) {
       return out({ ok: false, error: '열쇠가 맞지 않습니다.' });
     }
     if (req.action === 'sheet') return out({ ok: true, url: ss.getUrl() });
+    if (req.action === 'link') {
+      var code = String(ss.getSheetByName('설정').getRange('B1').getValue()).trim();
+      var url = ScriptApp.getService().getUrl();
+      if (!code || !/\/exec$/.test(url || '')) return out({ ok: false });
+      return out({ ok: true, url: url + '?code=' + encodeURIComponent(code) });
+    }
     var sh = ss.getSheetByName('접수');
     var n = sh.getLastRow() - 1;
     var rows = n > 0 ? sh.getRange(2, 1, n, COL.QUOTE2).getValues() : [];
@@ -81,6 +88,8 @@ function doPost(e) {
     if (req.action === 'status') {
       var j = find(req.no);
       if (j < 0) return out({ ok: false, error: '그런 접수번호가 없습니다.' });
+      if (req.practice && (String(rows[j][COL.PHONE - 1]).replace(/\D/g, '') !== '01000000000' ||
+          rows[j][COL.STATUS - 1] === '결제완료')) return out({ ok: false, error: '연습 건을 확인하세요.' });
       if (['접수', '검증통과', '확인필요', '반려', '결제완료'].indexOf(req.status) < 0) return out({ ok: false, error: '상태 값 오류' });
       var row = j + 2;
       sh.getRange(row, COL.STATUS).setValue(req.status);

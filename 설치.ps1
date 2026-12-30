@@ -53,6 +53,14 @@ $ok = $pipOk
 & $vp -X utf8 order_guard.py --selftest | Select-Object -Last 1; if ($LASTEXITCODE -ne 0) { $ok = $false }
 & $vp -X utf8 order_testpdf.py selftest | Select-Object -Last 1; if ($LASTEXITCODE -ne 0) { $ok = $false }
 
+Step "구글 열쇠 없이 로그인할 때 쓰는 Node.js 확인"
+if (-not (Have node.exe) -and -not (Test-Path "$env:ProgramFiles\nodejs\node.exe")) {
+  if (Have winget) { winget install --id OpenJS.NodeJS.LTS -e --accept-package-agreements --accept-source-agreements }
+  if (-not (Have winget) -or $LASTEXITCODE -ne 0) {
+    Write-Warning "Node.js LTS는 https://nodejs.org/ 에서 직접 설치할 수 있습니다. 키트 설치는 계속합니다."
+  }
+}
+
 Step "6/6 쿨메신저 도구 확인"
 & $vp -X utf8 -c "import sys; sys.path.insert(0,'쿨메신저'); import coolmessenger_mcp; print('쿨메신저 도구 불러오기 OK')"
 if ($LASTEXITCODE -ne 0) { $ok = $false }
