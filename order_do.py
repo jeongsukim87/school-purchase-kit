@@ -26,23 +26,24 @@ import order_verify as verify
 ROOT = guard.CONFIG_DIR / "연습"
 MALLS = {m["이름"]: k for k, m in account.MALLS.items()}
 # 11번가 화면이 달라지면 여기서 조정한다. 장바구니 행은 order_pay와 공유한다.
-SEARCH = "https://search.11st.co.kr/Search.tmall?kwd=볼펜"
+SEARCH = "https://search.11st.co.kr/Search.tmall?kwd=3M 포스트잇 654"        # 옵션 없는 물품이 앞쪽에 나오는 검색어 (2026-12-30 실측)
 SEL = {
-    "낮은가격": re.compile(r"^낮은\s*가격\s*순$"),
     "상품": 'a[href*="/products/"]',
     "상품주소": r"https://(?:www\.|m\.)?11st\.co\.kr/products/\d+/?(?:[?#].*)?",
-    "옵션": 'select[name*="opt" i]:visible, [class*="option" i] [role=combobox]:visible, button:visible:text-matches("옵션.*선택")',
-    "담기": 'button:visible:text-is("장바구니"), a[role=button]:visible:text-is("장바구니")',
+    "옵션": 'button:visible:has-text("옵션 보기"), button:visible:has-text("옵션 닫기"), select[name*="opt" i]:visible, [class*="option" i] [role=combobox]:visible',
+    "담기": 'button.btn_cart:visible',
     "비었음": r"장바구니에\s*(?:담긴\s*)?상품이\s*없|장바구니가\s*비어",
-    "출력": re.compile(r"^견적서\s*출력$"),
+    "출력": 'button[data-log-actionid-label="estimate"]:visible, button:visible:text-is("견적서출력")',
 }
-HOME = {"11st": pay.CART, "auction": "https://www.auction.co.kr/"}
-# 로그인 화면에도 «로그아웃» 글자가 숨어 있어(2026-12-30 실측) 로그인 주소를 빼고, 보이는 [로그인] 이 없는지도 본다.
+HOME = {"11st": "https://www.11st.co.kr/", "auction": "https://www.auction.co.kr/"}
+# 11번가는 로그인하면 «나의 11번가» 옆에 «○○님» 링크가 생긴다 («로그아웃» 글자는 없다, 2026-12-30 실측). 이름은 읽어 가지 않는다.
+# 로그인 화면에는 «로그아웃» 글자가 숨어 있어 로그인 주소를 빼고, 보이는 [로그인] 이 없는지도 본다.
 JS_LOGGED = """domain => {
   const h = location.hostname, text = document.body?.innerText || "";
   if (!(h === domain || h.endsWith("." + domain)) || /^(login|signin|member)/.test(h) || document.readyState !== "complete") return false;
   if (/로그인하시면/.test(text) || [...document.querySelectorAll("a, button")].some(e =>
       /^로그인$/.test((e.innerText || "").trim()) && e.getClientRects().length)) return false;
+  if (domain === "11st.co.kr") return [...document.querySelectorAll('a[href*="myTmall"]')].some(e => /님$/.test((e.innerText || "").trim()));
   return /로그아웃/.test(document.documentElement.innerHTML);
 }"""
 
@@ -184,39 +185,72 @@ def settings(args):
     return result
 
 
-def add_item(page, address):
+def find_item(page, address):
+    """담을 수 있는 상품 화면을 연다 (옵션 없는 것만). 아직 담지 않는다."""
     if address:
         links = [address]
     else:
         page.goto(SEARCH)
-        page.get_by_text(SEL["낮은가격"]).click()
-        page.wait_for_timeout(1200)
         page.locator(SEL["상품"]).first.wait_for(state="attached")
-        links = page.locator(SEL["상품"]).evaluate_all("links => links.map(a => a.href)")
-    for url in dict.fromkeys(links):
-        if not re.fullmatch(SEL["상품주소"], url):
-            continue
-        page.goto(url)
-        if not re.fullmatch(SEL["상품주소"], page.url):
-            continue
-        button = page.locator(SEL["담기"])
-        if page.locator(SEL["옵션"]).count() or button.count() != 1 or not button.is_enabled():
-            continue
-        product = urlsplit(page.url).path.rstrip("/").split("/")[-1]
-        button.click()
         page.wait_for_timeout(1500)
-        page.goto(pay.CART)
-        page.wait_for_function("id => (" + pay.JS_ROWS + ")().some(row => row.prd === id)",
-                               arg=product, timeout=15000)
-        return
+        links = page.locator(SEL["상품"]).evaluate_all("links => links.map(a => a.href)")
+    for url in [u for u in dict.fromkeys(links) if re.fullmatch(SEL["상품주소"], u)][:30]:
+        try:
+            page.goto(url)
+            button = page.locator(SEL["담기"])
+            button.first.wait_for(timeout=5000)
+        except BrowserTimeout:
+            continue
+        page.wait_for_timeout(1000)            # 옵션 칸이 늦게 그려진다
+        if (re.fullmatch(SEL["상품주소"], page.url) and not page.locator(SEL["옵션"]).count()
+                and button.count() == 1 and button.is_enabled()):
+            return button
     raise Stop("옵션 없는 상품을 찾지 못했습니다. 직접 장바구니에 담아 주세요.")
 
 
+def add_item(page, address):
+    button = find_item(page, address)
+    product = urlsplit(page.url).path.rstrip("/").split("/")[-1]
+    button.click()
+    page.wait_for_timeout(1500)
+    page.goto(pay.CART)
+    page.wait_for_function("id => (" + pay.JS_ROWS + ")().some(row => row.prd === id)", arg=product, timeout=15000)
+    ROOT.mkdir(parents=True, exist_ok=True)
+    guard._write_json(ROOT / "물품.json", {"prd": product})
+
+
+def choose(rows, prd=None):
+    """연습 견적서에 넣을 한 줄. 담아 둔 연습 물품이 있으면 그것, 없으면 한 번만 담긴 물품 중 가장 싼 것."""
+    rows = [r for r in rows if r["price"] and r["qty"] and r["prd"] and sum(x["prd"] == r["prd"] for x in rows) == 1]
+    need(rows, "연습에 쓸 물품을 고르지 못했습니다. 장바구니에 물품을 하나 담아 주세요.")
+    return next((r for r in rows if r["prd"] == prd), None) or min(rows, key=lambda r: r["price"] * r["qty"])
+
+
+def check_only(page, target):
+    """장바구니의 체크만 바꾼다. 물품을 지우거나 수량을 바꾸지 않는다."""
+    for row in page.evaluate(pay.JS_ROWS):
+        box = page.locator("#" + row["id"])
+        if box.is_checked() != (row["id"] == target):
+            box.evaluate("e => e.click()")
+    page.wait_for_timeout(1500)
+    on = [r["id"] for r in page.evaluate(pay.JS_ROWS) if page.locator("#" + r["id"]).is_checked()]
+    need(on == ([target] if target else []), "장바구니에서 연습 물품만 고르지 못했습니다.")
+
+
 def print_quote(ctx, page):
+    row = choose(page.evaluate(pay.JS_ROWS), read(ROOT / "물품.json").get("prd"))
+    check_only(page, row["id"])        # 견적서에는 체크한 물품만 나온다 → 실제로 살 물품이 섞이지 않는다
+    try:
+        save_quote(ctx, page)
+    finally:
+        check_only(page, None)
+
+
+def save_quote(ctx, page):
     clicked = False
     try:
-        with page.expect_popup(timeout=5000) as popup:
-            page.get_by_text(SEL["출력"]).click(timeout=4000)
+        with page.expect_popup(timeout=8000) as popup:
+            page.locator(SEL["출력"]).first.click(timeout=4000)
             clicked = True
         target = popup.value
     except BrowserTimeout:
@@ -229,7 +263,7 @@ def print_quote(ctx, page):
     ROOT.mkdir(parents=True, exist_ok=True)
     tmp = ROOT / "견적서_확인.pdf"
     tmp.write_bytes(base64.b64decode(pdf, validate=True))
-    need(verify.parse_quote(str(tmp))["줄"], "견적서에서 물품을 읽지 못했습니다. 선택한 상품과 출력 화면을 확인하세요.")
+    need(len(verify.parse_quote(str(tmp))["줄"]) == 1, "견적서에서 연습 물품 하나를 읽지 못했습니다. 출력 화면을 확인하세요.")
     tmp.replace(ROOT / "견적서.pdf")
     if target != page:
         target.close()
@@ -240,37 +274,49 @@ def cart(quote, address=None):
     pay.ensure_chrome()
     with sync_playwright() as p:
         ctx = browser(p)
-        carts = [page for page in ctx.pages if page.url.startswith(pay.CART)]
-        need(len(carts) <= 1, "장바구니 탭을 하나만 남겨 주세요.")
-        page = carts[0] if carts else ctx.new_page()
-        block_print = "window.__kitPrint ??= window.print; window.print = () => {}"
-        if quote:
-            ctx.add_init_script(block_print)
+        ctx.add_init_script("window.print = () => {}")      # 인쇄 창이 떠서 멈추지 않게 (이 연결 동안 여는 탭만)
+        page = ctx.new_page()                                # 선생님이 열어 둔 탭은 건드리지 않는다
         try:
-            if not carts:
-                page.goto(pay.CART)
-            if not quote and address:
+            if address:
                 add_item(page, address)
-            else:
-                page.wait_for_function("empty => (" + pay.JS_ROWS + ")().length || new RegExp(empty).test(document.body.innerText)",
-                                       arg=SEL["비었음"], timeout=15000)
-                if quote:
-                    page.evaluate("() => { " + block_print + " }")
-                    print_quote(ctx, page)
-                elif not page.evaluate(pay.JS_ROWS):
-                    add_item(page, None)
+                return "됨"
+            page.goto(pay.CART)
+            page.wait_for_function("empty => (" + pay.JS_ROWS + ")().length || new RegExp(empty).test(document.body.innerText)",
+                                   arg=SEL["비었음"], timeout=30000)
+            if quote:
+                print_quote(ctx, page)
+            elif not page.evaluate(pay.JS_ROWS):
+                add_item(page, None)
         finally:
-            if not carts:
-                page.close()
-            elif quote and not page.is_closed():
-                page.evaluate("() => { if (window.__kitPrint) window.print = window.__kitPrint }")
+            page.close()
     return "됨"
 
 
-def upload(name):
-    link = collect.call(action="link")["url"]
+def practice_link():
+    try:
+        link = collect.call(action="link").get("url", "")
+    except (Exception, SystemExit):
+        raise Stop("접수함에서 링크를 받지 못했습니다. 접수 화면이 이전 버전이면 개발자 5-4로 새 버전을 올리세요.")
     need(re.fullmatch(r"https://script\.google\.com/macros/s/[\w-]+/exec\?code=[^&#]+", link)
          and link.partition("?")[0] == collect._cfg()[0], "접수 링크를 확인하세요. 접수 화면 업데이트가 필요할 수 있습니다.")
+    return link
+
+
+def copy_link():
+    """접수 코드가 든 링크라 화면에 찍지 않고 클립보드에만 넣는다."""
+    import win32clipboard as clip
+    link = practice_link()
+    clip.OpenClipboard()
+    try:
+        clip.EmptyClipboard()
+        clip.SetClipboardText(link, clip.CF_UNICODETEXT)
+    finally:
+        clip.CloseClipboard()
+    return "접수 링크를 복사했습니다. 학교 쿨메신저에 Ctrl+V로 붙여넣으세요. AI 대화창에는 붙이지 마세요."
+
+
+def upload(name):
+    link = practice_link()
     with sync_playwright() as p:
         br = p.chromium.launch(channel="chrome", headless=True)
         page = br.new_page()
@@ -420,6 +466,8 @@ def run(args):
             return cart(False, url)
         case ["연습담기" | "견적서", "11번가"]:
             return cart(args[0] == "견적서")
+        case ["접수링크"]:
+            return copy_link()
         case ["연습접수"]:
             return submit()
         case ["연습승인"] | ["연습승인", "--보내기"]:
@@ -472,6 +520,8 @@ def selftest():
             except Stop:
                 pass
             cfg, approvals = guard._paths()
+            rows = [dict(id=i, prd=p, price=c, qty=1) for i, p, c in (("a", "1", 500), ("b", "1", 100), ("c", "2", 900), ("d", "3", 700))]
+            assert choose(rows)["id"] == "d" and choose(rows, "2")["id"] == "c" and choose(rows, "9")["id"] == "d"
             for k in ("진짜결제허용", "자동결제", "결제방식", "담당자", "allow_real_pay", "auto_pay", "pay_mode", "approver"):
                 assert main(["설정", k, "켜기"]) == 1 and not cfg.exists()
             assert main(["설정", "한도", "600000", "2000000", "7"]) == 0
