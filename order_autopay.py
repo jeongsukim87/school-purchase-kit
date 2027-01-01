@@ -61,6 +61,21 @@ def _log(msg):
     print(msg, flush=True)
 
 
+def watching():
+    """자동 결제 감시(loop)가 지금 켜져 있는가 — 잠금 파일로 확인한다."""
+    p = _paths()[2]
+    try:
+        with p.open("r+b") as f:
+            msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+            f.seek(0)
+            msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+        return False
+    except FileNotFoundError:
+        return False
+    except OSError:
+        return True
+
+
 def blocker():
     return order_guard.auto_pay_blocker(order_guard._cfg(), order_secret.exists())
 
@@ -105,6 +120,18 @@ def _already_paid(no, mall):
         return False
 
 
+def _look_first(no):
+    """사람이 먼저 봐야 하는 건이면 이유를. 같은 품의서가 또 올라왔거나 품의서의 마지막 결재를 확인하지 못한 건은 저절로 결제하지 않는다."""
+    try:
+        import order_report
+        kinds = order_report._read().get(no, {}).get("kinds") or []
+    except Exception:
+        return ""
+    why = {"중복 접수": "같은 품의번호의 접수가 또 있습니다 (이미 산 물품인지 확인)", "결재 미완료": "품의서의 마지막 결재 날짜를 확인하지 못했습니다 (결재가 끝났는지 확인)",
+           "결재란 못 읽음": "품의서의 결재란을 읽지 못했습니다 (결재가 끝났는지 확인)"}
+    return " · ".join(why[k] for k in why if k in kinds)
+
+
 def process(approved, run=_run, tell=_tell, now=None):
     """승인된 건들을 처리한다. 돌려주는 값: [(접수번호, 결과)] — 결제를 시도한 건만."""
     out = []
@@ -125,9 +152,16 @@ def process(approved, run=_run, tell=_tell, now=None):
         if _already_paid(no, mall):
             _log(f"자동 결제 건너뜀 — 접수 {no}: 이미 결제가 끝난 건입니다.")
             continue
+        look = _look_first(no)
+        if look:
+            _mark(key)
+            _log(f"자동 결제 안 함 — 접수 {no}: {look}")
+            tell(f"[확인 필요 · 자동 결제 안 함] {no}", f"접수 {no} 건은 승인됐지만 저절로 결제하지 않았습니다.\n확인할 점: {look}\n"
+                 "문제가 없으면 승인 유효 시간 안에 결제용 PC 위젯의 [11번가 결제] 를 눌러 주세요.")
+            continue
         _mark(key)                                  # 먼저 적는다 — 중간에 죽어도 같은 승인으로 다시 시도하지 않는다
         _log(f"자동 결제 시작 — 접수 {no}")
-        code, text = run(["order_pay.py", no], 900)
+        code, text = run(["order_pay.py", no, "--이어서"], 900)
         if code != 0:
             res = "주문서 준비 실패: " + _result_line(text)
             _log(f"자동 결제 중단 — 접수 {no}: {res}")
@@ -140,13 +174,19 @@ def process(approved, run=_run, tell=_tell, now=None):
         done = line.startswith("결제 완료") or "결제 완료" in text.split("RESULT_JSON=")[0]
         res = ("결제 완료" if done else "결제 멈춤") + ": " + line
         _log(f"자동 결제 {'끝' if done else '중단'} — 접수 {no}: {line}")
-        if done and code != 0:
+        if done and code == 3:                       # order_done.SENT_NOT_RECORDED
+            tell(f"[결제 완료 · 접수함 기록만 실패] {no}", f"접수 {no} 건은 결제도 끝났고 서류 3종도 보냈습니다. 접수함에 «결제완료» 를 적는 것만 실패했습니다.\n"
+                 "다시 결제하지 마시고, 결제용 PC 위젯의 «서류 3종 보내기» 에서 이 접수번호를 한 번 더 눌러 주세요. 서류는 다시 가지 않고 기록만 다시 합니다.")
+        elif done and code == 4:                     # order_done.SENT_NOT_MARKED
+            tell(f"[결제 완료 · 보냄 표시 실패] {no}", f"접수 {no} 건은 결제도 끝났고 서류 3종도 보냈습니다. 결제용 PC에 «보냄» 표시를 남기지 못했습니다.\n"
+                 "다시 결제하거나 서류를 다시 보내지 마시고, 접수 시트에서 이 건의 상태를 «결제완료» 로 바꿔 주세요.")
+        elif done and code != 0:
             tell(f"[결제 완료 · 서류 발송 실패] {no}", f"접수 {no} 건 결제는 끝났지만 서류 3종 발송이 실패했습니다. 다시 결제하지 마시고, 결제용 PC 위젯의 «서류 3종 보내기» 로 서류만 보내 주세요.")
         elif done:
             tell(f"[자동 결제 완료] {no}", f"접수 {no} 건 결제가 끝났습니다. 서류 3종이 발송됐는지 쪽지로 확인해 주세요.")
         else:
             tell(f"[자동 결제 멈춤] {no}", f"접수 {no} 건은 결제 도중 멈췄습니다.\n사유: {line}\n"
-                 "11번가 주문내역에서 결제됐는지 먼저 확인하세요. 같은 승인으로는 다시 시도하지 않습니다.")
+                 "11번가 주문내역에서 결제됐는지 먼저 확인하세요. 확인 전에는 다시 결제하지 않습니다. 결제되지 않았다면 위젯에서 승인 요청을 다시 보내세요.")
         out.append((no, res))
     return out
 
@@ -254,9 +294,27 @@ def selftest():
         calls.clear()
         r = process(A("261219-004"), run_pay_fail, tell)
         assert calls == ["order_pay.py"] and "주문서 준비 실패" in r[0][1] and told[-1].startswith("[자동 결제 멈춤]")
+        # 중복 의심·결재 확인이 안 된 건은 사람이 본다
+        import order_report
+        order_report.CONFIG_DIR, order_report.LEDGER = CONFIG_DIR, CONFIG_DIR / "order_ledger.jsonl"
+        order_report._write({n: {"no": n, "kinds": [k]} for n, k in (("261219-021", "중복 접수"), ("261219-022", "결재 미완료"), ("261219-023", "단가 초과"))})
+        calls.clear()
+        for n in ("261219-021", "261219-022"):
+            assert process(A(n), run_ok, tell) == [] and not calls and told[-1].startswith("[확인 필요")
+        assert process(A("261219-023"), run_ok, tell)
+        # 결제 뒤 어디서 실패했는지에 따라 안내가 다르다
+        for n, (rc, word) in enumerate(((1, "서류 발송 실패"), (3, "접수함 기록만 실패"), (4, "보냄 표시 실패"))):
+            process(A(f"261219-01{n}"), lambda args, t, rc=rc: (0, "✓") if args[0] == "order_pay.py" else (rc, "결제 완료\nRESULT_JSON={}"), tell)
+            assert word in told[-1], told[-1]
         # 로그에 비밀번호·이름이 없다
         log = _paths()[1].read_text(encoding="utf-8")
         assert "261219-003" in log and "pw" not in log.lower()
+        assert not watching()
+        with _paths()[2].open("a+b") as f:
+            f.seek(0)
+            msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+            assert watching()
+        assert not watching()
         # 감시 상태가 켜져 있는지만 본다 (실제로 결제하지 않는다)
         assert blocker() is None
     print("자동 결제 자체 시험 통과")
@@ -269,7 +327,8 @@ def main():
     ap.add_argument("--한번", action="store_true")
     a = ap.parse_args()
     if a.한번:
-        return 0 if once() else 1
+        once()                                   # 새 답장이 없는 것은 오류가 아니다
+        return 0
     return loop()
 
 

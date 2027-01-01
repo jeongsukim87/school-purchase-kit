@@ -9,6 +9,7 @@ r"""결제 승인 요청 «요약 카드» 이미지(PNG, 작은 용량)를 만�
 """
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 W, H = 640, 360
@@ -78,6 +79,13 @@ def make_card(no, amount, mall_name, row=None, requester=None, out_dir=None):
     d.text((24, H2 - 31), "금액을 확인한 뒤, 쪽지 아래의 답장 한 줄로 승인해 주세요.", font=_font(16), fill=GRAY)
     folder = Path(out_dir) if out_dir else Path(tempfile.gettempdir())
     folder.mkdir(parents=True, exist_ok=True)
+    if not out_dir:
+        for old in folder.glob("결제요청_*.png"):      # 하루 지난 초안 카드(이름이 적힌 그림)는 지운다
+            try:
+                if time.time() - old.stat().st_mtime > 86400:
+                    old.unlink()
+            except OSError:
+                pass
     path = folder / f"결제요청_{no}.png"
     img.convert("P", palette=Image.ADAPTIVE, colors=32).save(path, optimize=True)
     return str(path)

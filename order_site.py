@@ -487,7 +487,7 @@ def run(cmd, go, click=False):
     app = (config or {}).get("installed", {})
     title = app.get("app_name") or app.get("project_id")
     if not app:
-        title = "clasp" if not saved or CLASP_SCOPES[-1] in json.loads(saved)["scopes"] else TITLE
+        title = "clasp" if not saved or CLASP_SCOPES[-1] in (json.loads(saved).get("scopes") or []) else TITLE
     if not saved:
         print("구글 계정 선택과 로그인은 직접 하세요. 권한 화면이 멈춰 있으면 직접 확인해 주세요.", flush=True)
     command = clasp_command() if not saved and not config else None

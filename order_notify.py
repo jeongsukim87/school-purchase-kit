@@ -49,14 +49,12 @@ def _seen():
         return {}
 
 
-def _remember(seen, key):
+def _remember(key):
+    """읽은 답장을 적는다. 위젯과 자동 결제 도우미가 함께 써도 서로 덮어쓰지 않게 잠그고 다시 읽어 더한다."""
     cut = (datetime.now() - timedelta(days=SEEN_KEEP_DAYS)).isoformat()
-    seen[str(key)] = datetime.now().isoformat()
-    seen = {k: v for k, v in seen.items() if v >= cut}
-    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-    tmp = SEEN.with_suffix(".tmp")
-    tmp.write_text(json.dumps(seen), encoding="utf-8")
-    tmp.replace(SEEN)
+    with order_guard._state_lock():
+        seen = {**_seen(), str(key): datetime.now().isoformat()}
+        order_guard._write_json(SEEN, {k: v for k, v in seen.items() if v >= cut})
 
 
 def _ledger_row(no):
@@ -128,6 +126,7 @@ def request(no, amount, mall="11st", send=False, cool=None, card=False):
         return False
     who = _requester(no)
     title, body = build_request(no, int(amount), mall, r["code"], c["code_ttl_minutes"], _ledger_row(no), who)
+    png, drafted = None, False
     try:
         cm = cool or _cool_modules()[0]
         kw = {}
@@ -137,10 +136,17 @@ def request(no, amount, mall="11st", send=False, cool=None, card=False):
             if png:
                 kw["attachments"] = [png]
         result = cm.send_coolmessenger_message([to], title, body, send=send, **kw)
+        drafted = not send and str(result).startswith("[작성 완료")
     except BaseException as e:
         order_guard.revoke(no)
         print(f"쿨메신저에서 쪽지를 만들지 못했습니다 ({type(e).__name__}). 쿨메신저를 켜고 로그인했는지 확인해 주세요. 만든 확인코드는 취소했습니다.")
         return False
+    finally:
+        if png and not drafted:                    # 이름이 적힌 그림을 남기지 않는다. 초안은 사람이 보낼 때까지 필요해 두고, 다음 카드를 만들 때 지운다
+            try:
+                os.unlink(png)
+            except OSError:
+                pass
     want = "[전송 완료]" if send else "[작성 완료 / 보내지 않음]"
     if not isinstance(result, str) or not result.startswith(want) or "실패" in result:
         order_guard.revoke(no)
@@ -150,7 +156,8 @@ def request(no, amount, mall="11st", send=False, cool=None, card=False):
         print(f"✓ 승인 요청을 담당자에게 보냈습니다 — 접수 {no} · {MALL_NAMES.get(mall, mall)} · {int(amount):,}원 (유효 {c['code_ttl_minutes']}분)")
     else:
         print(f"✓ 승인 요청 쪽지를 작성만 했습니다 (보내지 않음) — 접수 {no} · {MALL_NAMES.get(mall, mall)} · {int(amount):,}원")
-        print("  쿨메신저 창에서 받는 사람·금액을 눈으로 확인하고 직접 [보내기] 를 누르세요.")
+        print("  쿨메신저 창에서 받는 사람·금액을 눈으로 확인하고 [보내기] 를 누르면 끝입니다.")
+        print("  직접 누르셨으면 다시 보내지 마세요 (승인 번호가 바뀝니다). AI 나 [바로 보내기] 로 보내려면 그 창은 보내지 말고 닫아 주세요.")
     return True
 
 
@@ -204,7 +211,7 @@ def check(minutes=120, messages=None):
         except ValueError:
             sent = None
         res = order_guard.verify_approval(sender, text, sent=sent)
-        _remember(seen, key)
+        _remember(key)
         seen = _seen()
         if res["ok"]:
             approved.append({"no": res["no"], "amount": res["amount"], "mall": res["mall"], "at": res["at"]})
@@ -278,6 +285,18 @@ def selftest():
                 raise RuntimeError("창 없음")
         assert not request("261219-002", 5000, "auction", send=True, cool=Broken)
         assert "261219-002" not in order_guard._load()["pending"]          # 못 보냈으면 코드 취소
+        import order_card
+        from unittest.mock import patch
+        card = Path(d) / "카드.png"
+
+        def draw(*a, **k):
+            card.write_bytes(b"x")
+            return str(card)
+
+        with patch.object(order_card, "make_card", draw):
+            assert request("261219-004", 5000, "11st", send=True, cool=Fake, card=True) and not card.exists()
+            assert not request("261219-005", 5000, "11st", send=True, cool=Broken, card=True) and not card.exists()
+            assert request("261219-006", 5000, "11st", send=False, cool=Fake, card=True) and card.exists()   # 초안은 사람이 보낼 때까지 둔다
         order_guard.save_cfg({**order_guard.DEFAULTS, "approver": ""})
         assert not request("261219-003", 5000, "11st", cool=Fake)
     print("승인 요청 알림 자체 시험 통과")
@@ -303,6 +322,10 @@ def main():
         n = notify_unanswered()
         print(f"{len(n)}건 알림 대기열에 넣었습니다." if n else "답이 늦는 건이 없습니다.")
         return 0
+    import order_autopay
+    if order_autopay.watching():                          # 여기서 먼저 읽으면 도우미가 그 답장을 «처리한 것» 으로 보고 결제를 놓친다
+        print("자동 결제 도우미가 켜져 있어 여기서는 답장을 확인하지 않습니다 (도우미가 20초마다 스스로 확인합니다). 결과는 도우미 창과 위젯의 «결제 대기» 에서 보세요.")
+        return 1
     if a.cmd == "확인":
         approved, rejected = check(a.분)
         _report(approved, rejected)

@@ -532,13 +532,16 @@ def _keep_foreground():
     except BaseException:
         pass
 
+    pid = [0]
+
     def give_back():
         fg = u32.GetForegroundWindow()
         if not orig or fg == orig or not win32gui.IsWindow(orig):
             return
         _, p = win32process.GetWindowThreadProcessId(fg)
         try:
-            mine = p == find_pid() or (fg not in before
+            pid[0] = pid[0] or find_pid()      # 0.05초마다 부르므로 한 번만 찾는다
+            mine = p == pid[0] or (fg not in before
                                        and win32gui.GetClassName(fg) in ("CabinetWClass", "ExploreWClass"))
         except BaseException:
             mine = False

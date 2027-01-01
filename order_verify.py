@@ -36,8 +36,13 @@ def _num(s):
     """'7,700' '5,160원' '￦22,800' → int. 숫자가 없으면 None."""
     if s is None:
         return None
-    d = re.sub(r"[^\d]", "", str(s))
+    d = re.sub(r"[^\d]", "", re.sub(r"(?<=\d)\.0+(?!\d)", "", str(s)))      # «2.0», «1,000.00» 의 소수점 아래 0은 뗀다
     return int(d) if d else None
+
+
+def _is_ship(name):
+    """배송비만 적힌 줄인가. «복사용지(배송비포함)» 처럼 물품 이름에 배송비가 붙은 줄은 물품이다."""
+    return "배송비" in name and not re.sub(r"배송비|착불|선불|선결제|택배|추가|기본|합계|무료|일체|일괄|물품|상품|도서산간|제주|11번가|옥션|및|등|[\W\d_]", "", name)
 
 
 def _clean(s):
@@ -48,39 +53,40 @@ def _tables(pdf):
     """쪽 순서대로 표마다 줄 목록을 돌려준다.
     11번가 견적서처럼 맨 오른쪽 칸의 오른쪽 테두리가 없는 표는 그 칸이 빈 칸(None)으로 읽힌다(2026-12-19 실측: 줄별 금액이 0 으로 읽힘).
     그런 줄은 그 자리의 글자를 직접 읽어 채운다 (숫자 모양일 때만)."""
-    doc = pymupdf.open(str(pdf))
     out = []
-    for page in doc:
-        for t in page.find_tables().tables:
-            rows = t.extract()
-            try:
-                col = t.rows[0].cells[-1]
-                for ri, row in enumerate(t.rows):
-                    if col and ri < len(rows) and rows[ri] and rows[ri][-1] is None and row.cells and row.cells[-1] is None:
-                        clip = pymupdf.Rect(col[0] - 1, row.bbox[1], min(col[2] + 40, page.rect.width), row.bbox[3])
-                        txt = page.get_text("text", clip=clip).strip()
-                        if re.fullmatch(r"[￦₩]?\s*[\d,]+\s*원?", txt):
-                            rows[ri][-1] = txt
-            except Exception:
-                pass
-            out.append(rows)
+    with pymupdf.open(str(pdf)) as doc:                  # 닫지 않으면 윈도우에서 임시 PDF 를 지우지 못한다
+        for page in doc:
+            for t in page.find_tables().tables:
+                rows = t.extract()
+                try:
+                    col = t.rows[0].cells[-1]
+                    for ri, row in enumerate(t.rows):
+                        if col and ri < len(rows) and rows[ri] and rows[ri][-1] is None and row.cells and row.cells[-1] is None:
+                            clip = pymupdf.Rect(col[0] - 1, row.bbox[1], min(col[2] + 40, page.rect.width), row.bbox[3])
+                            txt = page.get_text("text", clip=clip).strip()
+                            if re.fullmatch(r"[￦₩]?\s*[\d,]+\s*원?", txt):
+                                rows[ri][-1] = txt
+                except Exception:
+                    pass
+                out.append(rows)
     return out
 
 
 def page_marks(pdf):
     """PDF 아래쪽의 «1/2» 같은 쪽 표시를 읽는다 → (표시된 전체 쪽 수 또는 None, 표시된 쪽 번호들, 실제 쪽 수)"""
-    doc = pymupdf.open(str(pdf))
     nums, totals = [], set()
-    for pg in doc:
-        for b in pg.get_text("blocks"):
-            if b[1] > pg.rect.height * 0.85:
-                m = re.search(r"(?<![\d./:-])(\d{1,3})\s*/\s*(\d{1,3})(?![\d./:-])", b[4])
-                if m:
-                    nums.append(int(m.group(1)))
-                    totals.add(int(m.group(2)))
-                    break
+    with pymupdf.open(str(pdf)) as doc:
+        pages = len(doc)
+        for pg in doc:
+            for b in pg.get_text("blocks"):
+                if b[1] > pg.rect.height * 0.85:
+                    m = re.search(r"(?<![\d./:-])(\d{1,3})\s*/\s*(\d{1,3})(?![\d./:-])", b[4])
+                    if m:
+                        nums.append(int(m.group(1)))
+                        totals.add(int(m.group(2)))
+                        break
     total = totals.pop() if len(totals) == 1 else None
-    return total, nums, len(doc)
+    return total, nums, pages
 
 
 def parse_punui(pdf):
@@ -161,13 +167,13 @@ def parse_quote(pdf):
             body = flat
         if body is not None:
             for r in body:
-                if r[ci["No"]].isdigit():
+                if len(r) > max(ci.values()) and r[ci["No"]].isdigit():
                     q = _num(r[ci["수"]]) or 1
                     amt = _num(r[ci["금액"]]) or 0
                     res["줄"].append({"번호": int(r[ci["No"]]), "상품번호": r[ci["상품번호"]],
                                       "이름": r[ci["상품명"]], "수량": q, "금액": amt,
                                       "단가": round(amt / q)})
-                elif r[0] == "합계":
+                elif r and r[0] == "합계":
                     res["합계"] = _num(r[-1])
         for r in flat:
             for i, c in enumerate(r):
@@ -340,7 +346,7 @@ def match_text(punui_items, quote_lines):
     점수 = 품의 단어가 견적 상품명에 들어 있는 비율 75% + 그 반대 25%.
     1등과 2등이 비슷하면(애매) 단가가 싼 쪽에 맞춰 본다 — 비싼 쪽에 붙여 과다결제를 가리는 일을 막으려고.
     반환: [(견적줄 idx, 품의 idx|None, 확신 0~1)]"""
-    prod = [(i, _tokens(p["이름"])) for i, p in enumerate(punui_items) if "배송비" not in p["이름"]]
+    prod = [(i, _tokens(p["이름"])) for i, p in enumerate(punui_items) if not _is_ship(p["이름"])]
     out = []
     for qi, q in enumerate(quote_lines):
         qt = _tokens(q["이름"])
@@ -367,7 +373,7 @@ def match_ai(punui_items, quote_lines, model="claude-sonnet-5-5"):
         return None
     import urllib.request
     prod = [{"id": i, "이름": p["이름"], "수량": p["수량"], "단가": p["단가"]}
-            for i, p in enumerate(punui_items) if "배송비" not in p["이름"]]
+            for i, p in enumerate(punui_items) if not _is_ship(p["이름"])]
     lines = [{"id": i, "이름": q["이름"], "수량": q["수량"], "단가": q["단가"]} for i, q in enumerate(quote_lines)]
     prompt = ("학교 지출품의서 품목(A)과 쇼핑몰 견적서 줄(B)이 같은 물품인지 짝지어라. "
               "같은 상품의 색·옵션만 다른 줄은 같은 A 에 짝지을 수 있다. 확실하지 않으면 A 를 null 로 하고 낮은 confidence 를 줘라. "
@@ -425,8 +431,8 @@ def is_lump(punui, quote, pairs):
     items = punui.get("품목") or []
     if not items:
         return False
-    if all(any(w in p["이름"] for w in LUMP_WORDS) for p in items if "배송비" not in p["이름"]) and \
-            any("배송비" not in p["이름"] for p in items):
+    if all(any(w in p["이름"] for w in LUMP_WORDS) for p in items if not _is_ship(p["이름"])) and \
+            any(not _is_ship(p["이름"]) for p in items):
         return True
     cap = punui.get("품의금액") or punui.get("합계")
     return (not any(pi is not None for _, pi, _ in pairs) and cap is not None
@@ -465,7 +471,7 @@ def compare_lump(punui, quote):
 def compare(punui, quote, pairs):
     if is_lump(punui, quote, pairs):
         r = compare_lump(punui, quote)
-        names = [p["이름"] for p in punui["품목"] if "배송비" not in p["이름"]]
+        names = [p["이름"] for p in punui["품목"] if not _is_ship(p["이름"])]
         if r["판정"] != ROW_BAD and not (names and all(any(w in n for w in LUMP_WORDS) for n in names)):
             r["주의"].append("품목 이름이 하나도 맞지 않아 총액만 맞춰 보았습니다. 견적서의 물품이 품의 내용과 맞는지 확인해 주세요.")
             r["판정"] = ROW_CHECK
@@ -501,7 +507,7 @@ def compare(punui, quote, pairs):
         if qty > p["수량"]:
             check.append(f"품의 {p['순번']}: 견적 수량이 품의 수량보다 많습니다 (견적 {qty:,}, 품의 {p['수량']:,})")
     for pi, p in enumerate(items):
-        if "배송비" not in p["이름"] and pi not in grp:
+        if not _is_ship(p["이름"]) and pi not in grp:
             check.append(f"품의 {p['순번']}: 이번 견적서에 없습니다 (다른 곳에서 사거나 빠진 물품)")
     cap = punui["품의금액"] or punui["합계"]
     if quote["총합계"] is None or quote["합계"] is None or quote.get("총액누락"):
@@ -582,6 +588,9 @@ def selftest():
     assert run(Q([(name, 1, 0)], 0, 0)) == ROW_OK, "0원은 누락이 아님"
     assert run(Q([("삼성SDI 18650 INR18650-30Q 3000mAh", 3, 7000)], 3000, 24000)) == ROW_BAD, "총액 초과"
     assert run(Q([("삼성SDI 18650 INR18650-30Q 3000mAh", 2, 7000)], 5000, 19000)) == ROW_OK, "배송비는 총액·줄 합으로만 본다"
+    assert [_num(x) for x in ("2.0", "1,000.00", "7,700원", "", None)] == [2, 1000, 7700, None, None], "소수점 아래 0"
+    assert _is_ship("배송비(선결제)") and _is_ship("11번가 배송비") and not _is_ship("A4 복사용지 (배송비포함)"), "배송비 줄 가리기"
+    assert match_text([{"이름": "A4 복사용지 80g (배송비포함)", "단가": 1}], [{"이름": "더블에이 A4 복사용지 80g"}])[0][1] == 0, "배송비포함 물품도 짝짓기"
     assert run(Q([("공주 생일 파티 용품 세트", 1, 5000)], 3000, 8000)) == ROW_BAD, "다른 물품"
     # 실제처럼 표기가 달라도(순서·띄어쓰기·'돌출형'·옵션 꼬리) 짝지어지는지
     R = {"품의금액": 50000, "합계": 50000, "미결재": 0, "품목": [

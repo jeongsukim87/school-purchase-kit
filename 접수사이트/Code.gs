@@ -132,7 +132,9 @@ function _savePdf(folder, part, label, no) {
 function _saveExcel(folder, part, label, no) {
   var bytes = Utilities.base64Decode(part.data);
   if (bytes.length > MAX_BYTES) throw new Error(label + ' 파일이 10MB 를 넘습니다.');
-  if (!((bytes[0] & 255) === 0x3c)) throw new Error(label + ' 는 옥션에서 저장한 원본 파일 그대로 올려 주세요. (엑셀로 열어 다시 저장하면 안 됩니다)');
+  var i = (bytes[0] & 255) === 0xef && (bytes[1] & 255) === 0xbb && (bytes[2] & 255) === 0xbf ? 3 : 0;   // 글자 표시(BOM)와 앞쪽 빈칸·줄바꿈은 건너뛴다
+  while (bytes[i] === 32 || (bytes[i] >= 9 && bytes[i] <= 13)) i++;
+  if (bytes[i] !== 0x3c) throw new Error(label + ' 는 옥션에서 저장한 원본 파일 그대로 올려 주세요. (엑셀로 열어 다시 저장하면 안 됩니다)');
   var blob = Utilities.newBlob(bytes, 'application/vnd.ms-excel', no + '_' + label + '.xls');
   return folder.createFile(blob).getId();
 }
@@ -164,22 +166,31 @@ function submitOrder(form) {
     var sh = ssheet.getSheetByName('접수');
     var rows = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, COL.TIME).getValues() : [];
     var tz = 'Asia/Seoul', day = Utilities.formatDate(new Date(), tz, 'yyMMdd');
-    var today = rows.filter(function (r) { return String(r[0]).indexOf(day) === 0; }).length;
-    if (today >= DAILY_LIMIT) throw new Error('오늘 접수 가능한 건수를 넘었습니다. 결제 담당 선생님께 문의해 주세요.');
-    var no = day + '-' + ('00' + (today + 1)).slice(-3);
+    var used = rows.map(function (r) { return String(r[0]); }).filter(function (n) { return n.indexOf(day + '-') === 0; });
+    if (used.length >= DAILY_LIMIT) throw new Error('오늘 접수 가능한 건수를 넘었습니다. 결제 담당 선생님께 문의해 주세요.');
+    var last = used.reduce(function (m, n) { return Math.max(m, Number(n.slice(day.length + 1)) || 0); }, 0);
+    var no = day + '-' + ('00' + (last + 1)).slice(-3);   // 앞쪽 줄을 지워도 번호가 겹치지 않게 가장 큰 번호 다음으로
 
-    var folder = DriveApp.getFolderById(props.getProperty('FOLDER_ID'));
-    var f1 = _savePdf(folder, form.punui, '품의서', no);
     var hasQ1 = !!(form.quote && form.quote.data), hasQ2 = !!(form.quote2 && form.quote2.data);
-    if (!hasQ1 && !hasQ2) { _purge(f1); throw new Error('견적서를 하나 이상 올려 주세요. (11번가 PDF 또는 옥션 엑셀)'); }
-    var f2 = '', f3 = '';
+    if (!hasQ1 && !hasQ2) throw new Error('견적서를 하나 이상 올려 주세요. (11번가 PDF 또는 옥션 엑셀)');
+    var folder = DriveApp.getFolderById(props.getProperty('FOLDER_ID'));
+    var f1 = '', f2 = '', f3 = '', writing = false;
     try {
+      f1 = _savePdf(folder, form.punui, '품의서', no);
       if (hasQ1) f2 = _savePdf(folder, form.quote, '견적서', no);
       if (hasQ2) f3 = _saveExcel(folder, form.quote2, '옥션견적서', no);
-    } catch (e) { _purge(f1); _purge(f2); _purge(f3); throw e; }   // 한쪽이 잘못이면 올라간 파일도 치운다
-
-    if (sh.getRange(1, COL.QUOTE2).getValue() !== HEADERS[COL.QUOTE2 - 1]) sh.getRange(1, COL.QUOTE2).setValue(HEADERS[COL.QUOTE2 - 1]).setFontWeight('bold');
-    sh.appendRow([no, new Date(), _safe(name), "'" + phone, f1, f2, '접수', '', '', f3]);
+      if (sh.getRange(1, COL.QUOTE2).getValue() !== HEADERS[COL.QUOTE2 - 1]) sh.getRange(1, COL.QUOTE2).setValue(HEADERS[COL.QUOTE2 - 1]).setFontWeight('bold');
+      writing = true;
+      sh.appendRow([no, new Date(), _safe(name), "'" + phone, f1, f2, '접수', '', '', f3]);
+      SpreadsheetApp.flush();                                       // 시트에 정말 적혔는지 여기서 알 수 있게 바로 쓴다
+    } catch (e) {
+      // 접수 줄이 안 생겼으면 올라간 파일을 치운다. 줄이 생겼는데 오류만 난 것이면 접수된 것으로 본다
+      var wrote = writing ? _hasRow(sh, no) : false;
+      if (wrote !== true) {
+        _discard([f1, f2, f3], wrote === false);
+        throw e;
+      }
+    }
     if (rid) cache.put('rid:' + rid, no, 21600);   // 응답이 끊겨도 6시간 동안 같은 번호
     return { no: no };
   } finally {
@@ -224,31 +235,74 @@ function reportProblem(r) {
   }
 }
 
+/** 파일을 지운다. 지웠거나 이미 없으면 true, 드라이브 오류로 못 지웠으면 false (번호를 남겨 두고 다음에 다시 지운다) */
 function _purge(id) {
-  if (!id) return;
-  try { Drive.Files.remove(id); }                         // 고급 서비스(Drive v3): 휴지통을 거치지 않고 바로 지운다
-  catch (e) { try { DriveApp.getFileById(id).setTrashed(true); } catch (e2) { /* 이미 없음 */ } }
+  if (!id) return true;
+  var gone = function (e) { return /not found|no item with the given id|찾을 수 없/i.test(String(e && e.message || e)); };
+  try { Drive.Files.remove(id); return true; }            // 고급 서비스(Drive v3): 휴지통을 거치지 않고 바로 지운다
+  catch (e) {
+    if (gone(e)) return true;
+    try { DriveApp.getFileById(id).setTrashed(true); return true; } catch (e2) { return gone(e2); }
+  }
+}
+
+/** 이 접수번호가 시트에 있는가. 시트를 읽지 못하면 null (모름) */
+function _hasRow(sh, no) {
+  try {
+    var n = sh.getLastRow() - 1;
+    return n > 0 && sh.getRange(2, 1, n, 1).getValues().some(function (r) { return String(r[0]) === no; });
+  } catch (e) { return null; }
+}
+
+/** 접수되지 못한 파일을 치운다. 지금 못 지우거나(또는 접수 여부를 모르면) 파일 번호만 적어 두고 cleanup 이 밤에 다시 본다 */
+function _discard(ids, now) {
+  ids = ids.filter(function (id) { return id && !(now && _purge(id)); });
+  if (!ids.length) return;
+  try {
+    var props = PropertiesService.getScriptProperties();
+    props.setProperty('LEFTOVER', JSON.stringify(_leftover(props).concat(ids).slice(-150)));
+  } catch (e) {}
+}
+function _leftover(props) {
+  try { return JSON.parse(props.getProperty('LEFTOVER') || '[]'); } catch (e) { return []; }
+}
+
+/** 적어 둔 파일 가운데 접수 시트에 없는 것만 지운다 (접수된 파일은 건드리지 않는다). 못 지운 것은 다시 적어 둔다 */
+function _sweepLeftover(props, rows) {
+  var ids = _leftover(props);
+  if (!ids.length) return;
+  var used = {};
+  rows.forEach(function (r) { [COL.PUNUI, COL.QUOTE, COL.QUOTE2].forEach(function (c) { if (r[c - 1]) used[r[c - 1]] = 1; }); });
+  var left = ids.filter(function (id) { return !used[id] && !_purge(id); });
+  if (left.length) props.setProperty('LEFTOVER', JSON.stringify(left)); else props.deleteProperty('LEFTOVER');
 }
 
 /** 매일 밤: 보관 기간이 지난 접수의 파일·이름·전화번호를 지운다. 접수번호·시각·상태는 기록으로 남긴다. */
 function cleanup() {
-  var id = PropertiesService.getScriptProperties().getProperty('SHEET_ID');
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(60000)) return;                       // 접수 중이면 다음 날 다시 한다
+  try { _cleanup(); } finally { lock.releaseLock(); }
+}
+function _cleanup() {
+  var props = PropertiesService.getScriptProperties(), id = props.getProperty('SHEET_ID');
   if (!id) return;
   var sh = SpreadsheetApp.openById(id).getSheetByName('접수');
-  if (sh.getLastRow() < 2) return;
   var now = new Date().getTime(), day = 86400000;
-  var rows = sh.getRange(2, 1, sh.getLastRow() - 1, COL.QUOTE2).getValues();
+  var rows = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, COL.QUOTE2).getValues() : [];
+  _sweepLeftover(props, rows);
   rows.forEach(function (r, i) {
     if (!r[COL.PUNUI - 1] && !r[COL.QUOTE - 1] && !r[COL.QUOTE2 - 1] && !r[COL.PHONE - 1]) return;   // 이미 지움
     var st = r[COL.STATUS - 1], done = r[COL.DONE - 1];
-    var old = (st === '결제완료' || st === '반려') && done && now - new Date(done).getTime() > KEEP_DAYS * day;
-    var stale = now - new Date(r[COL.TIME - 1]).getTime() > STALE_DAYS * day;
-    if (old || stale) {
-      _purge(r[COL.PUNUI - 1]); _purge(r[COL.QUOTE - 1]); _purge(r[COL.QUOTE2 - 1]);
+    var finished = (st === '결제완료' || st === '반려') && done;      // 끝난 건은 «끝난 날부터 7일», 안 끝난 건만 «접수한 날부터 30일»
+    var old = finished && now - new Date(done).getTime() > KEEP_DAYS * day;
+    var stale = !finished && now - new Date(r[COL.TIME - 1]).getTime() > STALE_DAYS * day;
+    var retry = r[COL.NAME - 1] === '(삭제됨)';                      // 지난번에 파일을 못 지운 건
+    if (old || stale || retry) {
+      var keep = function (c) { return _purge(r[c - 1]) ? '' : r[c - 1]; };   // 못 지운 파일은 번호를 남겨 내일 다시 지운다
       var row = i + 2;
-      sh.getRange(row, COL.NAME, 1, 4).setValues([['(삭제됨)', '', '', '']]);
-      sh.getRange(row, COL.QUOTE2).setValue('');
-      if (stale && !old) sh.getRange(row, COL.NOTE).setValue('기간 경과로 삭제');
+      sh.getRange(row, COL.NAME, 1, 4).setValues([['(삭제됨)', '', keep(COL.PUNUI), keep(COL.QUOTE)]]);
+      sh.getRange(row, COL.QUOTE2).setValue(keep(COL.QUOTE2));
+      if (stale) sh.getRange(row, COL.NOTE).setValue('기간 경과로 삭제');
     }
   });
 }

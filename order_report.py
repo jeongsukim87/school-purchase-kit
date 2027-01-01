@@ -16,6 +16,7 @@ import csv
 import json
 import msvcrt
 import os
+import re
 import sys
 import time
 from contextlib import contextmanager
@@ -55,7 +56,14 @@ def _write(rows):
     """임시 파일에 다 쓴 뒤 바꿔 넣는다 — 쓰다가 멈춰도 예전 장부가 그대로 남는다."""
     tmp = LEDGER.with_suffix(".tmp")
     tmp.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows.values()), encoding="utf-8")
-    tmp.replace(LEDGER)
+    for i in range(20):                        # 위젯·백신이 장부를 읽는 순간에는 윈도우가 바꿔 넣기를 막는다 — 2초쯤 다시 해 본다
+        try:
+            tmp.replace(LEDGER)
+            return
+        except PermissionError:
+            if i == 19:
+                raise
+            time.sleep(0.1)
 
 
 def classify(notes):
@@ -121,10 +129,13 @@ def paid_elsewhere(no, mall):
         return 0
 
 
-def record_pay(no, mall, stage, amount=None, now=None, fallback=False):
-    """결제 단계를 접수 기록에 덧붙인다 (쇼핑몰별, 뒤로 가지 않는다). 접수 기록이 없으면 새로 만들지 않고 건너뛴다.
+def record_pay(no, mall, stage, amount=None, now=None, fallback=False, paid_at=None):
+    """결제 단계를 접수 기록에 덧붙인다 (쇼핑몰별, 뒤로 가지 않는다).
+    접수 기록이 없으면(검증 때 장부 저장이 실패한 건) 실제로 결제한 단계일 때만 빈 기록을 만들어 적는다 — 카드 사용 기록에서 빠지지 않게.
     적는 것: 단계 · 금액 · 시각 뿐 — 주문번호·카드·이름은 적지 않는다. 부르는 쪽에서 try 로 감싼다.
     fallback=True 면 이미 적힌 금액이 없을 때만 amount 를 쓴다 (견적서 총합계처럼 «짐작값» 이 실제 금액을 덮지 않게).
+    그렇게 적은 금액에는 guess 표시가 붙어 카드 사용 합계에서 빠진다 (confirm_pay 로 실제 금액을 적으면 풀린다).
+    paid_at: 결제한 날(시각)을 알 때 «2026-12-20» 또는 «2026-12-20 14:05». 없으면 지금.
     «서류발송» 단계는 금액을 바꾸지 않는다 (이미 적힌 결제 금액을 지킨다)."""
     assert stage in PAY_STAGES, stage
     now = now or datetime.now()
@@ -133,19 +144,51 @@ def record_pay(no, mall, stage, amount=None, now=None, fallback=False):
         rows = _read()
         row = rows.get(str(no))
         if row is None:
-            return False
+            if stage == "주문서준비":
+                return False
+            row = rows[str(no)] = {"no": str(no), "date": now.strftime("%Y-%m-%d"), "mall": mall, "cap": None, "total": None,
+                                   "verdict": "검증 기록 없음", "kinds": [], "pages": None, "signed": False, "title": None}
         pay = row.setdefault("pay", {})
         old = pay.get(mall)
         if old and PAY_STAGES.index(old["stage"]) >= PAY_STAGES.index(stage):
             return False                   # 같은 단계를 다시 적거나 뒤로 가지 않는다 (먼저 적힌 실제 금액을 지키려고)
         keep = old or {}
+        guess = bool(keep.get("guess")) or (fallback and not keep.get("amount"))
         if stage == "서류발송" or (fallback and keep.get("amount")) or amount is None:
             amount = keep.get("amount") if (keep.get("amount") is not None) else amount
         pay[mall] = {"stage": stage, "amount": amount,
                      "at": now.strftime("%Y-%m-%d %H:%M"),
-                     "paid_at": (now.strftime("%Y-%m-%d %H:%M") if stage == "결제완료" else keep.get("paid_at"))}
+                     "paid_at": ((paid_at or now.strftime("%Y-%m-%d %H:%M")) if stage == "결제완료" else keep.get("paid_at"))}
+        if guess:
+            pay[mall]["guess"] = True
         _write(rows)
         return True
+
+
+def confirm_pay(no, mall, amount=None, paid_at=None):
+    """결제 담당 선생님이 확인한 실제 결제 금액·날짜로 고친다. 결제 기록이 없으면 False."""
+    with _ledger_lock():
+        rows = _read()
+        p = ((rows.get(str(no)) or {}).get("pay") or {}).get(MALL_NAMES.get(mall, mall))
+        if not p or p["stage"] not in ("결제완료", "서류발송"):
+            return False
+        if amount:
+            p["amount"] = int(amount)
+            p.pop("guess", None)
+        if paid_at and (p.get("paid_at") or "")[:10] != paid_at[:10]:
+            p["paid_at"] = paid_at
+        _write(rows)
+        return True
+
+
+def fill_title(no, title):
+    """검증 때 장부를 못 적은 건의 품의명을 나중에 채운다 (이미 있으면 그대로)."""
+    with _ledger_lock():
+        rows = _read()
+        row = rows.get(str(no))
+        if row and title and not row.get("title"):
+            row["title"] = title
+            _write(rows)
 
 
 def record_checked(no, mall, amount, now=None):
@@ -226,12 +269,13 @@ def build(rows, period, open_status=None):
         waiting = sum(1 for r in sel if r["no"] in open_status)       # 아직 시트에 «접수·검증통과·확인필요» 로 남은 건
     stages = Counter(p["stage"] for r in sel for p in (r.get("pay") or {}).values())
     paid = [p for r in sel for p in (r.get("pay") or {}).values() if p["stage"] in ("결제완료", "서류발송")]
-    paid_amt = sum(p.get("amount") or 0 for p in paid)
+    paid_amt = sum(p.get("amount") or 0 for p in paid if not p.get("guess"))
     diff = [r["no"] for r in sel if r.get("cap")        # 실제로 결제한 금액(주문서 준비 금액은 뺀다)을 쇼핑몰마다 더해 품의금액과 비교
             and sum((p.get("amount") or 0) for p in (r.get("pay") or {}).values() if p["stage"] in ("결제완료", "서류발송")) > r["cap"]]
     return {"기간": period or "전체", "건수": len(sel), "판정": dict(verd), "몰": dict(mall), "견적총액": all_amt,
             "통과총액": ok_amt, "주의분류": dict(kinds.most_common()), "처리대기": waiting, "행": sel,
-            "결제단계": dict(stages), "결제건수": len(paid), "결제총액": paid_amt, "품의초과": diff}
+            "결제단계": dict(stages), "결제건수": len(paid), "결제총액": paid_amt, "품의초과": diff,
+            "금액미확인": sum(1 for p in paid if p.get("guess"))}
 
 
 def show(rep):
@@ -246,6 +290,8 @@ def show(rep):
     if rep["결제단계"]:
         print("  결제 단계(쇼핑몰별 건수): " + ", ".join(f"{k} {rep['결제단계'].get(k, 0)}" for k in PAY_STAGES))
         print(f"  결제 완료 {rep['결제건수']}건 · 결제 금액 합계 {rep['결제총액']:,}원")
+        if rep["금액미확인"]:
+            print(f"  ! 실제 결제 금액을 확인하지 못해 합계에서 뺀 건: {rep['금액미확인']}건 — 위젯 «서류 3종 보내기» 에서 실제 결제 금액을 적어 주세요")
         if rep["품의초과"]:
             print(f"  ! 결제 금액이 품의금액을 넘은 접수: {len(rep['품의초과'])}건 — 확인해 주세요")
     if rep["처리대기"] is not None:
@@ -268,7 +314,7 @@ def save_csv(rep):
             w.writerow([r["no"], r["date"], r["mall"], r["cap"] or "", r["total"] or "", r["verdict"],
                         ", ".join(r["kinds"]), r["pages"] or "", "예" if r["signed"] else "아니오",
                         " / ".join(f"{m} {p['stage']}" for m, p in pay.items()),
-                        " / ".join(f"{m} {p['amount']:,}" + ("" if p["stage"] != "주문서준비" else "(예정)") for m, p in pay.items() if p.get("amount")),
+                        " / ".join(f"{m} {p['amount']:,}" + ("(예정)" if p["stage"] == "주문서준비" else "(견적 금액·확인 필요)" if p.get("guess") else "") for m, p in pay.items() if p.get("amount")),
                         " / ".join(f"{m} {p['paid_at']}" for m, p in pay.items() if p.get("paid_at"))])
     return p
 
@@ -295,7 +341,29 @@ def selftest():
         assert not record_pay("261201-001", "11st", "주문서준비", 30000)               # 뒤로 가지 않는다
         assert not record_pay("261201-001", "11st", "결제완료", 99999)                   # 같은 단계 재기록 안 함
         assert record_pay("261201-001", "11st", "서류발송")                              # 금액·결제시각 유지
-        assert not record_pay("999999-999", "11st", "결제완료", 1)                       # 접수 기록이 없으면 건너뜀
+        assert not record_pay("999999-999", "11st", "주문서준비", 1) and "999999-999" not in _read()   # 준비 단계로는 기록을 새로 만들지 않는다
+        # 검증 때 장부 저장이 실패한 건도 결제하면 남는다 (#415)
+        assert record_pay("261101-001", "11st", "결제완료", 700, datetime(2026, 11, 1, 9, 0)) and record_pay("261101-001", "11st", "서류발송")
+        fill_title("261101-001", "가상 품의"); fill_title("261101-001", "다른 이름")
+        lost = _read()["261101-001"]
+        assert lost["title"] == "가상 품의" and lost["pay"]["11번가"]["amount"] == 700 and lost["pay"]["11번가"]["paid_at"] == "2026-11-01 09:00", lost
+        assert build(list(_read().values()), "2026-11")["결제총액"] == 700 and save_csv(build(list(_read().values()), "2026-11")).exists()
+        record("261101-001", {"판정": "통과", "주의": [], "반려사유": []}, P, Q, datetime(2026, 11, 1))
+        assert _read()["261101-001"]["pay"]["11번가"]["amount"] == 700                       # 다시 검증해도 결제 기록은 남는다
+        import threading
+        held = LEDGER.open("rb")                                                            # 다른 프로그램이 읽는 중이어도 잠깐 기다려 적는다
+        threading.Timer(0.3, held.close).start()
+        fill_title("261101-001", "x"); confirm_pay("261101-001", "11st", 700)
+        # 직접 결제한 건의 견적 금액은 합계에서 빠지고, 확인하면 들어간다 (#414)
+        record("261102-001", {"판정": "통과", "주의": [], "반려사유": []}, P, Q, datetime(2026, 11, 2))
+        assert not confirm_pay("261102-001", "auction", 9000)
+        record_pay("261102-001", "auction", "결제완료", 10000, fallback=True, paid_at="2026-11-02")
+        record_pay("261102-001", "auction", "서류발송", 10000, fallback=True)
+        rep = build(list(_read().values()), "2026-11")
+        assert rep["결제총액"] == 700 and rep["금액미확인"] == 1 and "확인 필요" in save_csv(rep).read_text(encoding="utf-8-sig"), rep
+        assert confirm_pay("261102-001", "auction", 9000, "2026-10-30")
+        p = _read()["261102-001"]["pay"]["옥션"]
+        assert p["amount"] == 9000 and p["paid_at"] == "2026-10-30" and "guess" not in p and p["stage"] == "서류발송", p
         record("261201-001", {"판정": "통과", "주의": [], "반려사유": []}, P, Q, datetime(2026, 12, 1))   # 재검증
         p = _read()["261201-001"]["pay"]["11번가"]
         assert p["stage"] == "서류발송" and p["amount"] == 30000 and p["paid_at"] == "2026-12-01 10:05", p
@@ -327,13 +395,26 @@ def selftest():
         assert [(x["no"], x["mall"], x["amount"]) for x in c] == both, c      # 결제 끝난 몰·아직 검증 전 접수는 빠진다
         c = candidates(_read(), None, datetime(2026, 12, 5))                   # 접수함을 못 읽으면 이 PC 기록으로
         assert [(x["no"], x["mall"], x["amount"]) for x in c] == both, c
+        for bad in ([], ["../x"], ["2026-13"]):
+            try:
+                main(["--월", *bad])
+                raise AssertionError(bad)
+            except SystemExit:
+                pass
     print("접수 현황 자체 시험 통과")
 
 
 def main(argv):
     if "--selftest" in argv:
         return selftest()
-    period = None if "--전체" in argv else (argv[argv.index("--월") + 1] if "--월" in argv else datetime.now().strftime("%Y-%m"))
+    if "--전체" in argv:
+        period = None
+    elif "--월" in argv:
+        period = "".join(argv[argv.index("--월") + 1:][:1])
+        if not re.fullmatch(r"[0-9]{4}-(0[1-9]|1[0-2])", period):      # 파일 이름에도 쓰이므로 이 모양만 받는다
+            sys.exit("--월 뒤에 2026-11 처럼 연도-월을 적어 주세요.")
+    else:
+        period = datetime.now().strftime("%Y-%m")
     rep = build(list(_read().values()), period, _paid_status())
     show(rep)
     if "--csv" in argv:

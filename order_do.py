@@ -71,10 +71,14 @@ def wait(check, seconds=600, interval=2, sleep=time.sleep):
 
 
 def widget(cmd):
+    if cmd == "접수함" and collect.connected():      # 이미 돼 있으면 창을 열지 않는다 (제2담당자도 같다)
+        print("이미 연결돼 있습니다. 바꾸려면 위젯 큰 창(⚙)의 «접수함·쇼핑몰 연결 설정» 에서 고치세요.")
+        return "됨"
     if cmd != "접수함":
         key = "approver2" if cmd == "제2담당자" else "approver"
         check = lambda: guard._cfg()[key].strip()
         if check():
+            print("이미 저장돼 있습니다. 바꾸려면 위젯 큰 창(⚙)에서 이름을 고치고 [저장] 을 누르세요.")
             return "됨"
     import tkinter as tk
     from order_widget import Widget
@@ -333,8 +337,13 @@ def upload(name):
         form.locator("#quote").set_input_files(ROOT / "견적서.pdf")
         form.locator("#done").check()
         form.locator("#go").click()
-        msg = form.locator("#msg").filter(has_text="접수되었습니다.")
-        msg.wait_for(timeout=120000)
+        msg = form.locator("#msg.err, #msg.ok").filter(has_text=re.compile(r"\S"))
+        for _ in range(240):                       # 오류 글이 뜨면 2분을 다 기다리지 않는다 («보내는 중» 은 넘긴다)
+            text = msg.inner_text() if msg.count() else ""
+            if "접수되었습니다." in text:
+                break
+            need(not (text and msg.evaluate("e => e.classList.contains('err')")), "접수 화면 안내: " + text)
+            page.wait_for_timeout(500)
         no = re.search(r"접수번호\s+(\d{6}-\d{3})\b", msg.inner_text()).group(1)
         guard._write_json(guard.practice_state_path(), {"no": no})
         br.close()
@@ -342,7 +351,7 @@ def upload(name):
 
 def submit():
     need(not guard.practice_state_path().exists(), "이미 연습 접수 기록이 있습니다. 먼저 연습정리를 확인하세요.")
-    name = guard._cfg()["approver"].strip()
+    name = re.sub(r"\(.*?\)", "", guard._cfg()["approver"]).strip()      # 접수 화면은 이름만 받는다: «홍길동(교감)» → «홍길동»
     need(name, "결제 담당자를 먼저 저장하세요.")
     quote = ROOT / "견적서.pdf"
     q = verify.parse_quote(str(quote))
@@ -430,7 +439,7 @@ def practice(order, send=False):
     need(guard.peek_approval(no, amount, "11st"), "연습승인을 먼저 해 주세요.")
     with pay.checkout_lock() as free:
         need(free, "다른 주문서 작업을 먼저 마쳐 주세요.")
-        need(pay.prepare(str(ROOT / "견적서.pdf"), None, doc["품의금액"], no=no) == 0,
+        need(pay.prepare(str(ROOT / "견적서.pdf"), None, doc["품의금액"], no=no, cont=True) == 0,
              "주문서 준비를 멈췄습니다. 장바구니와 승인 금액을 확인하세요.")
         res = checkout.checkout(no, amount, guard._cfg()["pay_mode"], real=False)
         need(res["결과"] == "연습 완료", "주문서와 승인 금액을 확인하세요.")
@@ -443,14 +452,14 @@ def practice_files(no):
     # _load·_read는 만료되거나 깨진 기록을 건너뛰므로 옮기기 전에는 원본 전체를 검사한다.
     state = guard._paths()[1]
     s = read(state)
-    numbers = set(s.get("pending", {})) | set(s.get("done_malls", {}))
+    numbers = set(s.get("pending", {})) | set(s.get("done_malls", {})) | set(s.get("pay", {}))
     numbers.update(a["no"] for a in s.get("approved", []))
     if report.LEDGER.exists():
-        numbers.update(json.loads(line)["no"] for line in report.LEDGER.read_text(encoding="utf-8").splitlines())
+        numbers.update(json.loads(line)["no"] for line in report.LEDGER.read_text(encoding="utf-8").splitlines() if line.strip())
     numbers.update(read(teacher.QUEUE).keys())
     numbers.update(read(report._checked_path()).keys())
     numbers.update(read(collect.SEEN).values())
-    need(numbers <= {no} and set(s) <= {"pending", "approved", "done_malls"},
+    need(numbers <= {no} and set(s) <= {"pending", "approved", "done_malls", "pay"},
          "업무 기록이 섞여 있어 아무것도 옮기지 않았습니다.")
     return [p for p in (state, report.LEDGER, teacher.QUEUE, report._checked_path(), collect.SEEN, ROOT) if p.exists()]
 
@@ -565,6 +574,9 @@ def selftest():
             with (patch.object(pay, "ensure_chrome"), patch.object(checkout, "sync_playwright") as browser,
                   patch.object(checkout, "_page_total", return_value=100)):
                 assert "연습 접수" in checkout.checkout(no, 100, "manual", True)["결과"] and not browser.called
+                import order_checkout_auction
+                sheet = Mock()
+                assert "연습 접수" in order_checkout_auction.finish(Mock(), sheet, no, 100, "manual", True)["결과"] and not sheet.mock_calls
                 page = Mock(url="pay/Order")
                 page.evaluate.return_value = None
                 browser.return_value.__enter__.return_value.chromium.connect_over_cdp.return_value.contexts = [Mock(pages=[page])]
@@ -584,7 +596,8 @@ def selftest():
                 assert main(["연습승인"]) == 1 and not request.called
                 prepare.reset_mock()
 
-                def read_total(*args, practice=False, no=None):
+                def read_total(*args, practice=False, no=None, cont=False):
+                    assert practice or cont              # 연습 중에는 «직접 결제하세요» 안내를 하지 않는다
                     if practice:
                         report.record_checked(no, "11st", 90)
                     return 0
@@ -603,8 +616,8 @@ def selftest():
                 assert dry.call_args.args[:2] == (no, 90)
                 drop.assert_called_once_with(no)
                 assert read(state)["done"]
-            with (patch.object(teacher, "enqueue", return_value=True) as enqueue, patch.object(guard, "revoke") as revoke,
-                  patch.object(guard, "drop_approvals") as drop):
+            with (patch.object(teacher, "enqueue", return_value=True) as enqueue,
+                  patch.object(guard, "drop_for_reject", wraps=guard.drop_for_reject) as drop):
                 fake.reset_mock()
                 collect._dup_remember("시험", no)
                 assert collect.main(["반려", no, " "]) == 1
@@ -612,12 +625,14 @@ def selftest():
                 with patch.object(guard, "mall_done_set", return_value={"11st"}):
                     assert collect.main(["반려", no, "시험"]) == 1 and not enqueue.called
                 assert report.record_pay(no, "11st", "주문서준비", 90)
-                assert collect.main(["반려", no, "시험"]) == 0
+                guard.set_pay_state(no, "11st", "started")          # 결제 결과를 모르는 건은 확인했다고 할 때만 반려한다
+                assert collect.main(["반려", no, "시험"]) == 1 and not enqueue.called
+                drop.reset_mock()
+                assert collect.main(["반려", no, "시험", "--결제안됨"]) == 0
                 row = report._read()[no]
                 assert row["verdict"] == "반려" and not row.get("pay")
                 fake.assert_called_with(action="status", no=no, status="반려", note="시험")
                 enqueue.assert_called_once_with(no, None, "반려", ["시험"])
-                revoke.assert_called_once_with(no)
                 assert not collect._seen()               # 반려한 품의서는 고쳐 다시 접수해도 중복이 아니다
                 drop.assert_called_once_with(no)
                 assert report.record_pay(no, "11st", "결제완료", 100)

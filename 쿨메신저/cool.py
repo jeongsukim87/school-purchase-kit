@@ -32,24 +32,34 @@ STAFF_PATH = os.path.join(SKILL_DIR, "우리학교_교직원.txt")
 
 # 쿨메신저 「받은 파일 폴더」. 첨부를 저장하면 여기로 떨어진다.
 # 내 PC 경로를 박아두지 않고 환경변수 COOL_DOWNLOAD_DIR 를 먼저 본다.
+def _desktop_dir(home) -> str:
+    """윈도우가 알려 주는 진짜 바탕화면 (원드라이브로 옮겨진 PC 도 맞게 찾는다)."""
+    try:
+        import ctypes
+        buf = ctypes.create_unicode_buffer(260)
+        if ctypes.windll.shell32.SHGetFolderPathW(None, 0x10, None, 0, buf) == 0 and buf.value:
+            return buf.value
+    except (AttributeError, OSError):
+        pass
+    return os.path.join(home, "Desktop")
+
+
 def _default_download_dir() -> str:
     """쿨메신저 [옵션]의 「받은 파일 폴더」. 환경변수 COOL_DOWNLOAD_DIR 가 먼저다.
 
-    환경변수가 없으면 바탕화면의 「쿨첨부」 폴더를 쓴다. 쿨메신저 옵션이 다른 곳을
-    가리키고 있으면 그 경로를 COOL_DOWNLOAD_DIR 에 넣어야 첨부를 찾는다.
+    환경변수가 없으면 바탕화면의 「쿨첨부」 폴더(안내문대로 정한 곳)를 쓰고, 그 폴더가 없으면
+    쿨메신저 기본 폴더를 쓴다. 쿨메신저 옵션이 다른 곳을 가리키고 있으면 그 경로를
+    COOL_DOWNLOAD_DIR 에 넣어야 첨부를 찾는다.
     """
     env = os.environ.get("COOL_DOWNLOAD_DIR")
     if env:
         return env
     home = os.path.expanduser("~")
+    mine = os.path.join(_desktop_dir(home), "쿨첨부")
     rf = os.path.join(home, "Documents", "CoolMessenger Files", "Received Files")
-    if os.path.isdir(rf):   # 쿨메신저 기본 「받은 파일 폴더」
+    if not os.path.isdir(mine) and os.path.isdir(rf):   # 쿨메신저 기본 「받은 파일 폴더」
         return rf
-    for cand in ("Desktop", os.path.join("OneDrive", "Desktop"), "바탕 화면"):
-        p = os.path.join(home, cand)
-        if os.path.isdir(p):
-            return os.path.join(p, "쿨첨부")
-    return os.path.join(home, "쿨첨부")
+    return mine
 
 
 DOWNLOAD_DIR = _default_download_dir()
@@ -187,10 +197,13 @@ def attachment_status(att: dict) -> dict:
 # ── 조회 ────────────────────────────────────────────────────────────────────
 
 def parse_date(s: str):
-    try:
-        return datetime.strptime((s or "")[:19], "%Y/%m/%d %H:%M:%S")
-    except ValueError:
-        return None
+    s = (s or "").strip().replace("-", "/").replace("T", " ")[:19]      # 쿨메신저 표기와 «2026-12-31» 을 모두 받는다
+    for fmt in ("%Y/%m/%d %H:%M:%S", "%Y/%m/%d %H:%M", "%Y/%m/%d"):
+        try:
+            return datetime.strptime(s, fmt)
+        except ValueError:
+            pass
+    return None
 
 
 def load_state() -> dict:
@@ -438,6 +451,17 @@ def build_html(msgs, summary=None, title_date=None):
 
 
 # ── main ────────────────────────────────────────────────────────────────────
+
+def same_name(name: str) -> bool:
+    """회원 목록에 이름은 같고 내선번호가 다른 사람이 있는가."""
+    want, exts = "".join((name or "").split()), set()
+    for r in open_db(find_db()).execute("SELECT MemberName FROM tbl_member"):
+        for part in re.split(r"[;,]", r[0] or ""):
+            p = parse_sender(re.sub(r"\(+", "(", part.strip()))
+            if p["ext"] and "".join(p["name"].split()) == want:
+                exts.add(p["ext"])
+    return len(exts) > 1
+
 
 def collect_staff() -> list:
     """주고받은 쪽지에 찍힌 `이름(내선)업무` 표기를 모아 사람마다 가장 최근 것 하나를 남긴다.

@@ -464,7 +464,7 @@ def once(mods=None, answer=None, read_screen=None, tell=print):
                 body = ("질문 내용을 «질문» 뒤에 이어서 써 주세요. 화면은 그림 «파일»로 첨부해 주셔야 읽을 수 있습니다.\n"
                         "예) 질문 접수 코드가 맞지 않다고 나와요")
             else:
-                approver = name == (order_guard.active_approver() or "")
+                approver = "".join(name.split()) == "".join((order_guard.active_approver() or "").split())
                 try:
                     body = (answer or ask)(question or "첨부한 화면에서 무엇을 해야 하나요?", screen, approver, before_talk(name, sent_at(msg)))
                     if body != FALLBACK:

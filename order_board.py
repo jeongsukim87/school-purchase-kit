@@ -302,7 +302,7 @@ def evaluate_stage(row, sheet_item, sheet_ok, guard_state):
             "step": 2,
             "tone": "warn",
             "badge": "② 서류 검토 · 반려",
-            "desc": "반려됨 — 이유를 접수 화면에서 확인해 주세요.",
+            "desc": "반려됨 — 쿨메신저 쪽지에서 이유를 확인하고, 서류를 고쳐 다시 접수해 주세요.",
             "is_paid": False,
             "needs_check": True,
         }
@@ -313,7 +313,7 @@ def evaluate_stage(row, sheet_item, sheet_ok, guard_state):
             "step": 2,
             "tone": "warn",
             "badge": "② 서류 검토 · 확인 필요",
-            "desc": "서류에 확인이 필요한 부분이 있어요 — 접수 화면에서 다시 올려 주세요.",
+            "desc": "결제 담당 선생님이 서류를 한 번 더 확인하고 있어요 — 다시 접수하지 말고 기다려 주세요.",
             "is_paid": False,
             "needs_check": True,
         }
@@ -351,9 +351,9 @@ def evaluate_stage(row, sheet_item, sheet_ok, guard_state):
             return {
                 "step": 4,
                 "tone": "progress",
-                "badge": "④ 결제 완료",
-                "desc": "접수함에서 처리가 끝났어요. 증빙 서류를 확인해 주세요.",
-                "is_paid": True,
+                "badge": "처리 끝남",
+                "desc": "접수함에서 처리가 끝난 건이에요. 이 컴퓨터에는 결제 기록이 없으니, 결제완료인지 반려인지는 접수 시트에서 확인해 주세요.",
+                "is_paid": False,
                 "needs_check": False,
             }
         return {

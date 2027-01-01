@@ -44,12 +44,13 @@ def clean(text, extra=()):
     return re.sub(r"\s+", " ", s).strip()[:600]
 
 
-def _approver():
+def _approvers():
     try:
         import order_guard
-        return order_guard._cfg().get("approver", "")
+        c = order_guard._cfg()
+        return sorted((c.get(k) or "" for k in ("approver", "approver2")), key=len, reverse=True)      # 긴 이름부터 가린다
     except Exception:
-        return ""
+        return []
 
 
 def _real_console():
@@ -65,7 +66,7 @@ def _real_console():
 
 def send(a):
     stage = a.단계 if a.단계 in STAGES else "기타"
-    text = clean(a.내용, [_approver()])
+    text = clean(a.내용, _approvers())
     if len(text) < 5:
         sys.exit("내용이 너무 짧습니다. 무엇이 어떻게 됐는지 한두 문장으로 적어 주세요.")
     print("\n보낼 내용 (개인정보는 가렸습니다)")

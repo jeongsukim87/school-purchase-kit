@@ -15,7 +15,6 @@ import json
 import re
 import os
 import shutil
-import ssl
 import sys
 import tempfile
 import urllib.request
@@ -23,6 +22,7 @@ from pathlib import Path
 
 import keyring
 
+import order_errors
 import order_guard
 import order_verify
 
@@ -44,12 +44,7 @@ def _cfg():
     return json.loads(CFG.read_text(encoding="utf-8"))["url"], keyring.get_password(SERVICE, KEYNAME)
 
 
-def _ctx():
-    # 파이썬 3.13 의 엄격 검사(VERIFY_X509_STRICT)는 보안 프로그램이 끼어 있는 PC 에서 «Missing Authority Key Identifier» 로 실패한다.
-    # 인증서 검증 자체는 그대로 켜 둔 채 이 엄격 검사만 끈다.
-    c = ssl.create_default_context()
-    c.verify_flags &= ~ssl.VERIFY_X509_STRICT
-    return c
+_ctx = order_errors.ssl_context
 
 
 def call(_timeout=120, **req):
@@ -80,12 +75,12 @@ def _seen():
 
 
 def _dup_check(num, no, r):
-    """같은 품의번호가 이미 다른 접수에서 검증통과했거나, 품의번호를 못 읽었으면 안내 문구를 돌려준다."""
+    """같은 품의번호가 이미 다른 접수에 있거나(반려된 건은 뺀다), 품의번호를 못 읽었으면 안내 문구를 돌려준다."""
     if not num:
         return "품의번호를 읽지 못했습니다 (같은 품의서가 두 번 올라왔는지 확인할 수 없음)"
     prev = _seen().get(_pk(num))
     if prev is not None and str(prev) != str(no):
-        return "같은 품의번호의 접수가 이미 검증통과했습니다 (중복 접수일 수 있음 — 이전 결제를 확인하세요)"
+        return "같은 품의번호의 접수가 이미 있습니다 (중복 접수일 수 있음 — 이전 결제를 확인하세요)"
     return ""
 
 
@@ -143,7 +138,7 @@ def setup():
     print("연결 확인 완료")
 
 
-def reject(no, reason):
+def reject(no, reason, unpaid=False):
     import order_report
     import order_teacher
     if not no or not reason:
@@ -157,10 +152,19 @@ def reject(no, reason):
     if not row or row["status"] not in ("접수", "검증통과", "확인필요"):
         print("접수·검증통과·확인필요 상태인 접수만 반려할 수 있습니다.")
         return 1
+    if unpaid:                 # 선생님이 쇼핑몰 주문내역에서 «결제 안 됨» 을 확인했다고 말한 건
+        for mall in ("11st", "auction"):
+            order_guard.clear_unpaid(no, mall)
+    busy = order_guard.drop_for_reject(no)      # 승인부터 거둔다 — 반려하는 사이에 결제가 시작되지 않게
+    if busy:
+        print("결제를 시작했거나 직접 결제로 넘긴 건이라 반려하지 않았습니다. 쇼핑몰 주문내역을 먼저 확인해 주세요.\n"
+              "결제되지 않은 것을 확인했으면 같은 명령 끝에 --결제안됨 을 붙여 다시 실행해 주세요.")
+        return 1
     call(action="status", no=no, status="반려", note=reason)
-    order_report.record_rejected(no)
-    order_guard.revoke(no)
-    order_guard.drop_approvals(no)
+    try:
+        order_report.record_rejected(no)
+    except Exception:
+        print("반려는 했지만 이 컴퓨터의 현황 기록은 고치지 못했습니다.")
     if SEEN.exists():          # 고쳐서 다시 접수하면 중복으로 잡히지 않게
         SEEN.write_text(json.dumps({k: v for k, v in _seen().items() if v != no}), encoding="utf-8")
     if order_teacher.enqueue(no, row.get("name"), "반려", [reason]):
@@ -177,7 +181,8 @@ def main(argv):
         if argv[:1] == ["setup"]:
             return setup()
         if argv[:1] == ["반려"]:
-            return reject(argv[1].strip() if len(argv) > 1 else "", " ".join(argv[2:]).strip())
+            words = [w for w in argv[1:] if w != "--결제안됨"]
+            return reject(words[0].strip() if words else "", " ".join(words[1:]).strip(), "--결제안됨" in argv)
         try:      # «조직도 사람만» 이 켜져 있으면 접수 화면의 명단도 최신으로 (실패해도 검증은 계속)
             import order_teacher
             if "--list" not in argv and order_guard._cfg().get("requester_mode") == "org":
@@ -232,17 +237,21 @@ def main(argv):
                         r["판정"] = order_verify.ROW_CHECK
                 status = {order_verify.ROW_OK: "검증통과", order_verify.ROW_CHECK: "확인필요",
                           order_verify.ROW_BAD: "반려"}[r["판정"]]
-                if status == "검증통과":
+                if status != "반려":               # «확인필요» 도 승인받아 결제할 수 있으니 함께 기억한다
                     _dup_remember(pu.get("품의번호"), x["no"])
                 try:                      # 현황 보고서용 기록 (개인정보 없음) — 실패해도 검증은 계속
                     import order_report
                     order_report.record(x["no"], r, pu, qu)
-                except Exception:
-                    pass
+                except Exception as e:
+                    print(f"  접수 {x['no']} — 이 컴퓨터의 현황 기록을 저장하지 못했습니다 (검증은 계속합니다. 결제하면 카드 사용 기록에는 다시 적힙니다).")
+                    import order_errors
+                    order_errors.record("검증", f"현황 기록 저장 실패: {type(e).__name__}")
                 note = "; ".join(r["반려사유"]) if status == "반려" else (
                     "확인: " + "; ".join(r["주의"])[:400] if r["주의"] else "")
-            except Exception:
+            except Exception as e:
                 status, note = "반려", "서류 파일을 읽지 못했습니다."
+                import order_errors
+                order_errors.record("검증", order_errors.describe(type(e), e, e.__traceback__))
             try:
                 call(action="status", no=x["no"], status=status, note=note)
             except Exception:

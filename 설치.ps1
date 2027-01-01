@@ -62,6 +62,11 @@ if (-not (Have node.exe) -and -not (Test-Path "$env:ProgramFiles\nodejs\node.exe
 }
 
 Step "6/6 쿨메신저 도구 확인"
+& $vp -c "import win32ui" 2>$null
+if ($LASTEXITCODE -ne 0 -and (Have winget)) {   # 새 컴퓨터에는 마이크로소프트 실행 부품(64비트)이 없을 때가 있다
+  Write-Host "마이크로소프트 실행 부품(Visual C++)을 설치합니다. 허용을 묻는 창이 뜨면 [예] 를 눌러 주세요."
+  winget install --id Microsoft.VCRedist.2015+.x64 -e --accept-package-agreements --accept-source-agreements
+}
 & $vp -X utf8 -c "import sys; sys.path.insert(0,'쿨메신저'); import coolmessenger_mcp; print('쿨메신저 도구 불러오기 OK')"
 if ($LASTEXITCODE -ne 0) { $ok = $false }
 
