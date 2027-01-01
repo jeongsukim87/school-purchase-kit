@@ -23,7 +23,7 @@ import order_teacher as teacher
 import order_testpdf
 import order_verify as verify
 
-ROOT = guard.CONFIG_DIR / "연습"
+ROOT = guard.practice_state_path().parent
 MALLS = {m["이름"]: k for k, m in account.MALLS.items()}
 # 11번가 화면이 달라지면 여기서 조정한다. 장바구니 행은 order_pay와 공유한다.
 SEARCH = "https://search.11st.co.kr/Search.tmall?kwd=3M 포스트잇 654"        # 옵션 없는 물품이 앞쪽에 나오는 검색어 (2026-12-30 실측)
@@ -71,6 +71,11 @@ def wait(check, seconds=600, interval=2, sleep=time.sleep):
 
 
 def widget(cmd):
+    if cmd != "접수함":
+        key = "approver2" if cmd == "제2담당자" else "approver"
+        check = lambda: guard._cfg()[key].strip()
+        if check():
+            return "됨"
     import tkinter as tk
     from order_widget import Widget
     root = tk.Tk()
@@ -80,7 +85,6 @@ def widget(cmd):
         check = collect.connected
     else:
         w.open_full(onboarding=True)
-        check = lambda: guard._cfg()["approver"].strip()
 
     def pause(seconds):
         root.after(int(seconds * 1000), root.quit)
@@ -161,7 +165,7 @@ def status():
     rows = [("설치", any(Path(c).is_file() for c in pay.CHROMES)), ("쿨메신저 도구", cool),
             ("접수함", collect.connected()), ("담당자", guard._cfg()["approver"].strip()),
             ("11번가 로그인", logged_now("11st")),
-            ("연습", read(ROOT / "상태.json").get("done") or any(read(f).get("done") for f in ROOT.parent.glob("연습백업/*/연습/상태.json"))),
+            ("연습", read(guard.practice_state_path()).get("done") or any(read(f).get("done") for f in ROOT.parent.glob("연습백업/*/연습/상태.json"))),
             ("첫 결제", paid)]
     return "\n".join(label + "\t" + ("됨" if ok else "안 됨") for label, ok in rows)
 
@@ -270,7 +274,7 @@ def save_quote(ctx, page):
 
 
 def cart(quote, address=None):
-    need(not (ROOT / "상태.json").exists(), "이전 연습을 먼저 정리하세요.")
+    need(not guard.practice_state_path().exists(), "이전 연습을 먼저 정리하세요.")
     pay.ensure_chrome()
     with sync_playwright() as p:
         ctx = browser(p)
@@ -332,12 +336,12 @@ def upload(name):
         msg = form.locator("#msg").filter(has_text="접수되었습니다.")
         msg.wait_for(timeout=120000)
         no = re.search(r"접수번호\s+(\d{6}-\d{3})\b", msg.inner_text()).group(1)
-        guard._write_json(ROOT / "상태.json", {"no": no})
+        guard._write_json(guard.practice_state_path(), {"no": no})
         br.close()
 
 
 def submit():
-    need(not (ROOT / "상태.json").exists(), "이미 연습 접수 기록이 있습니다. 먼저 연습정리를 확인하세요.")
+    need(not guard.practice_state_path().exists(), "이미 연습 접수 기록이 있습니다. 먼저 연습정리를 확인하세요.")
     name = guard._cfg()["approver"].strip()
     need(name, "결제 담당자를 먼저 저장하세요.")
     quote = ROOT / "견적서.pdf"
@@ -355,7 +359,7 @@ def submit():
 
 
 def practice_no():
-    no = read(ROOT / "상태.json").get("no", "")
+    no = read(guard.practice_state_path()).get("no", "")
     need(re.fullmatch(r"\d{6}-\d{3}", no), "연습접수를 먼저 해 주세요.")
     return no
 
@@ -374,6 +378,8 @@ def approval(no, amount, send):
         return "승인됨"
     if not notify.request(no, amount, send=send):
         raise Stop("승인 요청을 만들지 못했습니다. 담당자·한도와 쿨메신저를 확인하세요.")
+    if not send:
+        return "초안을 띄웠습니다. 받는 사람과 금액을 확인하세요. 창의 [보내기]는 누르지 말고 AI에게 «보내»라고 답하세요."
     cool = notify._cool_modules()[1]
     since = datetime.now() - timedelta(minutes=1)
 
@@ -401,13 +407,26 @@ def practice(order, send=False):
     confirm_files(no)
     result, doc, q = verify.verify(ROOT / "품의서.pdf", ROOT / "견적서.pdf")
     need(doc["품의명"] == "연습 물품 구입" and result["판정"] != verify.ROW_BAD, "연습 서류를 확인하세요.")
-    amount = q["총합계"]
+    amount = report.checked_amount(no, "11st")
+    unreadable = "주문서 금액을 확인하지 못했습니다. 11번가 로그인과 장바구니를 확인하고 연습승인을 다시 해 주세요."
     if not order:
         if row["status"] == "접수":
             status = "검증통과" if result["판정"] == verify.ROW_OK else "확인필요"
             collect.call(action="status", no=no, status=status, note="연습", practice=True)
         report.record(no, result, doc, q)
+        if not amount or (not send and not guard.peek_approval(no, amount, "11st")):
+            with pay.checkout_lock() as free:
+                need(free, "다른 주문서 작업을 먼저 마쳐 주세요.")
+                started = datetime.now()
+                try:
+                    code = pay.prepare(str(ROOT / "견적서.pdf"), None, doc["품의금액"], practice=True, no=no)
+                except (Exception, SystemExit):
+                    raise Stop(unreadable) from None
+                need(code == 0, unreadable)
+                amount = report.checked_amount(no, "11st", since=started)
+        need(amount, unreadable)
         return approval(no, amount, send)
+    need(amount, unreadable)
     need(guard.peek_approval(no, amount, "11st"), "연습승인을 먼저 해 주세요.")
     with pay.checkout_lock() as free:
         need(free, "다른 주문서 작업을 먼저 마쳐 주세요.")
@@ -415,7 +434,8 @@ def practice(order, send=False):
              "주문서 준비를 멈췄습니다. 장바구니와 승인 금액을 확인하세요.")
         res = checkout.checkout(no, amount, guard._cfg()["pay_mode"], real=False)
         need(res["결과"] == "연습 완료", "주문서와 승인 금액을 확인하세요.")
-        guard._write_json(ROOT / "상태.json", {"no": no, "done": True})
+        guard.drop_approvals(no)
+        guard._write_json(guard.practice_state_path(), {"no": no, "done": True})
     return "연습 완료 · 결제하지 않았습니다."
 
 
@@ -456,7 +476,7 @@ def run(args):
     match args:
         case ["상태"]:
             return status()
-        case ["담당자" | "접수함"]:
+        case ["담당자" | "제2담당자" | "접수함"]:
             return widget(args[0])
         case ["로그인", mall] if mall in MALLS:
             return login(MALLS[mall])
@@ -520,6 +540,8 @@ def selftest():
             except Stop:
                 pass
             cfg, approvals = guard._paths()
+            with patch.object(guard, "_cfg", return_value=dict(approver="A", approver2="B")), patch("tkinter.Tk") as tk:
+                assert run(["담당자"]) == run(["제2담당자"]) == "됨" and not tk.called
             rows = [dict(id=i, prd=p, price=c, qty=1) for i, p, c in (("a", "1", 500), ("b", "1", 100), ("c", "2", 900), ("d", "3", 700))]
             assert choose(rows)["id"] == "d" and choose(rows, "2")["id"] == "c" and choose(rows, "9")["id"] == "d"
             for k in ("진짜결제허용", "자동결제", "결제방식", "담당자", "allow_real_pay", "auto_pay", "pay_mode", "approver"):
@@ -537,15 +559,79 @@ def selftest():
             for filename in ("품의서.pdf", "견적서.pdf"):
                 (root / filename).write_bytes(b"")
             fake.return_value = {"data": "", "list": [{"no": no, "status": "검증통과"}]}
-            docs = ({"판정": verify.ROW_OK}, {"품의명": "연습 물품 구입", "품의금액": 100}, {"총합계": 100})
+            import order_pay_auction as auction
+            assert not auction.option_notes([{"options": ["a"]}])
+            assert "옵션별 수량" in auction.option_notes([{"options": ["a", "b"]}])[0]
+            with (patch.object(pay, "ensure_chrome"), patch.object(checkout, "sync_playwright") as browser,
+                  patch.object(checkout, "_page_total", return_value=100)):
+                assert "연습 접수" in checkout.checkout(no, 100, "manual", True)["결과"] and not browser.called
+                page = Mock(url="pay/Order")
+                page.evaluate.return_value = None
+                browser.return_value.__enter__.return_value.chromium.connect_over_cdp.return_value.contexts = [Mock(pages=[page])]
+                assert "확인할 수 없어" in checkout.checkout(other, 100, "manual", True, unattended=True)["결과"]
+                assert checkout.checkout(other, 100, "manual", False)["결과"] == "연습 완료"
+                page.evaluate.return_value = no
+                assert "다른 접수" in checkout.checkout(other, 100, "manual", False)["결과"]
+                assert "다른 접수" in checkout.checkout(other, 100, "manual", True)["결과"]
+            docs = ({"판정": verify.ROW_OK, "주의": [], "반려사유": []},
+                    {"품의명": "연습 물품 구입", "품의금액": 100}, {"총합계": 100, "줄": [{}]})
             with (patch.object(verify, "verify", return_value=docs), patch.object(guard, "peek_approval") as approved,
+                  patch.object(notify, "request", return_value=True) as request, patch.object(notify, "_cool_modules") as cool,
+                  patch.object(guard, "drop_approvals", wraps=guard.drop_approvals) as drop,
                   patch.object(pay, "prepare", return_value=0) as prepare,
                   patch.object(checkout, "checkout", return_value={"결과": "연습 완료"}) as dry):
                 approved.return_value = False
-                assert main(["연습주문서"]) == 1 and not prepare.called and not dry.called
+                assert main(["연습승인"]) == 1 and not request.called
+                prepare.reset_mock()
+
+                def read_total(*args, practice=False, no=None):
+                    if practice:
+                        report.record_checked(no, "11st", 90)
+                    return 0
+
+                prepare.side_effect = read_total
+                assert "초안" in run(["연습승인"]) and not cool.called and not request.call_args.kwargs["send"]
+                request.assert_called_once_with(no, 90, send=False)
+                assert main(["연습주문서"]) == 1 and not dry.called
+                with patch.dict(globals(), wait=Mock()):
+                    assert run(["연습승인", "--보내기"]) == "승인됨"
+                request.assert_called_with(no, 90, send=True)
                 approved.return_value = True
+                assert run(["연습승인"]) == "승인됨" and request.call_count == 2 and not drop.called
+                prepare.assert_called_once_with(str(root / "견적서.pdf"), None, 100, practice=True, no=no)
                 assert main(["연습주문서"]) == 0 and dry.call_args.kwargs["real"] is False
+                assert dry.call_args.args[:2] == (no, 90)
+                drop.assert_called_once_with(no)
                 assert read(state)["done"]
+            with (patch.object(teacher, "enqueue", return_value=True) as enqueue, patch.object(guard, "revoke") as revoke,
+                  patch.object(guard, "drop_approvals") as drop):
+                fake.reset_mock()
+                collect._dup_remember("시험", no)
+                assert collect.main(["반려", no, " "]) == 1
+                assert not fake.called
+                with patch.object(guard, "mall_done_set", return_value={"11st"}):
+                    assert collect.main(["반려", no, "시험"]) == 1 and not enqueue.called
+                assert report.record_pay(no, "11st", "주문서준비", 90)
+                assert collect.main(["반려", no, "시험"]) == 0
+                row = report._read()[no]
+                assert row["verdict"] == "반려" and not row.get("pay")
+                fake.assert_called_with(action="status", no=no, status="반려", note="시험")
+                enqueue.assert_called_once_with(no, None, "반려", ["시험"])
+                revoke.assert_called_once_with(no)
+                assert not collect._seen()               # 반려한 품의서는 고쳐 다시 접수해도 중복이 아니다
+                drop.assert_called_once_with(no)
+                assert report.record_pay(no, "11st", "결제완료", 100)
+                fake.reset_mock()
+                assert collect.main(["반려", no, "시험"]) == 1
+                assert fake.call_count == 1 and enqueue.call_count == 1 and "RESULT_JSON" not in out.getvalue()
+            with (patch.object(sys, "argv", ["시험", no, "--연습", "--연락처없이"]),
+                  patch.object(verify, "parse_punui", return_value={"품의금액": 300}),
+                  patch.object(pay, "prepare") as first, patch.object(auction, "prepare") as second):
+                pay._main()
+                assert first.call_args.args[2] == 300
+                sys.argv.pop()
+                auction.main()
+                assert second.call_args.args[1] == 200
             assert main(["연습정리", "--진행"]) == 0 and not root.exists()
             assert fake.call_args.kwargs["status"] == "반려"
             assert next((base / "연습백업").glob("*/연습/상태.json")).is_file()

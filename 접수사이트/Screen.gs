@@ -262,6 +262,19 @@ function checkXls(f, label) {
   if (f.size > MAX) throw new Error(label + ' 파일이 10MB 를 넘습니다.');
   if (!/\.xls$/i.test(f.name)) throw new Error(label + ' 는 옥션에서 저장한 엑셀(.xls) 파일이어야 합니다.');
 }
+var rid = '', lastSubmission = null;
+function newRid() {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  var bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  var hex = '';
+  for (var i = 0; i < bytes.length; i++) {
+    if (i === 4 || i === 6 || i === 8 || i === 10) hex += '-';
+    hex += ('0' + bytes[i].toString(16)).slice(-2);
+  }
+  return hex;
+}
 function updateFileName(input) {
   var file = input.files[0];
   var name = document.getElementById(input.id + '-filename');
@@ -290,9 +303,18 @@ async function send() {
     if (!f2 && !f3) throw new Error('견적서를 하나 이상 골라 주세요. (11번가 PDF 또는 옥션 엑셀)');
     if (f2) check(f2, '11번가 견적서'); if (f3) checkXls(f3, '옥션 견적서');
     btn.disabled = true; btn.textContent = '올리는 중…';
-    var data = { code: code, name: name, phone: phone, punui: { data: await readB64(f1) }, quote: f2 ? { data: await readB64(f2) } : null, quote2: f3 ? { data: await readB64(f3) } : null };
+    var punui = await readB64(f1), quote = f2 ? await readB64(f2) : null, quote2 = f3 ? await readB64(f3) : null;
+    var current = [name, phone, punui, quote, quote2];
+    if (!lastSubmission || current.some(function (v, i) { return v !== lastSubmission[i]; })) {
+      rid = newRid();
+      lastSubmission = current;
+    }
+    var data = { rid: rid, code: code, name: name, phone: phone, punui: { data: punui },
+                 quote: f2 ? { data: quote } : null, quote2: f3 ? { data: quote2 } : null };
     google.script.run
       .withSuccessHandler(function (r) {
+        rid = '';
+        lastSubmission = null;
         try { localStorage.setItem('orderCode', code); localStorage.setItem('orderName', name); localStorage.setItem('orderPhone', phone); } catch (e) {}
         show('접수되었습니다. 접수번호 ' + r.no + ' — 결제 담당 선생님이 확인 후 결제합니다. 결과는 «' + name + '» 선생님의 쿨메신저로 알려 드립니다. 이름이 다르면 다시 접수해 주세요.', true);
         document.getElementById('punui').value = ''; document.getElementById('quote').value = ''; document.getElementById('quote2').value = '';

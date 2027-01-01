@@ -98,6 +98,29 @@ PAY_STAGES = ["주문서준비", "결제완료", "서류발송"]       # 쇼핑�
 MALL_NAMES = {"11st": "11번가", "auction": "옥션"}
 
 
+def record_rejected(no):
+    with _ledger_lock():
+        rows = _read()
+        row = rows.get(str(no))
+        if row is None:
+            return
+        row["verdict"] = "반려"
+        if "pay" in row:
+            row["pay"] = {m: p for m, p in row["pay"].items() if p.get("stage") != "주문서준비"}
+        _write(rows)
+
+
+def paid_elsewhere(no, mall):
+    """이 접수에서 다른 쇼핑몰에 이미 결제한 금액."""
+    try:
+        pay = _read().get(str(no), {}).get("pay", {})
+        return sum(int(p.get("amount") or 0) for m, p in pay.items()
+                   if MALL_NAMES.get(m, m) != MALL_NAMES.get(mall, mall)
+                   and p.get("stage") in ("결제완료", "서류발송"))
+    except Exception:
+        return 0
+
+
 def record_pay(no, mall, stage, amount=None, now=None, fallback=False):
     """결제 단계를 접수 기록에 덧붙인다 (쇼핑몰별, 뒤로 가지 않는다). 접수 기록이 없으면 새로 만들지 않고 건너뛴다.
     적는 것: 단계 · 금액 · 시각 뿐 — 주문번호·카드·이름은 적지 않는다. 부르는 쪽에서 try 로 감싼다.
@@ -148,6 +171,14 @@ def _read_checked():
         return data if isinstance(data, dict) else {}
     except Exception:
         return {}
+
+
+def checked_amount(no, mall, since=None):
+    entry = _read_checked().get(str(no), {}).get(MALL_NAMES.get(mall, mall), {})
+    if since and entry.get("at", "") < since.strftime("%Y-%m-%d %H:%M:%S"):
+        return None
+    amount = entry.get("amount")
+    return amount if isinstance(amount, int) and amount > 0 else None
 
 
 def candidates(rows, open_status=None, now=None):
@@ -269,9 +300,11 @@ def selftest():
         p = _read()["261201-001"]["pay"]["11번가"]
         assert p["stage"] == "서류발송" and p["amount"] == 30000 and p["paid_at"] == "2026-12-01 10:05", p
         record_pay("261201-001", "auction", "주문서준비", 60000)
+        assert paid_elsewhere("261201-001", "11st") == 0 and paid_elsewhere("261201-001", "auction") == 30000
         rep = build(list(_read().values()), "2026-12")
         assert rep["결제건수"] == 1 and rep["결제총액"] == 30000 and rep["품의초과"] == [], rep   # 주문서 준비 금액은 초과 검사에 넣지 않는다
         record_pay("261201-001", "auction", "결제완료", 99999, fallback=True)            # 이미 적힌 주문서 금액(60000)이 짐작값에 밀리지 않는다
+        assert paid_elsewhere("261201-001", "11st") == 60000 and paid_elsewhere("261202-001", "11st") == 0
         assert _read()["261201-001"]["pay"]["옥션"]["amount"] == 60000
         record_pay("261201-001", "auction", "서류발송", 12345)                              # 서류발송은 금액을 바꾸지 않는다
         assert _read()["261201-001"]["pay"]["옥션"]["amount"] == 60000

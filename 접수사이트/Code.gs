@@ -157,6 +157,9 @@ function submitOrder(form) {
       cache.put('fails', String(Number(cache.get('fails') || 0) + 1), 600);   // 10분 안에 10번 틀리면 잠깐 막는다
       throw new Error('접수 코드가 맞지 않습니다. 결제 담당 선생님께 코드를 확인해 주세요.');
     }
+    var rid = typeof form.rid === 'string' && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(form.rid) ? form.rid : '';
+    var saved = rid && cache.get('rid:' + rid);
+    if (saved) return { no: saved };
     _checkName(ssheet, name);   // 접수 코드를 맞게 넣은 사람에게만 이름 검사 결과를 보여 준다
     var sh = ssheet.getSheetByName('접수');
     var rows = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, COL.TIME).getValues() : [];
@@ -177,6 +180,7 @@ function submitOrder(form) {
 
     if (sh.getRange(1, COL.QUOTE2).getValue() !== HEADERS[COL.QUOTE2 - 1]) sh.getRange(1, COL.QUOTE2).setValue(HEADERS[COL.QUOTE2 - 1]).setFontWeight('bold');
     sh.appendRow([no, new Date(), _safe(name), "'" + phone, f1, f2, '접수', '', '', f3]);
+    if (rid) cache.put('rid:' + rid, no, 21600);   // 응답이 끊겨도 6시간 동안 같은 번호
     return { no: no };
   } finally {
     lock.releaseLock();

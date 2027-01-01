@@ -30,6 +30,10 @@ MAX_WRONG = 3
 LOCK_TIMEOUT = 5
 
 
+def practice_state_path():
+    return CONFIG_DIR / "연습" / "상태.json"
+
+
 def _paths():
     d = CONFIG_DIR
     return d / "order_guard.json", d / "order_guard_state.json"
@@ -107,10 +111,12 @@ def _load(now=None):
     s = {"pending": {}, "approved": [], "done_malls": {}}
     if p.exists():
         s.update(json.loads(p.read_text(encoding="utf-8")))
-    cut = ((now or datetime.now()) - timedelta(days=7)).isoformat()
+    now = now or datetime.now()
+    cut = (now - timedelta(days=7)).isoformat()
     s["pending"] = {k: v for k, v in s["pending"].items() if v["created_iso"] >= cut}
     s["approved"] = [a for a in s["approved"] if (a.get("consumed_iso") or a["time_iso"]) >= cut]
-    done = {k: {m: t for m, t in v.items() if t >= cut} for k, v in s["done_malls"].items()}
+    done_cut = (now - timedelta(days=90)).isoformat()
+    done = {k: {m: t for m, t in v.items() if t >= done_cut} for k, v in s["done_malls"].items()}
     s["done_malls"] = {k: v for k, v in done.items() if v}
     return s
 
@@ -154,7 +160,9 @@ def _new_request(no, amount, mall, now):
     p = s["pending"].get(no)
     if p and not p["used"] and now.isoformat() <= p["expires_iso"] and p.get("mall", "11st") != mall:
         return {"error": "같은 접수의 다른 쇼핑몰 승인을 기다리는 중입니다"}
-    e = _limit_error(c, amount, *_today(s, now, c["code_ttl_minutes"]))
+    limits = s.copy()  # 새 승인이 나기 전까지 기존 승인은 남긴다.
+    _drop_unused(limits, no, mall)
+    e = _limit_error(c, amount, *_today(limits, now, c["code_ttl_minutes"]))
     if e:
         return {"error": e}
     code = f"{secrets.randbelow(10000):04d}"
@@ -214,6 +222,7 @@ def _verify_approval(sender, text, now, sent=None):
             msg += " — 3회 틀려 이 건의 승인이 무효가 되었습니다"
         _save(s)
         return no_(msg)
+    _drop_unused(s, no, p.get("mall", "11st"))
     e = _limit_error(c, p["amount"], *_today(s, now, c["code_ttl_minutes"]))
     if e:
         return no_(e)
@@ -299,6 +308,18 @@ def approved_mall(no):
         return next((x.get("mall", "11st") for x in reversed(_load()["approved"]) if x["no"] == no), None)
 
 
+def _drop_unused(s, no, mall=None):
+    s["approved"] = [a for a in s["approved"] if a.get("consumed") or a["no"] != no
+                     or (mall is not None and a.get("mall", "11st") != mall)]
+
+
+def drop_approvals(no):
+    with _state_lock():
+        s = _load()
+        _drop_unused(s, no)
+        _save(s)
+
+
 def revoke(no):
     with _state_lock():
         s = _load()
@@ -341,8 +362,10 @@ def mall_done_set(no):
 def status(now=None):
     with _state_lock():
         now = now or datetime.now()
-        n, total = _today(_load(now), now, _cfg()["code_ttl_minutes"])
-    return {"오늘_승인건수": n, "오늘_승인합계": total}
+        s, c = _load(now), _cfg()
+        n, total = _today(s, now, c["code_ttl_minutes"])
+        unused = sum(1 for _ in _valid_approvals(s, c, now, None))
+    return {"오늘_승인건수": n, "오늘_승인합계": total, "미사용_유효승인건수": unused}
 
 
 def _selftest():
@@ -462,10 +485,22 @@ def _run_selftest():
     chk("바뀐 하루 한도 적용", not consume_approval(no, 1000, "auction"))
     save_cfg({})
     chk("같은 쇼핑몰의 승인 사용", consume_approval(no, 1000, "auction"))
+    save_cfg({"approver": "담당자A", "max_orders_per_day": 3, "max_amount_per_day": 3000})
+    for count, mall in enumerate(("11st", "auction", "auction")):
+        r = ask(no, 1000, mall=mall)
+        assert status()["미사용_유효승인건수"] == count
+        assert verify_approval(active_approver(), f"진행 {no} {r['code']} 1000")["ok"]
+    chk("재승인은 한 번만 사용", consume_approval(no, 1000, "auction")
+        and not consume_approval(no, 1000, "auction") and peek_approval(no, 1000, "11st"))
+    drop_approvals(no)
+    chk("안 쓴 승인만 정리", latest_approval() is None and len(_load()["approved"]) == 2)
     mark_mall_done(no, "auction")
     mark_mall_done(no, "11st")
     chk("몰별 완료 기록 보존 및 정리", mall_done_set(no) == {"auction", "11st"}
-        and not _load(datetime.now() + timedelta(days=8))["done_malls"])
+        and _load(datetime.now() + timedelta(days=89))["done_malls"].get(no)
+        and not _load(datetime.now() + timedelta(days=91))["done_malls"])
+    later = _load(datetime.now() + timedelta(days=8))
+    chk("승인과 요청은 7일만 보관", not later["pending"] and not later["approved"])
     reset(max_orders_per_day=1)
     midnight = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
     before, after = midnight - timedelta(minutes=5), midnight + timedelta(minutes=5)
@@ -516,4 +551,8 @@ if __name__ == "__main__":
         sys.exit(0 if _selftest() else 1)
     c = _cfg()
     print(json.dumps({**status(), "진짜결제허용": bool(c["allow_real_pay"]), "자동결제": bool(c["auto_pay"]),
+                      "결제방식": "직접 입력" if c["pay_mode"] == "manual" else "자동 입력",
+                      "건당한도": c["max_amount_per_order"], "하루합계한도": c["max_amount_per_day"],
+                      "하루건수한도": c["max_orders_per_day"], "자리비움": bool(c["approver_away"]),
+                      "제2담당자설정됨": bool((c["approver2"] or "").strip()),
                       "일시정지": bool(c["paused"]), "결제담당자설정됨": bool(c["approver"])}, ensure_ascii=False))

@@ -641,6 +641,10 @@ def selftest():
             key = posts[0]["key"]
             assert len(key) == 32 and key in uploads[0]["FirstKey"]
             assert len(uploads) == 2 and "FirstKey" not in uploads[-1] and FIRST not in store
+            screen, code = uploads[-1]["Screen"], uploads[-1]["Code"]
+            assert "crypto.randomUUID()" in screen and "crypto.getRandomValues(" in screen
+            assert "v !== lastSubmission[i]" in screen and "rid = newRid()" in screen and "rid: rid" in screen
+            assert code.index("cache.get('rid:'") < code.index("sh.appendRow([no") < code.index("cache.put('rid:' + rid, no, 21600)")
             assert fake.CFG.read_text() == url
             run("만들기", True)
             assert len(uploads) == 2

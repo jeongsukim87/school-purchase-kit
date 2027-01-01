@@ -75,6 +75,12 @@ def match_rows(quote_lines, rows):
     return picked, problems
 
 
+def option_notes(picked):
+    if any(len(r["options"]) >= 2 for r in picked):
+        return ["옵션이 여러 개인 물품이 있습니다 — 옵션별 수량을 화면에서 확인해 주세요"]
+    return []
+
+
 def logged_in(page):
     try:
         return "signin" not in page.url and page.evaluate(r"() => [...document.querySelectorAll('input[type=checkbox]')].some(c => /^[A-Z]\d{8,}$/.test(c.id))")
@@ -133,11 +139,11 @@ def prepare(quote_xls, cap, practice, no=None, go_pay=False, mode="manual", real
             page.wait_for_selector(".total-amount", timeout=30000)
             page.wait_for_timeout(2000)            # 쿠폰 자동 적용이 끝나길 기다린다
             total = int(re.sub(r"[^0-9]", "", page.locator(".total-amount").first.inner_text()))
-            notes = []
+            notes = option_notes(picked)
             if q["총합계"] is not None and total != q["총합계"]:
                 notes.append(f"주문서 금액 {total:,}원 ≠ 견적서 총합계 {q['총합계']:,}원 (쿠폰 자동 적용으로 달라질 수 있음)")
             if cap is not None and total > cap:
-                print(f"✗ 주문서 금액 {total:,}원이 품의금액 {cap:,}원을 넘습니다. 멈춥니다 (결제하지 마세요)")
+                print(f"✗ 주문서 금액 {total:,}원이 쓸 수 있는 품의금액 {cap:,}원을 넘습니다. 멈춥니다 (결제하지 마세요)")
                 return 1
             if practice:
                 if no:
@@ -239,6 +245,9 @@ def main():
             sys.exit("이 접수에는 옥션 견적서가 없습니다.")
         pp.write_bytes(base64.b64decode(order_collect.call(action="file", no=no, kind="punui")["data"]))
         cap = (lambda d: d["품의금액"] or d["합계"])(order_verify.parse_punui(str(pp)))
+        if cap is not None:
+            import order_report
+            cap -= order_report.paid_elsewhere(no, "auction")
         with order_pay.checkout_lock() as free:
             if not free:
                 print(order_pay.BUSY)

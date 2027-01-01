@@ -250,7 +250,7 @@ def prepare(quote_pdf, phone, cap, practice=False, no=None):
             if q["총합계"] is not None and total != q["총합계"]:
                 notes.append(f"주문서 금액 {total:,}원 ≠ 견적서 총합계 {q['총합계']:,}원")
             if cap is not None and total > cap:
-                print(f"✗ 주문서 금액 {total:,}원이 품의금액 {cap:,}원을 넘습니다. 멈춥니다 (결제하지 마세요)")
+                print(f"✗ 주문서 금액 {total:,}원이 쓸 수 있는 품의금액 {cap:,}원을 넘습니다. 멈춥니다 (결제하지 마세요)")
                 return 1
             if practice:
                 if no:
@@ -342,6 +342,9 @@ def _main():
         qp.write_bytes(base64.b64decode(order_collect.call(action="file", no=no, kind="quote")["data"]))
         pp.write_bytes(base64.b64decode(order_collect.call(action="file", no=no, kind="punui")["data"]))
         cap = (lambda d: d["품의금액"] or d["합계"])(order_verify.parse_punui(str(pp)))
+        if cap is not None:
+            import order_report
+            cap -= order_report.paid_elsewhere(no, "11st")
         return prepare(str(qp), None if a.연락처없이 else item["phone"], cap, a.연습, no)
     finally:
         import shutil

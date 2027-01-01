@@ -18,6 +18,7 @@ import shutil
 import subprocess
 import sys
 import time
+from copy import deepcopy
 from datetime import datetime
 from pathlib import Path
 
@@ -61,6 +62,24 @@ def cfg():
 def save_cfg(c):
     CFG.parent.mkdir(parents=True, exist_ok=True)
     CFG.write_text(json.dumps(c, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def inbox_link(timeout=10):
+    c = cfg()
+    cached = c["link"].strip()
+    try:
+        import order_collect
+        if not order_collect.connected():
+            return cached
+        link = order_collect.call(action="link", _timeout=timeout).get("url", "").strip()
+    except (Exception, SystemExit):
+        return cached
+    if link and link != cached:
+        try:
+            save_cfg({**c, "link": link})
+        except OSError:
+            pass
+    return link or cached
 
 
 def intro_text(link=""):
@@ -373,9 +392,39 @@ def send(cm, to, title, body, draft=False):
     return isinstance(res, str) and res.startswith(want) and "실패" not in res
 
 
+_failed_hwnd = None
+_waiting = False
+
+
+def _send_dialog(cm):
+    if hasattr(cm, "get_send_dialog") and hasattr(cm, "find_coolmessenger_pid"):
+        return cm.get_send_dialog(cm.find_coolmessenger_pid())
+
+
+def _busy(cm, tell):
+    global _waiting, _failed_hwnd
+    hwnd = _send_dialog(cm)
+    if hwnd and hwnd != _failed_hwnd:
+        if not _waiting:
+            tell("쿨메신저 전송 창이 열려 있어 기다립니다. 그 창을 보내거나 닫으면 이어서 답합니다.")
+        _waiting = True
+        return True
+    _waiting = False
+    if not hwnd:
+        _failed_hwnd = None
+    return False
+
+
 def once(mods=None, answer=None, read_screen=None, tell=print):
     """새 쪽지를 한 번 확인해 답한다. 답을 보낸 건수를 돌려준다."""
+    global _failed_hwnd
     cm, cool = mods or _modules()
+    if _failed_hwnd:
+        try:
+            if not _send_dialog(cm):
+                _failed_hwnd = None
+        except (Exception, SystemExit):
+            pass
     state = _state()
     if "last_key" not in state:                       # 처음 켠 때: 이미 와 있던 쪽지에는 답하지 않는다
         msgs = cool.fetch(limit=2000)
@@ -384,12 +433,17 @@ def once(mods=None, answer=None, read_screen=None, tell=print):
         return 0
     done = 0
     for msg in cool.fetch(after_key=state["last_key"], limit=2000):
-        state["last_key"] = max(state["last_key"], msg["key"])
         kind, question = classify(msg)
         if not kind or too_old(msg):
+            state["last_key"] = max(state["last_key"], msg["key"])
             _save_state(state)
             continue
+        if _busy(cm, tell):
+            break
+        previous = deepcopy(state)
+        state["last_key"] = max(state["last_key"], msg["key"])
         name = msg["sender"]["name"]
+        conversation = None
         ok = allowed(state, name)
         _save_state(state)                            # 답하기 전에 적는다 — 중간에 멈춰도 두 번 답하지 않는다
         if not ok:
@@ -400,7 +454,7 @@ def once(mods=None, answer=None, read_screen=None, tell=print):
             tell("보낸 사람 이름으로는 답장을 보낼 수 없습니다 (그룹 이름과 같음).")
             continue
         if kind == "사용법":
-            body = intro_text(cfg()["link"])
+            body = intro_text(inbox_link())
         else:
             screen = read_screen(msg, cool) if read_screen else screen_text(msg, cool, cm)
             if not question and not screen and msg.get("attachments"):
@@ -414,20 +468,37 @@ def once(mods=None, answer=None, read_screen=None, tell=print):
                 try:
                     body = (answer or ask)(question or "첨부한 화면에서 무엇을 해야 하나요?", screen, approver, before_talk(name, sent_at(msg)))
                     if body != FALLBACK:
-                        RECENT[name] = (sent_at(msg), question or "(화면 캡처만 보냄)", body)
+                        conversation = (sent_at(msg), question or "(화면 캡처만 보냄)", body)
                 except NeedLogin:
+                    _save_state(previous)
                     raise
                 except Exception as e:
                     order_errors.record("기타", "도우미 답 만들기 실패: " + type(e).__name__)
                     body = FALLBACK
-                body = put_link(body, cfg()["link"])
+                if LINK_MARK in body:
+                    body = put_link(body, inbox_link())
                 if msg.get("attachments") and not screen:
                     body += "\n\n※ 첨부하신 파일은 읽지 못했습니다. 화면은 그림 파일만 첨부해 주세요."
                 body += "\n\n— AI가 만든 답이라 틀릴 수 있습니다. 더 물으시려면 앞에 «질문» 을 붙여 주세요."
+        try:
+            busy = _busy(cm, tell)          # 답을 만드는 동안 연 초안도 지킨다
+        except (Exception, SystemExit):
+            _save_state(previous)
+            raise
+        if busy:
+            _save_state(previous)
+            break
+        if conversation:
+            RECENT[name] = conversation
         if send(cm, name, TITLE, body):
+            _failed_hwnd = None
             done += 1
             tell(f"✓ {datetime.now():%H:%M} 답장 1건 보냄 ({kind})")
         else:
+            try:
+                _failed_hwnd = _send_dialog(cm)
+            except (Exception, SystemExit):
+                _failed_hwnd = None
             tell("✗ 답장을 보내지 못했습니다. 쿨메신저가 켜져 있고 로그인했는지 확인해 주세요. 잘못하신 게 아닙니다.")
             order_errors.record("기타", "도우미 답장 전송 실패")
     return done
@@ -496,7 +567,7 @@ def send_intro(names, mods=None, tell=print):
     """이름을 댄 사람에게 사용법 쪽지. «전체» 는 작성만 하고 사람이 [보내기] 를 누른다."""
     cm = (mods or _modules())[0]
     import order_teacher
-    body = intro_text(cfg()["link"])
+    body = intro_text(inbox_link())
     failed = 0
     for n in names:
         n = n.strip()
@@ -544,6 +615,7 @@ def main(argv):
 
 def selftest():
     import tempfile
+    from unittest.mock import Mock, patch
     global CFG, STATE, WORK, AGY_HOME
     d = Path(tempfile.mkdtemp())
     keep = (CFG, STATE, WORK, AGY_HOME, order_guard.CONFIG_DIR)
@@ -602,20 +674,66 @@ def selftest():
             fake = lambda q, screen, approver, before: "답: " + q + (LINK_MARK if "링크" in q else "") + ("/이어서" if before else "")
             assert once((cm, cool), fake, lambda *a: "", log.append) == 0 and not cm.sent     # 처음엔 예전 쪽지에 답하지 않는다
             cool.msgs += [m(2, "질문 접수 방법"), m(3, "진행 1 2222 3000"), m(4, "사용법", "이교사"), m(5, "질문", "박교사")]
-            assert once((cm, cool), fake, lambda *a: "", log.append) == 3
+            with (patch("order_collect.connected", return_value=True),
+                  patch("order_collect.call", return_value={"url": "https://example.test/exec"}) as link):
+                assert once((cm, cool), fake, lambda *a: "", log.append) == 3
+                assert cfg()["link"] == "https://example.test/exec"
+                link.return_value = {"url": "https://example.test/new"}
+                assert inbox_link(timeout=2) == cfg()["link"] == "https://example.test/new"
+                link.side_effect = OSError
+                assert inbox_link() == "https://example.test/new"
             assert [x[0] for x in cm.sent] == ["김교사", "이교사", "박교사"]
             assert cm.sent[0][1].startswith("답: 접수 방법") and NAME in cm.sent[1][1] and "예)" in cm.sent[2][1]
             assert once((cm, cool), fake, lambda *a: "", log.append) == 0                    # 같은 쪽지에 두 번 답하지 않는다
             save_cfg({**DEFAULTS, "link": "https://example.test/exec"})
             cool.msgs += [m(6, "질문 링크 주세요")]
-            assert once((cm, cool), fake, lambda *a: "", log.append) == 1
+            with patch("order_collect.connected", return_value=False), patch("order_collect.call") as link:
+                assert once((cm, cool), fake, lambda *a: "", log.append) == 1 and not link.called
             assert "/이어서" in cm.sent[-1][1] and "https://example.test/exec" in cm.sent[-1][1]       # 앞 이야기를 잇고, 링크를 붙인다
             cool.msgs += [m(10 + i, "질문 또", "최교사") for i in range(8)]
             assert once((cm, cool), fake, lambda *a: "", log.append) == 5                    # 한 사람 10분 5번
             cm.sent.clear()
-            assert send_intro(["김교사", "교무부"], (cm, cool), log.append) == 1 and [x[0] for x in cm.sent] == ["김교사"]
-            cm.sent.clear()
-            assert send_intro(["전체"], (cm, cool), log.append) == 0 and cm.sent[0][2] is False  # 전체는 작성만
+            with patch("order_collect.connected", return_value=False):
+                assert send_intro(["김교사", "교무부"], (cm, cool), log.append) == 1 and [x[0] for x in cm.sent] == ["김교사"]
+                cm.sent.clear()
+                assert send_intro(["전체"], (cm, cool), log.append) == 0 and cm.sent[0][2] is False  # 전체는 작성만
+            cool.msgs.append(m(20, "질문 다시"))
+            previous = _state()
+            try:
+                once((cm, cool), Mock(side_effect=NeedLogin), lambda *a: "", log.append)
+                raise AssertionError
+            except NeedLogin:
+                assert _state() == previous
+            cm.find_coolmessenger_pid = lambda: 1
+            cm.get_send_dialog = lambda pid: cm.hwnd
+            cm.hwnd = 2
+            check = lambda: once((cm, cool), fake, lambda *a: "", log.append)
+            n = len(log)
+            assert check() == check() == 0 and _state() == previous and len(log) == n + 1
+            cm.hwnd = None
+            with patch.object(cm, "get_send_dialog", side_effect=[None, SystemExit]):
+                try:
+                    check()
+                    raise AssertionError
+                except SystemExit:
+                    assert _state() == previous
+            assert check() == 1 and _state()["last_key"] == 20
+            cool.msgs.append(m(21, "질문 실패"))
+            with (patch.object(cm, "send_coolmessenger_message", side_effect=lambda *a, **kw: setattr(cm, "hwnd", 3)),
+                  patch.object(order_errors, "record")):
+                assert check() == 0
+            cm.hwnd = None
+            assert check() == 0 and _failed_hwnd is None
+            cm.hwnd = 3
+            cool.msgs.append(m(22, "질문 다음"))
+            assert check() == 0 and _state()["last_key"] == 21
+            cm.hwnd = None
+            assert check() == 1 and _state()["last_key"] == 22
+            cool.msgs.append(m(23, "질문 실패", "이교사"))
+            with (patch.object(cm, "get_send_dialog", side_effect=[None, None, OSError]),
+                  patch.object(cm, "send_coolmessenger_message", return_value=None),
+                  patch.object(order_errors, "record") as record):
+                assert check() == 0 and _failed_hwnd is None and record.called
         finally:
             order_teacher.bad_recipient = real_bad
         assert "김교사" not in STATE.read_text(encoding="utf-8")                              # 이름을 남기지 않는다

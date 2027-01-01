@@ -143,12 +143,41 @@ def setup():
     print("연결 확인 완료")
 
 
+def reject(no, reason):
+    import order_report
+    import order_teacher
+    if not no or not reason:
+        print("반려할 접수번호와 이유를 함께 적어 주세요.")
+        return 1
+    row = next((x for x in call(action="list")["list"] if x["no"] == no), None)
+    pay = order_report._read().get(no, {}).get("pay", {})
+    if order_guard.mall_done_set(no) or any(p.get("stage") in ("결제완료", "서류발송") for p in pay.values()):
+        print("이미 결제한 물품이 있어 반려할 수 없습니다.")
+        return 1
+    if not row or row["status"] not in ("접수", "검증통과", "확인필요"):
+        print("접수·검증통과·확인필요 상태인 접수만 반려할 수 있습니다.")
+        return 1
+    call(action="status", no=no, status="반려", note=reason)
+    order_report.record_rejected(no)
+    order_guard.revoke(no)
+    order_guard.drop_approvals(no)
+    if SEEN.exists():          # 고쳐서 다시 접수하면 중복으로 잡히지 않게
+        SEEN.write_text(json.dumps({k: v for k, v in _seen().items() if v != no}), encoding="utf-8")
+    if order_teacher.enqueue(no, row.get("name"), "반려", [reason]):
+        print("반려했습니다. 반려 알림은 대기열에 넣었습니다.")
+    else:
+        print("반려했지만 알림은 대기열에 넣지 못했습니다. 받는 사람을 확인해 주세요.")
+    return 0
+
+
 def main(argv):
     results = []
     tmp = None
     try:
         if argv[:1] == ["setup"]:
             return setup()
+        if argv[:1] == ["반려"]:
+            return reject(argv[1].strip() if len(argv) > 1 else "", " ".join(argv[2:]).strip())
         try:      # «조직도 사람만» 이 켜져 있으면 접수 화면의 명단도 최신으로 (실패해도 검증은 계속)
             import order_teacher
             if "--list" not in argv and order_guard._cfg().get("requester_mode") == "org":
@@ -236,9 +265,10 @@ def main(argv):
     finally:
         if tmp is not None:
             shutil.rmtree(tmp, ignore_errors=True)
-        print("RESULT_JSON=" + json.dumps(results, ensure_ascii=False), flush=True)
+        if argv[:1] != ["반려"]:
+            print("RESULT_JSON=" + json.dumps(results, ensure_ascii=False), flush=True)
 
 
 if __name__ == "__main__":
     import order_errors
-    order_errors.run("검증", main, sys.argv[1:])
+    sys.exit(order_errors.run("검증", main, sys.argv[1:]))

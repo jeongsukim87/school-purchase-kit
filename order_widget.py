@@ -2110,8 +2110,8 @@ class Widget:
         conf = order_helper.cfg()
         link = simpledialog.askstring(
             "선생님들이 접속할 접수 화면 링크",
-            "접수함 구글 시트 «설정» 탭 B4 칸의 링크를 복사해 붙여 넣어 주세요.\n한 번 넣으면 저장되어 다음에는 그대로 나옵니다.",
-            initialvalue=conf["link"], parent=self.root,
+            "링크가 채워져 있으면 그대로 [확인]을 누르세요.\n비어 있으면 접수함 구글 시트 «설정» 탭 B4 칸의 링크를 붙여 넣어 주세요.",
+            initialvalue=order_helper.inbox_link(timeout=6), parent=self.root,
         )
         if link is None:
             return

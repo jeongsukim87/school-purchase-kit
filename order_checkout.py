@@ -115,6 +115,11 @@ def prepare_order_page(no):
 
 def checkout(no, amount, mode, real, wait_min=10, unattended=False):
     res = {"금액": amount, "방식": mode, "실결제": real, "결과": "", "주문번호": None}
+    if real:
+        state = order_guard.practice_state_path()
+        if state.exists() and json.loads(state.read_text(encoding="utf-8")).get("no") == no:
+            res["결과"] = "연습 접수는 실제로 결제할 수 없습니다."
+            return res
     sel = _sel()
     order_pay.ensure_chrome()
     with sync_playwright() as p:
@@ -128,6 +133,9 @@ def checkout(no, amount, mode, real, wait_min=10, unattended=False):
             res["결과"] = "주문서 화면이 없습니다 — 먼저 order_pay.py 로 주문서를 준비하세요"
             return res
         tag = order_pay.page_tag(page)
+        if real and not tag:
+            res["결과"] = "어느 접수의 주문서인지 확인할 수 없어 멈춥니다 — 그 탭을 닫고 다시 눌러 주세요"
+            return res
         if tag and tag != no:
             res["결과"] = f"열려 있는 주문서는 다른 접수({tag})의 것이라 멈춥니다 — 그 탭을 닫고 다시 하세요"
             return res
