@@ -132,7 +132,9 @@ function _savePdf(folder, part, label, no) {
 function _saveExcel(folder, part, label, no) {
   var bytes = Utilities.base64Decode(part.data);
   if (bytes.length > MAX_BYTES) throw new Error(label + ' 파일이 10MB 를 넘습니다.');
-  if (!((bytes[0] & 255) === 0x3c)) throw new Error(label + ' 는 옥션에서 저장한 원본 파일 그대로 올려 주세요. (엑셀로 열어 다시 저장하면 안 됩니다)');
+  var i = (bytes[0] & 255) === 0xef && (bytes[1] & 255) === 0xbb && (bytes[2] & 255) === 0xbf ? 3 : 0;   // 글자 표시(BOM)와 앞쪽 빈칸·줄바꿈은 건너뛴다
+  while (bytes[i] === 32 || (bytes[i] >= 9 && bytes[i] <= 13)) i++;
+  if (bytes[i] !== 0x3c) throw new Error(label + ' 는 옥션에서 저장한 원본 파일 그대로 올려 주세요. (엑셀로 열어 다시 저장하면 안 됩니다)');
   var blob = Utilities.newBlob(bytes, 'application/vnd.ms-excel', no + '_' + label + '.xls');
   return folder.createFile(blob).getId();
 }
@@ -164,9 +166,10 @@ function submitOrder(form) {
     var sh = ssheet.getSheetByName('접수');
     var rows = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, COL.TIME).getValues() : [];
     var tz = 'Asia/Seoul', day = Utilities.formatDate(new Date(), tz, 'yyMMdd');
-    var today = rows.filter(function (r) { return String(r[0]).indexOf(day) === 0; }).length;
-    if (today >= DAILY_LIMIT) throw new Error('오늘 접수 가능한 건수를 넘었습니다. 결제 담당 선생님께 문의해 주세요.');
-    var no = day + '-' + ('00' + (today + 1)).slice(-3);
+    var used = rows.map(function (r) { return String(r[0]); }).filter(function (n) { return n.indexOf(day + '-') === 0; });
+    if (used.length >= DAILY_LIMIT) throw new Error('오늘 접수 가능한 건수를 넘었습니다. 결제 담당 선생님께 문의해 주세요.');
+    var last = used.reduce(function (m, n) { return Math.max(m, Number(n.slice(day.length + 1)) || 0); }, 0);
+    var no = day + '-' + ('00' + (last + 1)).slice(-3);   // 앞쪽 줄을 지워도 번호가 겹치지 않게 가장 큰 번호 다음으로
 
     var folder = DriveApp.getFolderById(props.getProperty('FOLDER_ID'));
     var f1 = _savePdf(folder, form.punui, '품의서', no);

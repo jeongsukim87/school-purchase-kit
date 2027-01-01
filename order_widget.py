@@ -8,7 +8,7 @@ r"""결제용 PC 위젯 — «작은 화면 + 큰 창» 구조의 품의결제 �
   - Tk 창 1개 안에서 작은 화면(compact) ↔ 큰 창(full)을 전환한다 (단일 타이머·폴링).
   - 전환 시 오른쪽 위 모서리를 고정하고 모니터 작업 영역 밖으로 나가지 않게 보정한다.
   - 작은 화면 위치·항상 위 설정은 %LOCALAPPDATA%\neis-automation\order_widget_pos.json 에 기억한다.
-  - 설정·승인·결제 로직은 기존 order_guard·order_secret·order_pin·order_collect·order_report 를 그대로 사용한다.
+  - 설정·승인·결제 로직은 기존 order_guard·order_secret·order_collect·order_report 를 그대로 사용한다.
 """
 import ctypes
 import ctypes.wintypes as wt
@@ -30,7 +30,6 @@ import order_guard
 
 # 위젯은 pythonw(창 없음)로 켜진다. 검은 창에서 돌릴 명령은 반드시 python.exe — pythonw 로 부르면 창에 아무것도 안 나오고 입력도 못 받는다.
 PY = str(Path(sys.executable).with_name("python.exe")) if sys.executable.lower().endswith("pythonw.exe") else sys.executable
-import order_pin
 
 # ── 색상 팔레트 ──────────────────────────────────────────────────────
 BG = "#f4f6f8"
@@ -1444,35 +1443,6 @@ class Widget:
             b_ai.pack(side="left", padx=(0, self._u(4)))
             ToolTip(b_ai, tip, wrap=self._u(300))
 
-        # 3) 상세 창 확인 번호 (PIN)
-        tk.Frame(self.adv_body, bg=HAIRLINE, height=1).pack(fill="x", pady=self._u(4))
-        pin_head = tk.Frame(self.adv_body, bg=SURFACE)
-        pin_head.pack(fill="x", pady=(self._u(4), self._u(2)))
-        self._icon_lbl(pin_head, "🔒", "●", size=10, bg=SURFACE, fg=SUB).pack(side="left", padx=(0, self._u(4)))
-        tk.Label(
-            pin_head, text="상세 창 확인 번호 (선택, 비워 두면 번호 없이 열림)",
-            font=self._f(9, True), bg=SURFACE, fg=INK, anchor="w",
-        ).pack(side="left")
-
-        pin_row = tk.Frame(self.adv_body, bg=SURFACE)
-        pin_row.pack(fill="x", pady=(self._u(3), 0))
-        self.pin_state_lbl = tk.Label(pin_row, text="현재: 없음(기본)", font=self._f(9), bg=SURFACE, fg=MUTED, anchor="w")
-        self.pin_state_lbl.pack(side="left")
-
-        btn_clear_pin = tk.Button(
-            pin_row, text="번호 지우기", command=self.clear_detail_pin,
-            font=self._f(9), relief="flat", bg=BTN_BG_ALT, fg=SUB, padx=self._u(8), pady=self._u(3), cursor="hand2",
-        )
-        btn_clear_pin.pack(side="right")
-        ToolTip(btn_clear_pin, "상세 창 확인 번호를 지워 번호 없이 바로 열리게 합니다.", wrap=self._u(280))
-
-        btn_set_pin = tk.Button(
-            pin_row, text="번호 정하기", command=self.set_detail_pin,
-            font=self._f(9, True), relief="flat", bg=BTN_BG, fg=INK, padx=self._u(8), pady=self._u(3), cursor="hand2",
-        )
-        btn_set_pin.pack(side="right", padx=(0, self._u(6)))
-        ToolTip(btn_set_pin, "접수 현황 판에서 상세 창을 열 때 물어볼 숫자 4~8자리 번호를 정합니다. 결제·승인에는 쓰이지 않습니다.", wrap=self._u(300))
-
     def _toggle_advanced(self):
         self._adv_open = not self._adv_open
         if self._adv_open:
@@ -1566,77 +1536,6 @@ class Widget:
             font=self._f(10), bg=SURFACE, fg=SUB, justify="center",
         ).pack(pady=(self._u(8), 0))
 
-    # ── PIN 설정 · 지우기 (order_pin) ────────────────────────────────
-    def _refresh_pin_label(self):
-        has = order_pin.has_pin()
-        self.pin_state_lbl.config(
-            text="현재: 설정됨" if has else "현재: 없음 (기본)",
-            fg=GREEN_INK if has else MUTED,
-        )
-
-    def set_detail_pin(self):
-        win = tk.Toplevel(self.root)
-        win.title("상세 창 확인 번호 정하기")
-        try:
-            win.attributes("-topmost", True)
-        except tk.TclError:
-            pass
-        win.configure(bg=BG)
-        win.resizable(False, False)
-
-        tk.Label(
-            win,
-            text="현황 판 상세 창을 열 때 물어볼 숫자 4~8자리를 두 번 적어 주세요.\n"
-                 "원래 번호는 저장되지 않고 암호 해시만 남습니다. (결제·승인에는 쓰이지 않음)",
-            font=self._f(9), bg=BG, fg=INK, justify="left", wraplength=self._u(340),
-        ).pack(padx=self._u(14), pady=(self._u(12), self._u(8)))
-
-        v1, v2 = tk.StringVar(), tk.StringVar()
-        for lab, v in (("새 번호", v1), ("한 번 더", v2)):
-            r = tk.Frame(win, bg=BG)
-            r.pack(padx=self._u(14), pady=self._u(3), fill="x")
-            tk.Label(r, text=lab, font=self._f(10), bg=BG, fg=INK, width=9, anchor="w").pack(side="left")
-            tk.Entry(r, textvariable=v, show="●", font=self._f(10), width=18).pack(side="left")
-
-        info = tk.Label(win, text="", font=self._f(9), bg=BG, fg=AMBER)
-        info.pack(padx=self._u(14), pady=(self._u(4), 0))
-
-        def ok():
-            a, b = v1.get().strip(), v2.get().strip()
-            if not order_pin.valid_format(a):
-                info.config(text="숫자 4~8자리로 적어 주세요.")
-                return
-            if a != b:
-                info.config(text="두 번 적은 번호가 다릅니다. 다시 확인해 주세요.")
-                return
-            try:
-                order_pin.set_pin(a)
-            except Exception as e:
-                info.config(text=f"잘못하신 게 아닙니다. {e}")
-                return
-            v1.set("")
-            v2.set("")
-            win.destroy()
-            self._refresh_pin_label()
-            self.msg.config(text="상세 창 확인 번호를 저장했습니다.", fg=GREEN)
-
-        bf = tk.Frame(win, bg=BG)
-        bf.pack(pady=(self._u(8), self._u(12)))
-        tk.Button(bf, text="저장", command=ok, bg=GREEN, fg="white", font=self._f(10, True),
-                  relief="flat", padx=self._u(16), pady=self._u(3), cursor="hand2").pack(side="left", padx=self._u(4))
-        tk.Button(bf, text="취소", command=win.destroy, bg=BTN_BG_ALT, fg=INK, font=self._f(10),
-                  relief="flat", padx=self._u(12), pady=self._u(3), cursor="hand2").pack(side="left", padx=self._u(4))
-        win.grab_set()
-
-    def clear_detail_pin(self):
-        if not order_pin.has_pin():
-            messagebox.showinfo("확인 번호", "설정된 확인 번호가 없습니다 (이미 번호 없이 열립니다).", parent=self.root)
-            return
-        if messagebox.askyesno("확인 번호 지우기", "상세 창 확인 번호를 지울까요?\n지우면 번호 없이 바로 열립니다.", parent=self.root):
-            order_pin.clear_pin()
-            self._refresh_pin_label()
-            self.msg.config(text="상세 창 확인 번호를 지웠습니다.", fg=GREEN)
-
     # ── 설정 로드 · 저장 ─────────────────────────────────────────────
     def load(self):
         c = order_guard._cfg()
@@ -1655,7 +1554,6 @@ class Widget:
         self.real.set(bool(c["allow_real_pay"]))
         self.auto.set(bool(c["auto_pay"]))
         self._auto_note()
-        self._refresh_pin_label()
         self.msg.config(text="")
 
     def _save_core(self, *, require_approver=False):
@@ -2058,7 +1956,7 @@ class Widget:
             reset()
             messagebox.showinfo("업데이트 끝", "새 버전으로 바꿨습니다. 위젯을 다시 켭니다.\n자동 결제·답장 도우미의 검은 창이 켜져 있으면 닫았다가 다시 켜 주세요.", parent=self.root)
             here = Path(__file__).resolve().parent
-            subprocess.Popen([sys.executable, str(here / "order_widget.py")], cwd=here)
+            subprocess.Popen([sys.executable, "-X", "utf8", str(here / "order_widget.py")], cwd=here)
             self._on_close()
 
         def checked(found, error):
@@ -2145,7 +2043,7 @@ class Widget:
             messagebox.showinfo(
                 "승인된 주문 없음",
                 "쓸 수 있는 11번가 «진행» 승인이 없습니다 (승인이 없거나 승인 번호 유효 시간이 지났습니다).\n"
-                "옥션 주문은 이 단추가 아니라 옥션 주문서 준비 기능(order_pay_auction.py)으로 진행합니다.",
+                "옥션 주문은 [옥션 결제] 단추로 진행합니다.",
                 parent=self.root,
             )
             return
@@ -2856,7 +2754,6 @@ class Widget:
         self._update_tiles_and_summary(c, st, guard_info, ledger_ok, ledger_rows)
         self._update_checklist(c, guard_info, ledger_ok, ledger_rows)
         self._auto_note()
-        self._refresh_pin_label()
 
         if self._t_ref is not None:
             try:

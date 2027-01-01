@@ -34,6 +34,12 @@ def practice_state_path():
     return CONFIG_DIR / "연습" / "상태.json"
 
 
+def is_practice(no):
+    """연습 접수인가. 연습 접수는 어느 쇼핑몰에서도 실제로 결제하지 않는다 (기록이 깨졌으면 예외로 멈춘다)."""
+    state = practice_state_path()
+    return state.exists() and json.loads(state.read_text(encoding="utf-8")).get("no") == no
+
+
 def _paths():
     d = CONFIG_DIR
     return d / "order_guard.json", d / "order_guard_state.json"

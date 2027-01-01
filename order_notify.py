@@ -128,6 +128,7 @@ def request(no, amount, mall="11st", send=False, cool=None, card=False):
         return False
     who = _requester(no)
     title, body = build_request(no, int(amount), mall, r["code"], c["code_ttl_minutes"], _ledger_row(no), who)
+    png, drafted = None, False
     try:
         cm = cool or _cool_modules()[0]
         kw = {}
@@ -137,10 +138,17 @@ def request(no, amount, mall="11st", send=False, cool=None, card=False):
             if png:
                 kw["attachments"] = [png]
         result = cm.send_coolmessenger_message([to], title, body, send=send, **kw)
+        drafted = not send and str(result).startswith("[작성 완료")
     except BaseException as e:
         order_guard.revoke(no)
         print(f"쿨메신저에서 쪽지를 만들지 못했습니다 ({type(e).__name__}). 쿨메신저를 켜고 로그인했는지 확인해 주세요. 만든 확인코드는 취소했습니다.")
         return False
+    finally:
+        if png and not drafted:                    # 이름이 적힌 그림을 남기지 않는다. 초안은 사람이 보낼 때까지 필요해 두고, 다음 카드를 만들 때 지운다
+            try:
+                os.unlink(png)
+            except OSError:
+                pass
     want = "[전송 완료]" if send else "[작성 완료 / 보내지 않음]"
     if not isinstance(result, str) or not result.startswith(want) or "실패" in result:
         order_guard.revoke(no)
@@ -278,6 +286,18 @@ def selftest():
                 raise RuntimeError("창 없음")
         assert not request("261219-002", 5000, "auction", send=True, cool=Broken)
         assert "261219-002" not in order_guard._load()["pending"]          # 못 보냈으면 코드 취소
+        import order_card
+        from unittest.mock import patch
+        card = Path(d) / "카드.png"
+
+        def draw(*a, **k):
+            card.write_bytes(b"x")
+            return str(card)
+
+        with patch.object(order_card, "make_card", draw):
+            assert request("261219-004", 5000, "11st", send=True, cool=Fake, card=True) and not card.exists()
+            assert not request("261219-005", 5000, "11st", send=True, cool=Broken, card=True) and not card.exists()
+            assert request("261219-006", 5000, "11st", send=False, cool=Fake, card=True) and card.exists()   # 초안은 사람이 보낼 때까지 둔다
         order_guard.save_cfg({**order_guard.DEFAULTS, "approver": ""})
         assert not request("261219-003", 5000, "11st", cool=Fake)
     print("승인 요청 알림 자체 시험 통과")

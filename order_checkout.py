@@ -115,11 +115,9 @@ def prepare_order_page(no):
 
 def checkout(no, amount, mode, real, wait_min=10, unattended=False):
     res = {"금액": amount, "방식": mode, "실결제": real, "결과": "", "주문번호": None}
-    if real:
-        state = order_guard.practice_state_path()
-        if state.exists() and json.loads(state.read_text(encoding="utf-8")).get("no") == no:
-            res["결과"] = "연습 접수는 실제로 결제할 수 없습니다."
-            return res
+    if real and order_guard.is_practice(no):
+        res["결과"] = "연습 접수는 실제로 결제할 수 없습니다."
+        return res
     sel = _sel()
     order_pay.ensure_chrome()
     with sync_playwright() as p:

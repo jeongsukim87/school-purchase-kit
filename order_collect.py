@@ -15,7 +15,6 @@ import json
 import re
 import os
 import shutil
-import ssl
 import sys
 import tempfile
 import urllib.request
@@ -23,6 +22,7 @@ from pathlib import Path
 
 import keyring
 
+import order_errors
 import order_guard
 import order_verify
 
@@ -44,12 +44,7 @@ def _cfg():
     return json.loads(CFG.read_text(encoding="utf-8"))["url"], keyring.get_password(SERVICE, KEYNAME)
 
 
-def _ctx():
-    # 파이썬 3.13 의 엄격 검사(VERIFY_X509_STRICT)는 보안 프로그램이 끼어 있는 PC 에서 «Missing Authority Key Identifier» 로 실패한다.
-    # 인증서 검증 자체는 그대로 켜 둔 채 이 엄격 검사만 끈다.
-    c = ssl.create_default_context()
-    c.verify_flags &= ~ssl.VERIFY_X509_STRICT
-    return c
+_ctx = order_errors.ssl_context
 
 
 def call(_timeout=120, **req):

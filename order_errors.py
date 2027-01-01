@@ -21,6 +21,7 @@ import datetime
 import json
 import os
 import re
+import ssl
 import sys
 import threading
 import traceback
@@ -41,6 +42,14 @@ REPORT_URL = "https://script.google.com/macros/s/AKfycbxjhUoh_3FnWeb1jHV2P6NKNpE
 REPORT_OFF = "order_report_off"    # 설정 폴더에 이 파일이 있으면 개발자에게 보내지 않는다
 _LOCK = threading.Lock()
 _bare = False          # True 면 오류 글을 남기지 않고 종류·위치만 (비밀번호를 다루는 프로그램)
+
+
+def ssl_context():
+    """파이썬 3.13 의 엄격 검사(VERIFY_X509_STRICT)는 보안 프로그램이 끼어 있는 PC 에서 «Missing Authority Key Identifier» 로 실패한다.
+    인증서 검증 자체는 그대로 켜 둔 채 이 엄격 검사만 끈다."""
+    c = ssl.create_default_context()
+    c.verify_flags &= ~ssl.VERIFY_X509_STRICT
+    return c
 
 
 def scrub(text):
@@ -94,7 +103,7 @@ def _post_dev(row):
     """개발자의 보고 수집함으로 보낸다. 보내는 것은 버전·단계·종류·가린 글뿐이다."""
     body = json.dumps({k: row[k] for k in ("ver", "stage", "kind", "text")}).encode("utf-8")
     req = urllib.request.Request(REPORT_URL, data=body, headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=SEND_TIMEOUT) as r:
+    with urllib.request.urlopen(req, timeout=SEND_TIMEOUT, context=ssl_context()) as r:
         if not json.loads(r.read().decode("utf-8")).get("ok"):
             raise RuntimeError("보고 수집함이 받지 않았습니다")
 

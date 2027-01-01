@@ -113,6 +113,9 @@ def _total(page):
 def finish(ctx, page, no, amount, mode, real, unattended=False, wait_min=10):
     """주문서 페이지(page)에서 이어 간다. 결과 dict {결과, 주문번호, 금액} 를 돌려준다."""
     res = {"금액": amount, "방식": mode, "실결제": real, "결과": "", "주문번호": None}
+    if real and order_guard.is_practice(no):
+        res["결과"] = "연습 접수는 실제로 결제할 수 없습니다."
+        return res
     sel = _sel()
     total = _total(page)
     _step(f"주문서 결제 금액 {total:,}원 / 승인 금액 {amount:,}원" if total else "주문서 금액을 읽지 못했습니다")

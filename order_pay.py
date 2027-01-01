@@ -80,21 +80,23 @@ def match_rows(quote_lines, rows):
     return picked, problems
 
 
-def ensure_chrome():
+def ensure_chrome(port=None, profile=None, cart=None):
+    """전용 크롬이 꺼져 있으면 켠다. 값을 주지 않으면 11번가용이다 (옥션은 order_pay_auction 이 자기 값을 준다)."""
+    port, profile, cart = port or PORT, profile or PROFILE, cart or CART
     s = socket.socket()
-    if s.connect_ex(("127.0.0.1", PORT)) == 0:
+    if s.connect_ex(("127.0.0.1", port)) == 0:
         s.close()
         return
     s.close()
     exe = next((c for c in CHROMES if os.path.exists(c)), None)
     if not exe:
         sys.exit("크롬을 찾지 못했습니다.")
-    PROFILE.mkdir(parents=True, exist_ok=True)
-    subprocess.Popen([exe, f"--remote-debugging-port={PORT}", f"--user-data-dir={PROFILE}", "--start-maximized", CART])
+    profile.mkdir(parents=True, exist_ok=True)
+    subprocess.Popen([exe, f"--remote-debugging-port={port}", f"--user-data-dir={profile}", "--start-maximized", cart])
     for _ in range(30):
         time.sleep(1)
         s = socket.socket()
-        ok = s.connect_ex(("127.0.0.1", PORT)) == 0
+        ok = s.connect_ex(("127.0.0.1", port)) == 0
         s.close()
         if ok:
             return

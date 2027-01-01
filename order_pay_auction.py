@@ -92,11 +92,13 @@ def prepare(quote_xls, cap, practice, no=None, go_pay=False, mode="manual", real
     q = order_verify.parse_quote_auction(quote_xls)
     if not q["줄"]:
         sys.exit("옥션 견적서에서 물품을 읽지 못했습니다.")
-    order_pay.PORT, order_pay.PROFILE, order_pay.CART = PORT, PROFILE, CART
-    order_pay.ensure_chrome()
+    order_pay.ensure_chrome(PORT, PROFILE, CART)
     with sync_playwright() as p:
         br = p.chromium.connect_over_cdp(f"http://127.0.0.1:{PORT}")
         ctx = br.contexts[0]
+        if order_pay.payment_window_open(ctx):
+            print("결제창(ISP)이 떠 있어 멈춥니다. 그 창을 끝내거나 닫은 뒤 다시 실행해 주세요.")
+            return 1
         page = ctx.pages[0] if ctx.pages else ctx.new_page()
         page.goto(CART)
         t0 = time.time()

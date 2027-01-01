@@ -16,6 +16,7 @@ import csv
 import json
 import msvcrt
 import os
+import re
 import sys
 import time
 from contextlib import contextmanager
@@ -327,13 +328,26 @@ def selftest():
         assert [(x["no"], x["mall"], x["amount"]) for x in c] == both, c      # 결제 끝난 몰·아직 검증 전 접수는 빠진다
         c = candidates(_read(), None, datetime(2026, 12, 5))                   # 접수함을 못 읽으면 이 PC 기록으로
         assert [(x["no"], x["mall"], x["amount"]) for x in c] == both, c
+        for bad in ([], ["../x"], ["2026-13"]):
+            try:
+                main(["--월", *bad])
+                raise AssertionError(bad)
+            except SystemExit:
+                pass
     print("접수 현황 자체 시험 통과")
 
 
 def main(argv):
     if "--selftest" in argv:
         return selftest()
-    period = None if "--전체" in argv else (argv[argv.index("--월") + 1] if "--월" in argv else datetime.now().strftime("%Y-%m"))
+    if "--전체" in argv:
+        period = None
+    elif "--월" in argv:
+        period = "".join(argv[argv.index("--월") + 1:][:1])
+        if not re.fullmatch(r"[0-9]{4}-(0[1-9]|1[0-2])", period):      # 파일 이름에도 쓰이므로 이 모양만 받는다
+            sys.exit("--월 뒤에 2026-11 처럼 연도-월을 적어 주세요.")
+    else:
+        period = datetime.now().strftime("%Y-%m")
     rep = build(list(_read().values()), period, _paid_status())
     show(rep)
     if "--csv" in argv:

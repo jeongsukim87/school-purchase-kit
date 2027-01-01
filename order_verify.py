@@ -48,39 +48,40 @@ def _tables(pdf):
     """쪽 순서대로 표마다 줄 목록을 돌려준다.
     11번가 견적서처럼 맨 오른쪽 칸의 오른쪽 테두리가 없는 표는 그 칸이 빈 칸(None)으로 읽힌다(2026-12-19 실측: 줄별 금액이 0 으로 읽힘).
     그런 줄은 그 자리의 글자를 직접 읽어 채운다 (숫자 모양일 때만)."""
-    doc = pymupdf.open(str(pdf))
     out = []
-    for page in doc:
-        for t in page.find_tables().tables:
-            rows = t.extract()
-            try:
-                col = t.rows[0].cells[-1]
-                for ri, row in enumerate(t.rows):
-                    if col and ri < len(rows) and rows[ri] and rows[ri][-1] is None and row.cells and row.cells[-1] is None:
-                        clip = pymupdf.Rect(col[0] - 1, row.bbox[1], min(col[2] + 40, page.rect.width), row.bbox[3])
-                        txt = page.get_text("text", clip=clip).strip()
-                        if re.fullmatch(r"[￦₩]?\s*[\d,]+\s*원?", txt):
-                            rows[ri][-1] = txt
-            except Exception:
-                pass
-            out.append(rows)
+    with pymupdf.open(str(pdf)) as doc:                  # 닫지 않으면 윈도우에서 임시 PDF 를 지우지 못한다
+        for page in doc:
+            for t in page.find_tables().tables:
+                rows = t.extract()
+                try:
+                    col = t.rows[0].cells[-1]
+                    for ri, row in enumerate(t.rows):
+                        if col and ri < len(rows) and rows[ri] and rows[ri][-1] is None and row.cells and row.cells[-1] is None:
+                            clip = pymupdf.Rect(col[0] - 1, row.bbox[1], min(col[2] + 40, page.rect.width), row.bbox[3])
+                            txt = page.get_text("text", clip=clip).strip()
+                            if re.fullmatch(r"[￦₩]?\s*[\d,]+\s*원?", txt):
+                                rows[ri][-1] = txt
+                except Exception:
+                    pass
+                out.append(rows)
     return out
 
 
 def page_marks(pdf):
     """PDF 아래쪽의 «1/2» 같은 쪽 표시를 읽는다 → (표시된 전체 쪽 수 또는 None, 표시된 쪽 번호들, 실제 쪽 수)"""
-    doc = pymupdf.open(str(pdf))
     nums, totals = [], set()
-    for pg in doc:
-        for b in pg.get_text("blocks"):
-            if b[1] > pg.rect.height * 0.85:
-                m = re.search(r"(?<![\d./:-])(\d{1,3})\s*/\s*(\d{1,3})(?![\d./:-])", b[4])
-                if m:
-                    nums.append(int(m.group(1)))
-                    totals.add(int(m.group(2)))
-                    break
+    with pymupdf.open(str(pdf)) as doc:
+        pages = len(doc)
+        for pg in doc:
+            for b in pg.get_text("blocks"):
+                if b[1] > pg.rect.height * 0.85:
+                    m = re.search(r"(?<![\d./:-])(\d{1,3})\s*/\s*(\d{1,3})(?![\d./:-])", b[4])
+                    if m:
+                        nums.append(int(m.group(1)))
+                        totals.add(int(m.group(2)))
+                        break
     total = totals.pop() if len(totals) == 1 else None
-    return total, nums, len(doc)
+    return total, nums, pages
 
 
 def parse_punui(pdf):
@@ -161,13 +162,13 @@ def parse_quote(pdf):
             body = flat
         if body is not None:
             for r in body:
-                if r[ci["No"]].isdigit():
+                if len(r) > max(ci.values()) and r[ci["No"]].isdigit():
                     q = _num(r[ci["수"]]) or 1
                     amt = _num(r[ci["금액"]]) or 0
                     res["줄"].append({"번호": int(r[ci["No"]]), "상품번호": r[ci["상품번호"]],
                                       "이름": r[ci["상품명"]], "수량": q, "금액": amt,
                                       "단가": round(amt / q)})
-                elif r[0] == "합계":
+                elif r and r[0] == "합계":
                     res["합계"] = _num(r[-1])
         for r in flat:
             for i, c in enumerate(r):

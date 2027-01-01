@@ -446,7 +446,7 @@ def practice_files(no):
     numbers = set(s.get("pending", {})) | set(s.get("done_malls", {}))
     numbers.update(a["no"] for a in s.get("approved", []))
     if report.LEDGER.exists():
-        numbers.update(json.loads(line)["no"] for line in report.LEDGER.read_text(encoding="utf-8").splitlines())
+        numbers.update(json.loads(line)["no"] for line in report.LEDGER.read_text(encoding="utf-8").splitlines() if line.strip())
     numbers.update(read(teacher.QUEUE).keys())
     numbers.update(read(report._checked_path()).keys())
     numbers.update(read(collect.SEEN).values())
@@ -565,6 +565,9 @@ def selftest():
             with (patch.object(pay, "ensure_chrome"), patch.object(checkout, "sync_playwright") as browser,
                   patch.object(checkout, "_page_total", return_value=100)):
                 assert "연습 접수" in checkout.checkout(no, 100, "manual", True)["결과"] and not browser.called
+                import order_checkout_auction
+                sheet = Mock()
+                assert "연습 접수" in order_checkout_auction.finish(Mock(), sheet, no, 100, "manual", True)["결과"] and not sheet.mock_calls
                 page = Mock(url="pay/Order")
                 page.evaluate.return_value = None
                 browser.return_value.__enter__.return_value.chromium.connect_over_cdp.return_value.contexts = [Mock(pages=[page])]

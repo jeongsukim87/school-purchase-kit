@@ -18,6 +18,8 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
+import order_errors
+
 HERE = Path(__file__).resolve().parent
 ZIP_URL = "https://github.com/jeongsukim87/school-purchase-kit/archive/refs/heads/main.zip"
 BACKUP = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "neis-automation" / "kit_backup"
@@ -46,7 +48,7 @@ def _git(root, *args):
 
 
 def _download():
-    with urllib.request.urlopen(ZIP_URL, timeout=90) as r:
+    with urllib.request.urlopen(ZIP_URL, timeout=90, context=order_errors.ssl_context()) as r:
         return r.read()
 
 
@@ -205,5 +207,4 @@ def main(argv):
 
 
 if __name__ == "__main__":
-    import order_errors
-    order_errors.run("설치", main, sys.argv[1:])
+    sys.exit(order_errors.run("설치", main, sys.argv[1:]))

@@ -32,24 +32,34 @@ STAFF_PATH = os.path.join(SKILL_DIR, "우리학교_교직원.txt")
 
 # 쿨메신저 「받은 파일 폴더」. 첨부를 저장하면 여기로 떨어진다.
 # 내 PC 경로를 박아두지 않고 환경변수 COOL_DOWNLOAD_DIR 를 먼저 본다.
+def _desktop_dir(home) -> str:
+    """윈도우가 알려 주는 진짜 바탕화면 (원드라이브로 옮겨진 PC 도 맞게 찾는다)."""
+    try:
+        import ctypes
+        buf = ctypes.create_unicode_buffer(260)
+        if ctypes.windll.shell32.SHGetFolderPathW(None, 0x10, None, 0, buf) == 0 and buf.value:
+            return buf.value
+    except (AttributeError, OSError):
+        pass
+    return os.path.join(home, "Desktop")
+
+
 def _default_download_dir() -> str:
     """쿨메신저 [옵션]의 「받은 파일 폴더」. 환경변수 COOL_DOWNLOAD_DIR 가 먼저다.
 
-    환경변수가 없으면 바탕화면의 「쿨첨부」 폴더를 쓴다. 쿨메신저 옵션이 다른 곳을
-    가리키고 있으면 그 경로를 COOL_DOWNLOAD_DIR 에 넣어야 첨부를 찾는다.
+    환경변수가 없으면 바탕화면의 「쿨첨부」 폴더(안내문대로 정한 곳)를 쓰고, 그 폴더가 없으면
+    쿨메신저 기본 폴더를 쓴다. 쿨메신저 옵션이 다른 곳을 가리키고 있으면 그 경로를
+    COOL_DOWNLOAD_DIR 에 넣어야 첨부를 찾는다.
     """
     env = os.environ.get("COOL_DOWNLOAD_DIR")
     if env:
         return env
     home = os.path.expanduser("~")
+    mine = os.path.join(_desktop_dir(home), "쿨첨부")
     rf = os.path.join(home, "Documents", "CoolMessenger Files", "Received Files")
-    if os.path.isdir(rf):   # 쿨메신저 기본 「받은 파일 폴더」
+    if not os.path.isdir(mine) and os.path.isdir(rf):   # 쿨메신저 기본 「받은 파일 폴더」
         return rf
-    for cand in ("Desktop", os.path.join("OneDrive", "Desktop"), "바탕 화면"):
-        p = os.path.join(home, cand)
-        if os.path.isdir(p):
-            return os.path.join(p, "쿨첨부")
-    return os.path.join(home, "쿨첨부")
+    return mine
 
 
 DOWNLOAD_DIR = _default_download_dir()

@@ -1922,7 +1922,7 @@ order_report.py --월 YYYY-MM --csv에서 연월을 이번 달로 바꿔 실행�
   <p class="goal"><span class="where">내 PC · 결제용 PC</span> 그날 결제완료된 건을 엑셀 파일로 받아 확인하세요.</p>
   <p>예약하면 평일 정해진 시각(기본 16:00)에 그날 결제완료된 건을 결제자에게 쿨메신저로 보냅니다. 결제가 없는 날은 보내지 않습니다. 자리 비움 중에는 지정한 제2 결제자가 받습니다.</p>
   <p>첫 시트에는 일자·사용내역(품의명)·금액·쇼핑몰·접수번호가 나옵니다. 둘째 시트에는 이달 누계가 나옵니다.</p>
-  <p class="pc-alert"><strong>옥션은 영수증 PDF를 붙여 서류를 보내야 하루 카드 기록에 나옵니다.</strong> 프로그램이 옥션 결제 완료 화면을 읽지 않습니다. 발송할 때 장부에 «결제완료»와 «서류발송»을 함께 기록하며, 금액은 견적서 총합계 기준입니다.</p>
+  <p class="pc-alert"><strong>옥션은 영수증 PDF를 붙여 서류까지 보내야 하루 카드 기록에 빠지지 않습니다.</strong> 프로그램이 옥션 결제 완료 화면을 확인하지 못했다면, 서류를 보낼 때 장부에 «결제완료»와 «서류발송»을 함께 기록합니다. 이때 금액은 견적서 총합계 기준입니다.</p>
   <div class="okbox">오늘 결제한 건의 일자·금액과 이달 누계가 빠짐없이 맞는지 엑셀에서 확인하세요.</div>
   <details class="more">
     <summary>평일 자동 발송 시각을 정하거나 예약을 켜고 끌 때</summary>
@@ -3119,7 +3119,9 @@ order_do.py --selftest와 상태, order_collect.py --list로 확인해.</pre></d
     const finish = pane.querySelector('.finish');
     const course = {role, pane, nav, tab, chapters, main, done, finish};
     courses.set(role, course);
-    tab.addEventListener('click', () => go(startPage(course).id));
+    for (const button of [tab, ...all('.rolecards [data-role="' + role + '"]')]) {
+      button.addEventListener('click', () => go(startPage(course).id));
+    }
     if (!finish) continue;
     finish.querySelector('button').onclick = () => go(main.at(-1).id);
     finish.querySelector('p').textContent = main.length + '장을 모두 끝냈습니다. ' +
