@@ -59,16 +59,27 @@ def norm(s):
     return re.sub(r"\s+", "", s or "").lower()
 
 
+def has_option(option, text):
+    """견적 옵션 글자가 장바구니 옵션 안에 «낱말째» 들어 있는가. «10매» 가 «110매» 에, «L» 이 «XL» 에 맞지 않게 앞뒤 숫자·영문을 본다."""
+    o = re.sub(r"[\s/]+", "", (option or "").lower())
+    if not o:
+        return False
+    edge = lambda c: r"\d" if c.isdigit() else "a-z" if re.match("[a-z]", c) else ""
+    head, tail = edge(o[0]), edge(o[-1])
+    return re.search((f"(?<![{head}{'.' if o[0].isdigit() else ''}])" if head else "") + r"[\s/]*".join(map(re.escape, o))
+                     + (f"(?![{tail}])" if tail else ""), (text or "").lower()) is not None
+
+
 def match_rows(quote_lines, rows):
     """견적서 줄마다 장바구니 줄을 하나 찾는다. 못 찾거나 애매하면 사유를 모아 돌려준다."""
     picked, problems = [], []
     for ln in quote_lines:
         cand = [r for r in rows if r["prd"] == ln["상품번호"] and r["id"] not in [p["id"] for p in picked]]
-        options = [norm(o) for o in re.split(r"\s+/\s+|\s*옵션\s*:\s*", ln["이름"])[1:] if norm(o)]
+        options = [o for o in re.split(r"\s+/\s+|\s*옵션\s*:\s*", ln["이름"])[1:] if norm(o)]
         if options:
-            cand = [r for r in cand if all(o in norm(r["option"]) for o in options)]
+            cand = [r for r in cand if all(has_option(o, r["option"]) for o in options)]
         elif len(cand) > 1:
-            cand = [r for r in cand if norm(r["option"]) and norm(r["option"]) in norm(ln["이름"])]
+            cand = [r for r in cand if has_option(r["option"], ln["이름"])]
         if len(cand) != 1:
             problems.append(f"견적 {ln['번호']}번: 장바구니에서 {'찾지 못했습니다' if not cand else '같은 물품이 여러 줄이라 고르지 못했습니다'} (상품번호 {ln['상품번호']})")
             continue
@@ -196,7 +207,7 @@ def close_order_page(page, cart):
     print("주문서를 닫았습니다")
 
 
-def prepare(quote_pdf, phone, cap, practice=False, no=None):
+def prepare(quote_pdf, phone, cap, practice=False, no=None, cont=False):
     q = order_verify.parse_quote(quote_pdf)
     if not q["줄"]:
         sys.exit("견적서에서 물품을 읽지 못했습니다.")
@@ -293,7 +304,11 @@ def prepare(quote_pdf, phone, cap, practice=False, no=None):
             print(f"✓ 주문서 준비 완료 — 물품 {len(picked)}건, 결제 금액 {total:,}원")
             for n in notes:
                 print("  !", n)
-            print("  → 크롬 창에서 배송지·연락처·«비씨카드» 선택을 눈으로 확인하고, 카드 정보 입력과 [결제하기] 는 직접 해 주세요.")
+            if cont:
+                print("  → 이어서 결제 단계로 넘어갑니다. 크롬 창은 건드리지 마세요.")
+            else:
+                order_guard.set_pay_state(no, "11st", "handoff")      # 사람이 직접 결제할 수 있으니, 프로그램이 또 결제하지 않게 적어 둔다
+                print("  → 크롬 창에서 배송지·연락처·«비씨카드» 선택을 눈으로 확인하고, 카드 정보 입력과 [결제하기] 는 직접 해 주세요.")
             print("RESULT_JSON=" + json.dumps({"물품": len(picked), "금액": total, "주의": notes}, ensure_ascii=False))
             # 결제 버튼은 누르지 않는다. 크롬 창은 그대로 둔다.
             if no:
@@ -305,7 +320,21 @@ def prepare(quote_pdf, phone, cap, practice=False, no=None):
     return 0
 
 
+def selftest():
+    import order_pay_auction
+    assert has_option("10매", "색상: 흰색 / 10매") and has_option("10매", "흰색10 매입") and not has_option("10매", "110매") and not has_option("5mm", "0.5mm")
+    assert has_option("L", "사이즈 L") and has_option("블랙 / L", "블랙/L") and not has_option("L", "XL") and not has_option("", "10매")
+    line = {"번호": 1, "상품번호": "1", "이름": "비닐 장갑 / 10매", "수량": 2}
+    row = {"id": "a", "prd": "1", "option": "110매", "qty": 2, "title": "비닐 장갑", "options": ["110매"]}
+    good = {**row, "id": "b", "option": "10매", "options": ["10매"]}
+    for match in (match_rows, order_pay_auction.match_rows):
+        assert match([line], [row])[0] == [] and match([line], [row, good])[0] == [good], match.__module__
+    print("주문서 준비 자체 시험 통과")
+
+
 def main():
+    if "--selftest" in sys.argv:
+        return selftest()
     with checkout_lock() as free:
         if not free:
             print(BUSY)
@@ -321,6 +350,7 @@ def _main():
     ap.add_argument("--한도", type=int)
     ap.add_argument("--연락처없이", action="store_true")
     ap.add_argument("--연습", action="store_true", help="주문서를 확인한 뒤 닫습니다")
+    ap.add_argument("--이어서", action="store_true", help="결제 프로그램이 부를 때만 — 직접 결제하라는 안내를 하지 않는다")
     a = ap.parse_args()
     if a.대상[:1] == ["done"]:
         ap.error("결제 후 서류 발송과 완료 기록은 order_done.py를 사용해 주세요.")
@@ -347,7 +377,7 @@ def _main():
         if cap is not None:
             import order_report
             cap -= order_report.paid_elsewhere(no, "11st")
-        return prepare(str(qp), None if a.연락처없이 else item["phone"], cap, a.연습, no)
+        return prepare(str(qp), None if a.연락처없이 else item["phone"], cap, a.연습, no, cont=a.이어서)
     finally:
         import shutil
         shutil.rmtree(tmp, ignore_errors=True)

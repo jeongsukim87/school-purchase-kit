@@ -70,7 +70,7 @@ function doPost(e) {
       var list = [];
       rows.forEach(function (r) {
         var st = r[COL.STATUS - 1];
-        if ((st === '접수' || st === '검증통과' || st === '확인필요') && r[COL.PUNUI - 1]) {
+        if ((st === '접수' || st === '검증통과' || st === '확인필요') && r[COL.PUNUI - 1] && r[COL.NAME - 1] !== '(삭제됨)') {
           list.push({ no: String(r[0]), time: Utilities.formatDate(new Date(r[1]), tz, 'yyyy-MM-dd HH:mm'),
                       name: String(r[COL.NAME - 1]), phone: String(r[COL.PHONE - 1]).replace(/^'/, ''), status: st });
         }

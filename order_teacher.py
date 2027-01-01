@@ -152,11 +152,12 @@ def enqueue(no, name, kind, lines=()):
 
 
 def add_event(no, kind, lines=()):
-    """이미 대기열에 이름이 있는 접수에 알림(예: 결제완료)을 더한다. 없으면 건너뛴다 (False)."""
+    """이미 대기열에 이름이 있는 접수에 알림(예: 결제완료)을 더한다. 없으면 건너뛴다 (False).
+    «결제완료» 는 한 접수에 한 번만 — 접수함 기록을 다시 시도해도 알림이 겹치지 않는다."""
     with order_guard._state_lock():
         q = _load()
         e = q.get(str(no))
-        if not e:
+        if not e or (kind == "결제완료" and any(v["kind"] == kind for v in e["events"])):
             return False
         e["events"].append({"id": uuid.uuid4().hex[:8], "kind": kind, "lines": _clean(lines), "state": "new"})
         _save(q)
@@ -289,6 +290,7 @@ def selftest():
         assert enqueue("261219-001", "홍 길동", "확인필요", ["쪽 수가 맞지 않습니다", "  "])
         assert enqueue("261219-002", "김철수", "검증통과")
         assert add_event("261219-002", "결제완료") and not add_event("999999-999", "결제완료")
+        assert not add_event("261219-002", "결제완료")                       # 같은 완료 알림은 한 번만
         assert pending() == 3
 
         class Fake:

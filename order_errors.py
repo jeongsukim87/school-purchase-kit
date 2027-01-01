@@ -56,7 +56,7 @@ def scrub(text):
     s = str(text or "")
     s = re.sub(r"(?i)[a-z]:[\\/](?:[^\\/:*?\"<>|\r\n]+[\\/])+", "", s)          # 폴더 경로는 파일 이름만 남긴다
     s = re.sub(r"([«'\"])[^«»'\"\r\n]{15,}([»'\"])", r"\1…\2", s)                 # 따옴표 속 긴 글(품명 등)
-    return feedback.clean(s, [feedback._approver()])[:400]
+    return feedback.clean(s, feedback._approvers())[:400]
 
 
 def _read():

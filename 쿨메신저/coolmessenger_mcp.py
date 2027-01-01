@@ -371,6 +371,13 @@ def _settle_checks(send_hwnd: int, still: float = 1.0, timeout: float = 4.0) -> 
             return
 
 
+def _chip_is(name: str, chip: str) -> bool:
+    """받는 사람 칩 «이름(내선)업무(로그인명)» 이 이 사람인가. 이름이 처음부터 끝까지 같아야 한다 («김민» 은 «김민수(104)» 가 아니다)."""
+    import re
+    n, c = "".join((name or "").split()), "".join((chip or "").split())
+    return bool(n) and c.startswith(n) and not re.match(r"[가-힣A-Za-z0-9]", c[len(n):])
+
+
 def fg_guard():
     """발송 전에 앞에 있던 창을 기억해 두고, 쿨메신저가 앞을 가져갔으면 되돌려 주는 함수를 돌려준다."""
     u = ctypes.windll.user32
@@ -379,16 +386,20 @@ def fg_guard():
         orig_pid = win32process.GetWindowThreadProcessId(orig)[1]
     except Exception:
         orig_pid = 0
+    try:
+        cool_pid = find_coolmessenger_pid()      # 0.05초마다 부르므로 한 번만 찾는다
+    except Exception:
+        cool_pid = None
 
     def give_back():
         fg = u.GetForegroundWindow()
         if not orig or fg == orig or not win32gui.IsWindow(orig):
             return
         try:
-            cool = win32process.GetWindowThreadProcessId(fg)[1] == find_coolmessenger_pid()
+            cool = win32process.GetWindowThreadProcessId(fg)[1] == (cool_pid or find_coolmessenger_pid())
         except Exception:
             cool = False
-        if not cool or orig_pid == find_coolmessenger_pid():
+        if not cool or orig_pid == cool_pid:
             return
         cur = ctypes.windll.kernel32.GetCurrentThreadId()
         t = u.GetWindowThreadProcessId(fg, None)
@@ -1653,12 +1664,15 @@ def attach_files(send_hwnd: int, paths: list) -> int:
         raise RuntimeError("파일첨부 버튼을 찾을 수 없습니다.")
     click_hwnd(btn)
 
+    own = win32process.GetWindowThreadProcessId(send_hwnd)[1]
+
     def _find_open_dialog():
         cands = []
 
         def cb(hwnd, _):
             if win32gui.IsWindowVisible(hwnd) and win32gui.GetClassName(hwnd) == '#32770':
-                if win32gui.GetWindowText(hwnd) in ('열기', 'Open'):
+                if (win32gui.GetWindowText(hwnd) in ('열기', 'Open')      # 다른 프로그램의 «열기» 창은 건드리지 않는다
+                        and win32process.GetWindowThreadProcessId(hwnd)[1] == own):
                     cands.append(hwnd)
 
         win32gui.EnumWindows(cb, None)
@@ -1952,6 +1966,7 @@ def _owner_name() -> str:
     files = glob.glob(os.path.join(d, "*.udb"))
     if not files:
         return ""
+    files = [f for f in files if os.path.exists(f + "-wal")] or files      # 지금 열려 있는(로그인한) 계정을 먼저 본다 (cool.find_db 와 같은 기준)
     return os.path.splitext(os.path.basename(max(files, key=os.path.getmtime)))[0]
 
 
@@ -2254,13 +2269,13 @@ def _send_coolmessenger_message(recipients: list, title: str, body: str,
     # 요청한 사람이 «그 줄(받는사람/참조)에» 실제로 들어갔는지, 요청 안 한 사람이 끼었는지 줄별로 대조한다.
     # 예전에는 못 넣은 이름을 경고만 하고 그대로 보냈다 (코덱스 검토 2026-09-11) — 이제 발송을 막는다.
     def _in_row(name, row):
-        return any(name in c for c in chips[row])
+        return any(_chip_is(name, c) for c in chips[row])
 
     missing = [] if (all_staff or self_send) else [n for n in recipients if not _in_row(n, "to")]
     missing += [n for n in cc if not _in_row(n, "cc")]
     wanted = list(recipients) + list(cc)
     unexpected = [] if all_staff else [c for c in chips["to"] + chips["cc"]
-                                       if not any(n in c for n in wanted)]
+                                       if not any(_chip_is(n, c) for n in wanted)]
     if missing:
         summary += "  ⚠️ 못 넣은 이름: " + ", ".join(missing)
     if unexpected:
@@ -2569,7 +2584,7 @@ async def call_tool(name: str, arguments: dict) -> list[types.TextContent]:
             win32gui.EnumWindows(cb, None)
             main = get_main_window(pid)
             # 메인창은 트레이로 숨어서 windows 목록에 안 나올 때가 있다 — 숨음과 없음을 구분해 보여준다
-            info = {"pid": pid, "windows": windows,
+            info = {"pid": pid, "windows": len(windows),      # 제목에는 학교·쪽지 이름이 들어 있어 개수만 알린다
                     "main_visible": bool(main and win32gui.IsWindowVisible(main)),
                     "main_enabled": bool(main and win32gui.IsWindowEnabled(main))}
             return [types.TextContent(type="text", text=json.dumps(info, ensure_ascii=False))]

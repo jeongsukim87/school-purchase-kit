@@ -4,9 +4,11 @@
 쿨메신저 한 줄이 곧 돈이 나가는 승인이므로 아래를 모두 통과해야 ok:
   ① 보낸 사람 == 결제 담당자 1명  ② 형식 «진행 <접수번호> <확인코드> <금액>»  ③ 대기 중이고 안 쓴 건
   ④ 만료 전  ⑤ 코드 일치  ⑥ 금액 되묻기 일치  ⑦ 건당·하루 합계·하루 건수 한도
-상태 파일에는 접수번호·코드·금액·시각만 둔다 (이름·전화·품의명 없음).
+상태 파일에는 접수번호·코드·금액·시각만 둔다 (이름·전화·품의명 없음. 승인한 담당자는 해시로만).
+결제를 시작한 건은 끝났다고 확인되거나 사람이 «결제 안 됨» 을 확인할 때까지 다시 승인·결제하지 않는다 (pay_state).
   .\\.venv\\Scripts\\python.exe -X utf8 order_guard.py --selftest
 """
+import hashlib
 import hmac
 import json
 import msvcrt
@@ -95,6 +97,10 @@ def _cfg():
     return c
 
 
+def _who(name):
+    return hashlib.sha256(re.sub(r"\s", "", name or "").encode("utf-8")).hexdigest()[:16]
+
+
 def auto_pay_blocker(c=None, has_password=False):
     """«진행» 답장만으로 결제를 시작해도 되는지. 안 되면 이유를, 되면 None 을 돌려준다.
     자동 결제는 실결제 허용 + 자동 결제 스위치 + 자동 입력 방식 + 저장된 비밀번호 + 일시정지 아님이 모두 맞아야 한다."""
@@ -114,7 +120,7 @@ def auto_pay_blocker(c=None, has_password=False):
 
 def _load(now=None):
     p = _paths()[1]
-    s = {"pending": {}, "approved": [], "done_malls": {}}
+    s = {"pending": {}, "approved": [], "done_malls": {}, "pay": {}}
     if p.exists():
         s.update(json.loads(p.read_text(encoding="utf-8")))
     now = now or datetime.now()
@@ -124,7 +130,70 @@ def _load(now=None):
     done_cut = (now - timedelta(days=90)).isoformat()
     done = {k: {m: t for m, t in v.items() if t >= done_cut} for k, v in s["done_malls"].items()}
     s["done_malls"] = {k: v for k, v in done.items() if v}
+    pay = {k: {m: x for m, x in v.items() if x["at"] >= done_cut} for k, v in s["pay"].items()}
+    s["pay"] = {k: v for k, v in pay.items() if v}
     return s
+
+
+PAY_WHY = {
+    "paid": "이미 결제가 끝난 건입니다. 다시 결제하지 마세요 (취소하고 다시 사는 건이면 쇼핑몰에서 직접 결제해 주세요)",
+    "started": "결제를 시작했는데 끝났는지 확인되지 않은 건입니다. 쇼핑몰 주문내역을 먼저 확인해 주세요. 결제되지 않았다면 위젯의 승인 요청 창에서 다시 요청하세요 (한 번 더 여쭤봅니다)",
+    "handoff": "직접 결제하도록 주문서를 넘긴 건입니다. 쇼핑몰 주문내역을 먼저 확인해 주세요. 결제되지 않았다면 위젯의 결제 단추나 승인 요청 창에서 다시 하세요 (한 번 더 여쭤봅니다)",
+}
+
+
+def _ledger_paid(no, mall):
+    """카드 사용 기록(장부)에 결제가 끝났다고 적힌 건인가."""
+    try:
+        for ln in (CONFIG_DIR / "order_ledger.jsonl").read_text(encoding="utf-8").splitlines():
+            if f'"{no}"' in ln:
+                pay = json.loads(ln).get("pay") or {}
+                return (pay.get({"11st": "11번가", "auction": "옥션"}.get(mall, mall)) or {}).get("stage") in ("결제완료", "서류발송")
+    except (OSError, ValueError, AttributeError):
+        pass
+    return False
+
+
+def _pay_state(s, no, mall):
+    if mall in s["done_malls"].get(no, {}) or _ledger_paid(no, mall):
+        return "paid"
+    return s["pay"].get(no, {}).get(mall, {}).get("state")
+
+
+def pay_state(no, mall):
+    """이 접수·쇼핑몰의 결제 상태: None(시작 안 함) · "started"(시작했는데 결과 모름) · "handoff"(직접 결제로 넘김) · "paid"(끝남)"""
+    with _state_lock():
+        return _pay_state(_load(), no, mall)
+
+
+def set_pay_state(no, mall, state):
+    with _state_lock():
+        s = _load()
+        s["pay"].setdefault(no, {})[mall] = {"state": state, "at": datetime.now().isoformat()}
+        _save(s)
+
+
+def clear_unpaid(no, mall):
+    """사람이 쇼핑몰 주문내역에서 «결제 안 됨» 을 확인한 건을 다시 진행할 수 있게 한다. 결제가 끝난 건은 풀지 않는다."""
+    with _state_lock():
+        s = _load()
+        if _pay_state(s, no, mall) not in ("started", "handoff"):
+            return False
+        del s["pay"][no][mall]
+        _save(s)
+        return True
+
+
+def drop_for_reject(no):
+    """반려하기 전에 결제 상태 확인과 승인 정리를 한 번에 한다. 결제를 시작했거나 끝난 쇼핑몰이 있으면 그 상태를 돌려주고 아무것도 바꾸지 않는다."""
+    with _state_lock():
+        s = _load()
+        busy = {m: st for m in ("11st", "auction") if (st := _pay_state(s, no, m))}
+        if not busy:
+            s["pending"].pop(no, None)
+            _drop_unused(s, no)
+            _save(s)
+        return busy
 
 
 def _save(s):
@@ -163,6 +232,9 @@ def _new_request(no, amount, mall, now):
         return {"error": "11번가 또는 옥션을 골라 주세요"}
     if c["paused"]:
         return {"error": "결제 승인이 일시정지 상태입니다"}
+    st = _pay_state(s, no, mall)
+    if st:
+        return {"error": PAY_WHY[st]}
     p = s["pending"].get(no)
     if p and not p["used"] and now.isoformat() <= p["expires_iso"] and p.get("mall", "11st") != mall:
         return {"error": "같은 접수의 다른 쇼핑몰 승인을 기다리는 중입니다"}
@@ -218,6 +290,11 @@ def _verify_approval(sender, text, now, sent=None):
     p = s["pending"].get(no)
     if not p or p["used"]:
         return no_("승인 대기 중인 건이 아니거나 이미 처리된 건입니다")
+    if sent and sent < datetime.fromisoformat(p["created_iso"]) - timedelta(minutes=1):   # 쿨메신저와 이 PC 의 시계 차이 1분은 봐준다
+        return no_("이번 승인 요청보다 먼저 온 답장입니다 (새 요청에 다시 답장해야 합니다)")
+    st = _pay_state(s, no, p.get("mall", "11st"))
+    if st:
+        return no_(PAY_WHY[st])
     if min(sent or now, now).isoformat() > p["expires_iso"]:
         return no_("확인코드가 만료되었습니다 (새로 요청해야 합니다)")
     if not hmac.compare_digest(a["code"], p["code"]) or (a["amount"] is not None and a["amount"] != p["amount"]):   # 금액 되묻기를 끈 설정이면 금액 없는 답장도 인정
@@ -234,14 +311,15 @@ def _verify_approval(sender, text, now, sent=None):
         return no_(e)
     p["used"] = True
     s["approved"].append({"no": no, "amount": p["amount"], "mall": p.get("mall", "11st"),
-                          "time_iso": now.isoformat(), "consumed": False})
+                          "time_iso": now.isoformat(), "consumed": False, "by": _who(active_approver(c))})
     _save(s)
     return {"ok": True, "no": no, "amount": p["amount"], "reason": "", "mall": p.get("mall", "11st"), "at": now.isoformat()}
 
 
 def _valid_approvals(s, c, now, mall):
     ttl = timedelta(minutes=c["code_ttl_minutes"])
-    return (a for a in reversed(s["approved"]) if not a.get("consumed")
+    who = {_who(c.get(k)) for k in ("approver", "approver2") if (c.get(k) or "").strip()}      # 담당자를 지우거나 바꾸면 그 분의 안 쓴 승인은 쓰지 않는다
+    return (a for a in reversed(s["approved"]) if not a.get("consumed") and who and a.get("by", next(iter(who))) in who
             and (mall is None or a.get("mall", "11st") == mall)
             and timedelta(0) <= now - datetime.fromisoformat(a["time_iso"]) <= ttl)
 
@@ -250,8 +328,11 @@ def latest_approval(now=None, *, mall=None):
     """아직 쓰지 않은 승인 중 유효한 가장 최근 승인을 돌려줍니다."""
     with _state_lock():
         now = now or datetime.now()
-        a = next(_valid_approvals(_load(now), _cfg(), now, mall), None)
-        return {"no": a["no"], "amount": a["amount"], "mall": a.get("mall", "11st")} if a else None
+        s = _load(now)
+        for a in _valid_approvals(s, _cfg(), now, mall):
+            if _pay_state(s, a["no"], a.get("mall", "11st")) != "paid":
+                return {"no": a["no"], "amount": a["amount"], "mall": a.get("mall", "11st")}
+        return None
 
 
 def limit_ok(amount, *, _snapshot=None):
@@ -267,17 +348,21 @@ def limit_ok(amount, *, _snapshot=None):
     return _limit_error(c, int(amount), len(used), sum(a["amount"] for a in used)) is None
 
 
-def _matching_approval(no, amount, mall, s, c, now):
+def _matching_approval(no, amount, mall, s, c, now, handoff_ok=False):
     if c["paused"] or not limit_ok(amount, _snapshot=(s, c, now)):
         return None
-    return next((a for a in _valid_approvals(s, c, now, mall)
-                 if a["no"] == no and a["amount"] == int(amount)), None)
+    a = next((a for a in _valid_approvals(s, c, now, mall)
+              if a["no"] == no and a["amount"] == int(amount)), None)
+    if a and _pay_state(s, no, a.get("mall", "11st")) not in ((None, "handoff") if handoff_ok else (None,)):
+        return None
+    return a
 
 
 def peek_approval(no, amount, mall):
+    """승인이 있는지만 본다. 직접 결제로 넘긴 건도 주문서는 다시 열 수 있다 (결제 단계에서는 막힌다)."""
     with _state_lock():
         now = datetime.now()
-        return _matching_approval(no, amount, mall, _load(now), _cfg(), now) is not None
+        return _matching_approval(no, amount, mall, _load(now), _cfg(), now, handoff_ok=True) is not None
 
 
 def consume_approval(no, amount, mall=None, *, now=None, require_real_pay=False):
@@ -292,6 +377,8 @@ def consume_approval(no, amount, mall=None, *, now=None, require_real_pay=False)
             return False
         a["consumed"] = True
         a["consumed_iso"] = now.isoformat()
+        if require_real_pay:                       # [결제하기] 를 누르기 직전: 끝났다고 확인될 때까지 «결과 모름»
+            s["pay"].setdefault(no, {})[a.get("mall", "11st")] = {"state": "started", "at": now.isoformat()}
         _save(s)
         return True
 
@@ -357,6 +444,7 @@ def mark_mall_done(no, mall):
         now = datetime.now()
         s = _load(now)
         s["done_malls"].setdefault(no, {}).setdefault(mall, now.isoformat())
+        s["pay"].get(no, {}).pop(mall, None)
         _save(s)
 
 
@@ -485,11 +573,17 @@ def _run_selftest():
         and (latest_approval() or {}).get("mall") == "auction")
     chk("쇼핑몰 불일치 거절", not peek_approval(no, 1000, "11st") and not consume_approval(no, 1000, "11st"))
     chk("승인을 쓰지 않고 확인", peek_approval(no, 1000, "auction") and peek_approval(no, 1000, "auction"))
-    save_cfg({"paused": True})
+    save_cfg({"approver": "담당자A", "paused": True})
     chk("일시정지 후 사용 거절", not consume_approval(no, 1000, "auction"))
-    save_cfg({"max_orders_per_day": 0})
+    save_cfg({"approver": "담당자A", "max_orders_per_day": 0})
     chk("바뀐 하루 한도 적용", not consume_approval(no, 1000, "auction"))
     save_cfg({})
+    chk("담당자를 지우면 남은 승인도 못 쓴다", latest_approval() is None and not consume_approval(no, 1000, "auction"))
+    save_cfg({"approver": "담당자B"})
+    chk("담당자를 바꾸면 예전 담당자의 승인은 못 쓴다", latest_approval() is None and not peek_approval(no, 1000, "auction"))
+    save_cfg({"approver": "담당자A", "approver2": "담당자B", "approver_away": True})
+    chk("자리 비움만 켠 것은 이미 받은 승인을 지우지 않는다", peek_approval(no, 1000, "auction"))
+    save_cfg({"approver": "담당자A"})
     chk("같은 쇼핑몰의 승인 사용", consume_approval(no, 1000, "auction"))
     save_cfg({"approver": "담당자A", "max_orders_per_day": 3, "max_amount_per_day": 3000})
     for count, mall in enumerate(("11st", "auction", "auction")):
@@ -516,6 +610,31 @@ def _run_selftest():
         verify_approval("담당자A", f"진행 {test_no} {r['code']} 1000", now=when)
     chk("자정이 지나면 사용한 날의 한도 적용", consume_approval("261218-040", 1000, now=after)
         and not consume_approval("261218-041", 1000, now=after))
+    reset(allow_real_pay=True)
+    no = "261218-070"
+
+    def approve(mall="11st"):
+        r = ask(no, 1000, mall=mall)
+        return "code" in r and verify_approval("담당자A", f"진행 {no} {r['code']} 1000")["ok"]
+    chk("결제를 시작하면 결과를 알 때까지 다시 승인받지 못한다", approve() and consume_approval(no, 1000, "11st", require_real_pay=True)
+        and pay_state(no, "11st") == "started" and "주문내역" in ask(no, 1000)["error"])
+    chk("결과 모르는 건은 반려도 미룬다", drop_for_reject(no) == {"11st": "started"})
+    chk("다른 쇼핑몰은 그대로 진행", approve("auction") and peek_approval(no, 1000, "auction"))
+    chk("결제 안 됨을 확인하면 다시 진행", clear_unpaid(no, "11st") and approve() and consume_approval(no, 1000, "11st", require_real_pay=True))
+    set_pay_state(no, "11st", "paid")
+    chk("끝난 건은 풀리지 않는다", not clear_unpaid(no, "11st") and "이미 결제" in ask(no, 1000)["error"])
+    (CONFIG_DIR / "order_ledger.jsonl").write_text(json.dumps({"no": no, "pay": {"옥션": {"stage": "결제완료"}}}, ensure_ascii=False) + "\n", encoding="utf-8")
+    chk("장부에 결제 완료면 남은 승인도 못 쓴다", latest_approval(mall="auction") is None and not consume_approval(no, 1000, "auction", require_real_pay=True))
+    no = "261218-071"
+    approve()
+    set_pay_state(no, "11st", "handoff")
+    chk("직접 결제로 넘긴 건은 주문서만 다시 열 수 있다", peek_approval(no, 1000, "11st") and not consume_approval(no, 1000, "11st", require_real_pay=True))
+    no = "261218-072"
+    chk("반려하면 안 쓴 승인이 사라진다", approve() and drop_for_reject(no) == {} and not consume_approval(no, 1000, "11st", require_real_pay=True))
+    past = datetime.now() - timedelta(minutes=10)
+    r = ask("261218-073", 1000)
+    chk("새 요청보다 먼저 온 답장은 거절", "먼저 온" in verify_approval("담당자A", f"진행 261218-073 {r['code']} 1000", sent=past)["reason"]
+        and verify_approval("담당자A", f"진행 261218-073 {r['code']} 1000", sent=datetime.now().replace(microsecond=0))["ok"])
     env = {**os.environ, "NEIS_CONFIG_DIR": str(CONFIG_DIR)}
     child = (
         "import order_guard as g, sys\n"

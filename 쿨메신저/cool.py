@@ -197,10 +197,13 @@ def attachment_status(att: dict) -> dict:
 # ── 조회 ────────────────────────────────────────────────────────────────────
 
 def parse_date(s: str):
-    try:
-        return datetime.strptime((s or "")[:19], "%Y/%m/%d %H:%M:%S")
-    except ValueError:
-        return None
+    s = (s or "").strip().replace("-", "/").replace("T", " ")[:19]      # 쿨메신저 표기와 «2026-12-31» 을 모두 받는다
+    for fmt in ("%Y/%m/%d %H:%M:%S", "%Y/%m/%d %H:%M", "%Y/%m/%d"):
+        try:
+            return datetime.strptime(s, fmt)
+        except ValueError:
+            pass
+    return None
 
 
 def load_state() -> dict:
@@ -448,6 +451,17 @@ def build_html(msgs, summary=None, title_date=None):
 
 
 # ── main ────────────────────────────────────────────────────────────────────
+
+def same_name(name: str) -> bool:
+    """회원 목록에 이름은 같고 내선번호가 다른 사람이 있는가."""
+    want, exts = "".join((name or "").split()), set()
+    for r in open_db(find_db()).execute("SELECT MemberName FROM tbl_member"):
+        for part in re.split(r"[;,]", r[0] or ""):
+            p = parse_sender(re.sub(r"\(+", "(", part.strip()))
+            if p["ext"] and "".join(p["name"].split()) == want:
+                exts.add(p["ext"])
+    return len(exts) > 1
+
 
 def collect_staff() -> list:
     """주고받은 쪽지에 찍힌 `이름(내선)업무` 표기를 모아 사람마다 가장 최근 것 하나를 남긴다.

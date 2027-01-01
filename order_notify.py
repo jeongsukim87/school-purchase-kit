@@ -49,14 +49,12 @@ def _seen():
         return {}
 
 
-def _remember(seen, key):
+def _remember(key):
+    """읽은 답장을 적는다. 위젯과 자동 결제 도우미가 함께 써도 서로 덮어쓰지 않게 잠그고 다시 읽어 더한다."""
     cut = (datetime.now() - timedelta(days=SEEN_KEEP_DAYS)).isoformat()
-    seen[str(key)] = datetime.now().isoformat()
-    seen = {k: v for k, v in seen.items() if v >= cut}
-    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-    tmp = SEEN.with_suffix(".tmp")
-    tmp.write_text(json.dumps(seen), encoding="utf-8")
-    tmp.replace(SEEN)
+    with order_guard._state_lock():
+        seen = {**_seen(), str(key): datetime.now().isoformat()}
+        order_guard._write_json(SEEN, {k: v for k, v in seen.items() if v >= cut})
 
 
 def _ledger_row(no):
@@ -158,7 +156,8 @@ def request(no, amount, mall="11st", send=False, cool=None, card=False):
         print(f"✓ 승인 요청을 담당자에게 보냈습니다 — 접수 {no} · {MALL_NAMES.get(mall, mall)} · {int(amount):,}원 (유효 {c['code_ttl_minutes']}분)")
     else:
         print(f"✓ 승인 요청 쪽지를 작성만 했습니다 (보내지 않음) — 접수 {no} · {MALL_NAMES.get(mall, mall)} · {int(amount):,}원")
-        print("  쿨메신저 창에서 받는 사람·금액을 눈으로 확인하고 직접 [보내기] 를 누르세요.")
+        print("  쿨메신저 창에서 받는 사람·금액을 눈으로 확인하고 [보내기] 를 누르면 끝입니다.")
+        print("  직접 누르셨으면 다시 보내지 마세요 (승인 번호가 바뀝니다). AI 나 [바로 보내기] 로 보내려면 그 창은 보내지 말고 닫아 주세요.")
     return True
 
 
@@ -212,7 +211,7 @@ def check(minutes=120, messages=None):
         except ValueError:
             sent = None
         res = order_guard.verify_approval(sender, text, sent=sent)
-        _remember(seen, key)
+        _remember(key)
         seen = _seen()
         if res["ok"]:
             approved.append({"no": res["no"], "amount": res["amount"], "mall": res["mall"], "at": res["at"]})
@@ -323,6 +322,10 @@ def main():
         n = notify_unanswered()
         print(f"{len(n)}건 알림 대기열에 넣었습니다." if n else "답이 늦는 건이 없습니다.")
         return 0
+    import order_autopay
+    if order_autopay.watching():                          # 여기서 먼저 읽으면 도우미가 그 답장을 «처리한 것» 으로 보고 결제를 놓친다
+        print("자동 결제 도우미가 켜져 있어 여기서는 답장을 확인하지 않습니다 (도우미가 20초마다 스스로 확인합니다). 결과는 도우미 창과 위젯의 «결제 대기» 에서 보세요.")
+        return 1
     if a.cmd == "확인":
         approved, rejected = check(a.분)
         _report(approved, rejected)

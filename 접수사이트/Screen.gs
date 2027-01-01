@@ -244,6 +244,7 @@ window.addEventListener('unhandledrejection', function (e) { report('화면오�
 try { document.getElementById('code').value = localStorage.getItem('orderCode') || ''; document.getElementById('name').value = localStorage.getItem('orderName') || ''; document.getElementById('phone').value = localStorage.getItem('orderPhone') || ''; } catch (e) {}
 // 링크에 접수 코드가 담겨 있으면(…/exec?code=123456) 저절로 넣는다. 기억해 둔 예전 코드보다 링크의 코드가 먼저다
 try { google.script.url.getLocation(function (loc) { var c = loc && loc.parameter && loc.parameter.code; if (c) { document.getElementById('code').value = String(c).slice(0, 30); document.getElementById('code-hint').textContent = '링크에 담긴 접수 코드를 자동으로 넣었습니다.'; } }); } catch (e) {}
+function plain(e) { return String(e.message || e).replace(/^(?:(?:Uncaught\s+)?(?:Error|Exception):\s*)+/, ''); }      // 서버 안내 앞에 붙는 영어 «Error:» 를 뗀다
 function show(text, ok) { var m = document.getElementById('msg'); m.textContent = text; m.className = ok ? 'ok' : 'err'; m.setAttribute('role', ok ? 'status' : 'alert'); m.style.display = 'block'; try { m.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} }
 function readB64(file) {
   return new Promise(function (res, rej) {
@@ -323,7 +324,7 @@ async function send() {
         updateFileName(document.getElementById('quote')); updateFileName(document.getElementById('quote2'));
         btn.disabled = false; btn.textContent = '접수';
       })
-      .withFailureHandler(function (e) { var t = e.message || String(e); show(t, false); if (!/코드/.test(t)) report('접수실패', t); btn.disabled = false; btn.textContent = '접수'; })
+      .withFailureHandler(function (e) { var t = plain(e); show(t, false); if (!/코드/.test(t)) report('접수실패', t); btn.disabled = false; btn.textContent = '접수'; })
       .submitOrder(data);
   } catch (e) { show(e.message, false); report('접수실패', e.message); btn.disabled = false; btn.textContent = '접수'; }
 }
@@ -341,7 +342,7 @@ document.getElementById('help-send').addEventListener('click', function () {
   b.disabled = true; out.textContent = '보내는 중…';
   google.script.run
     .withSuccessHandler(function () { document.getElementById('help-text').value = ''; b.disabled = false; out.textContent = '보냈습니다. 고맙습니다. 결제 담당 선생님이 확인합니다.'; })
-    .withFailureHandler(function (e) { b.disabled = false; out.textContent = e.message || String(e); })
+    .withFailureHandler(function (e) { b.disabled = false; out.textContent = plain(e); })
     .reportProblem({ code: val('code'), kind: '신고', text: scrub(text + seen), ua: browserKind() });
 });
 </script>

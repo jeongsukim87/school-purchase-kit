@@ -65,6 +65,8 @@ def _frames_find(page, selector, timeout=20):
     """페이지와 그 안 프레임들에서 보이는 첫 요소를 찾는다"""
     end = time.time() + timeout
     while time.time() < end:
+        if page.is_closed():           # 팝업이 닫히며 ISP 창으로 넘어갔다 — 오류로 끝내지 않고 완료 화면을 기다리게 한다
+            return None
         for fr in page.frames:
             try:
                 loc = fr.locator(selector).first
@@ -72,7 +74,10 @@ def _frames_find(page, selector, timeout=20):
                     return loc
             except Exception:
                 pass
-        page.wait_for_timeout(500)
+        try:
+            page.wait_for_timeout(500)
+        except Exception:
+            return None
     return None
 
 
@@ -105,12 +110,14 @@ def prepare_order_page(no):
     state = _open_sheet(no)
     if state == "reuse":
         _step("이미 열려 있는 이 접수의 주문서를 씁니다")
+        if order_guard.pay_state(no, "11st") == "handoff":      # 결제 전 주문서가 그대로 열려 있으니 아직 결제하지 않은 건이다
+            order_guard.clear_unpaid(no, "11st")
         return True
     if state == "busy":
         _step("결제창(ISP)이 떠 있습니다. 그 창을 끝내거나 닫은 뒤 다시 눌러 주세요")
         return False
     _step("주문서를 먼저 엽니다")
-    return subprocess.run([sys.executable, "-X", "utf8", str(Path(__file__).with_name("order_pay.py")), no]).returncode == 0
+    return subprocess.run([sys.executable, "-X", "utf8", str(Path(__file__).with_name("order_pay.py")), no, "--이어서"]).returncode == 0
 
 
 def checkout(no, amount, mode, real, wait_min=10, unattended=False):
@@ -167,7 +174,8 @@ def checkout(no, amount, mode, real, wait_min=10, unattended=False):
             res["결과"] = "그 사이 «자동 결제» 설정이 꺼지거나 바뀌어 멈춥니다 — 아무것도 누르지 않았습니다"
             return res
         if not order_guard.consume_approval(no, amount, mall="11st", require_real_pay=True):
-            res["결과"] = "결제할 수 없습니다. 위젯의 실결제 허용, 일시정지, 11번가 승인과 한도를 확인해 주세요."
+            st = order_guard.pay_state(no, "11st")
+            res["결과"] = "결제하지 않았습니다. " + order_guard.PAY_WHY[st] if st else "결제할 수 없습니다. 위젯의 실결제 허용, 일시정지, 11번가 승인과 한도를 확인해 주세요."
             return res
         _step("[결제하기] 누름")
         with ctx.expect_page(timeout=30000) as pop:
@@ -205,6 +213,9 @@ def checkout(no, amount, mode, real, wait_min=10, unattended=False):
             if not box:                                   # 멈추고 끝내지 않고, 사람이 이어서 끝낼 때까지 기다려 결과를 모은다
                 _step("비밀번호 칸을 찾지 못했습니다(보안 키패드일 수 있음) — 사람이 이어서 하세요 (기다리는 중)")
                 pw = None
+            elif not order_checkout_auction.shows_amount([pay], amount):
+                _step(order_checkout_auction.NO_AMOUNT + " (기다리는 중)")
+                pw = None
             else:
                 box.click()
                 box.type(pw, delay=80)
@@ -232,7 +243,7 @@ def checkout(no, amount, mode, real, wait_min=10, unattended=False):
             except Exception:
                 pass
             time.sleep(3)
-        res["결과"] = f"{wait_min}분 안에 완료 화면을 확인하지 못했습니다 — 11번가 주문내역에서 결제됐는지 먼저 확인하세요"
+        res["결과"] = f"{wait_min}분 안에 완료 화면을 확인하지 못했습니다 — 11번가 주문내역에서 결제됐는지 먼저 확인하세요 (확인 전에는 이 건을 다시 결제하지 않습니다)"
         return res
 
 
@@ -266,10 +277,14 @@ def main():
     print(res["결과"])
     if res["결과"].startswith("결제 완료"):
         try:
+            order_guard.set_pay_state(a.접수번호, "11st", "paid")
+        except Exception:                      # 못 적어도 «결과 모름» 으로 남아 다시 결제되지 않는다
+            pass
+        try:
             import order_report
             order_report.record_pay(a.접수번호, "11st", "결제완료", res["금액"])
-        except Exception:
-            pass                               # 기록이 안 돼도 서류 발송은 막지 않는다
+        except Exception:                      # 기록이 안 돼도 서류 발송은 막지 않는다
+            print("카드 사용 기록에 적지 못했습니다 — 결제는 끝났으니 다시 결제하지 마세요. 서류를 보낼 때 한 번 더 적습니다.")
     print("RESULT_JSON=" + json.dumps({k: v for k, v in res.items() if k != "주문번호"}, ensure_ascii=False))
     if res["결과"].startswith("결제 완료") and res["주문번호"] and a.끝나면발송:
         return subprocess.run([sys.executable, "-X", "utf8", str(Path(__file__).with_name("order_done.py")), a.접수번호,

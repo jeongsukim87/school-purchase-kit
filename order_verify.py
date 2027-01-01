@@ -36,8 +36,13 @@ def _num(s):
     """'7,700' '5,160원' '￦22,800' → int. 숫자가 없으면 None."""
     if s is None:
         return None
-    d = re.sub(r"[^\d]", "", str(s))
+    d = re.sub(r"[^\d]", "", re.sub(r"(?<=\d)\.0+(?!\d)", "", str(s)))      # «2.0», «1,000.00» 의 소수점 아래 0은 뗀다
     return int(d) if d else None
+
+
+def _is_ship(name):
+    """배송비만 적힌 줄인가. «복사용지(배송비포함)» 처럼 물품 이름에 배송비가 붙은 줄은 물품이다."""
+    return "배송비" in name and not re.sub(r"배송비|착불|선불|선결제|택배|추가|기본|합계|무료|일체|일괄|물품|상품|도서산간|제주|11번가|옥션|및|등|[\W\d_]", "", name)
 
 
 def _clean(s):
@@ -341,7 +346,7 @@ def match_text(punui_items, quote_lines):
     점수 = 품의 단어가 견적 상품명에 들어 있는 비율 75% + 그 반대 25%.
     1등과 2등이 비슷하면(애매) 단가가 싼 쪽에 맞춰 본다 — 비싼 쪽에 붙여 과다결제를 가리는 일을 막으려고.
     반환: [(견적줄 idx, 품의 idx|None, 확신 0~1)]"""
-    prod = [(i, _tokens(p["이름"])) for i, p in enumerate(punui_items) if "배송비" not in p["이름"]]
+    prod = [(i, _tokens(p["이름"])) for i, p in enumerate(punui_items) if not _is_ship(p["이름"])]
     out = []
     for qi, q in enumerate(quote_lines):
         qt = _tokens(q["이름"])
@@ -368,7 +373,7 @@ def match_ai(punui_items, quote_lines, model="claude-sonnet-5-5"):
         return None
     import urllib.request
     prod = [{"id": i, "이름": p["이름"], "수량": p["수량"], "단가": p["단가"]}
-            for i, p in enumerate(punui_items) if "배송비" not in p["이름"]]
+            for i, p in enumerate(punui_items) if not _is_ship(p["이름"])]
     lines = [{"id": i, "이름": q["이름"], "수량": q["수량"], "단가": q["단가"]} for i, q in enumerate(quote_lines)]
     prompt = ("학교 지출품의서 품목(A)과 쇼핑몰 견적서 줄(B)이 같은 물품인지 짝지어라. "
               "같은 상품의 색·옵션만 다른 줄은 같은 A 에 짝지을 수 있다. 확실하지 않으면 A 를 null 로 하고 낮은 confidence 를 줘라. "
@@ -426,8 +431,8 @@ def is_lump(punui, quote, pairs):
     items = punui.get("품목") or []
     if not items:
         return False
-    if all(any(w in p["이름"] for w in LUMP_WORDS) for p in items if "배송비" not in p["이름"]) and \
-            any("배송비" not in p["이름"] for p in items):
+    if all(any(w in p["이름"] for w in LUMP_WORDS) for p in items if not _is_ship(p["이름"])) and \
+            any(not _is_ship(p["이름"]) for p in items):
         return True
     cap = punui.get("품의금액") or punui.get("합계")
     return (not any(pi is not None for _, pi, _ in pairs) and cap is not None
@@ -466,7 +471,7 @@ def compare_lump(punui, quote):
 def compare(punui, quote, pairs):
     if is_lump(punui, quote, pairs):
         r = compare_lump(punui, quote)
-        names = [p["이름"] for p in punui["품목"] if "배송비" not in p["이름"]]
+        names = [p["이름"] for p in punui["품목"] if not _is_ship(p["이름"])]
         if r["판정"] != ROW_BAD and not (names and all(any(w in n for w in LUMP_WORDS) for n in names)):
             r["주의"].append("품목 이름이 하나도 맞지 않아 총액만 맞춰 보았습니다. 견적서의 물품이 품의 내용과 맞는지 확인해 주세요.")
             r["판정"] = ROW_CHECK
@@ -502,7 +507,7 @@ def compare(punui, quote, pairs):
         if qty > p["수량"]:
             check.append(f"품의 {p['순번']}: 견적 수량이 품의 수량보다 많습니다 (견적 {qty:,}, 품의 {p['수량']:,})")
     for pi, p in enumerate(items):
-        if "배송비" not in p["이름"] and pi not in grp:
+        if not _is_ship(p["이름"]) and pi not in grp:
             check.append(f"품의 {p['순번']}: 이번 견적서에 없습니다 (다른 곳에서 사거나 빠진 물품)")
     cap = punui["품의금액"] or punui["합계"]
     if quote["총합계"] is None or quote["합계"] is None or quote.get("총액누락"):
@@ -583,6 +588,9 @@ def selftest():
     assert run(Q([(name, 1, 0)], 0, 0)) == ROW_OK, "0원은 누락이 아님"
     assert run(Q([("삼성SDI 18650 INR18650-30Q 3000mAh", 3, 7000)], 3000, 24000)) == ROW_BAD, "총액 초과"
     assert run(Q([("삼성SDI 18650 INR18650-30Q 3000mAh", 2, 7000)], 5000, 19000)) == ROW_OK, "배송비는 총액·줄 합으로만 본다"
+    assert [_num(x) for x in ("2.0", "1,000.00", "7,700원", "", None)] == [2, 1000, 7700, None, None], "소수점 아래 0"
+    assert _is_ship("배송비(선결제)") and _is_ship("11번가 배송비") and not _is_ship("A4 복사용지 (배송비포함)"), "배송비 줄 가리기"
+    assert match_text([{"이름": "A4 복사용지 80g (배송비포함)", "단가": 1}], [{"이름": "더블에이 A4 복사용지 80g"}])[0][1] == 0, "배송비포함 물품도 짝짓기"
     assert run(Q([("공주 생일 파티 용품 세트", 1, 5000)], 3000, 8000)) == ROW_BAD, "다른 물품"
     # 실제처럼 표기가 달라도(순서·띄어쓰기·'돌출형'·옵션 꼬리) 짝지어지는지
     R = {"품의금액": 50000, "합계": 50000, "미결재": 0, "품목": [

@@ -110,6 +110,22 @@ def _total(page):
         return None
 
 
+def shows_amount(pages, amount):
+    """열린 결제창 글자에 승인 금액이 «12,300원» 꼴로 보이는가. 못 읽으면 False — 그러면 비밀번호를 넣지 않고 사람에게 넘긴다."""
+    for p in pages:
+        for fr in ([] if p.is_closed() else p.frames):
+            try:
+                text = fr.locator("body").inner_text(timeout=2000)
+            except Exception:
+                continue
+            if amount in {int(x.replace(",", "")) for x in re.findall(r"(\d[\d,]*)\s*원", text)}:
+                return True
+    return False
+
+
+NO_AMOUNT = "결제창에서 승인 금액을 확인하지 못했습니다 — 비밀번호를 넣지 않았습니다. 금액을 눈으로 확인하고 사람이 이어서 하세요"
+
+
 def finish(ctx, page, no, amount, mode, real, unattended=False, wait_min=10):
     """주문서 페이지(page)에서 이어 간다. 결과 dict {결과, 주문번호, 금액} 를 돌려준다."""
     res = {"금액": amount, "방식": mode, "실결제": real, "결과": "", "주문번호": None}
@@ -144,7 +160,8 @@ def finish(ctx, page, no, amount, mode, real, unattended=False, wait_min=10):
     order_url = page.url
     before = page.locator("body").inner_text(timeout=3000)
     if not order_guard.consume_approval(no, amount, mall="auction", require_real_pay=True):
-        res["결과"] = "결제할 수 없습니다. 위젯의 실결제 허용, 일시정지, 옥션 승인과 한도를 확인해 주세요."
+        st = order_guard.pay_state(no, "auction")
+        res["결과"] = "결제하지 않았습니다. " + order_guard.PAY_WHY[st] if st else "결제할 수 없습니다. 위젯의 실결제 허용, 일시정지, 옥션 승인과 한도를 확인해 주세요."
         return res
     known = set(map(id, ctx.pages))
     _step("[결제하기] 누름")
@@ -189,15 +206,18 @@ def finish(ctx, page, no, amount, mode, real, unattended=False, wait_min=10):
         _step(why_ + (" (기다리는 중)" if ok_ else " — 사람이 이어서 하세요 (기다리는 중)"))
         mode = "done"
     if mode == "web":
-        box = _find(lambda: [p for p in ctx.pages if id(p) not in known] or [page], sel["password"], 30)      # 다른 탭의 비밀번호 칸에는 넣지 않는다
+        box = _find(lambda: [p for p in ctx.pages if id(p) not in known], sel["password"], 30)      # 새로 뜬 결제창에만 넣는다 (옥션 화면·다른 탭의 비밀번호 칸에는 넣지 않는다)
         if not box:
             res["결과"] = "비밀번호 칸을 찾지 못했습니다(보안 키패드일 수 있음) — 사람이 이어서 하세요"
+            pw = None
+        elif not shows_amount([p for p in ctx.pages if id(p) not in known], amount):
+            res["결과"] = NO_AMOUNT
             pw = None
         else:
             box.click()
             box.type(pw, delay=80)
             pw = None
-            go = _find(lambda: [p for p in ctx.pages if id(p) not in known] or [page], sel["go"], 10)
+            go = _find(lambda: [p for p in ctx.pages if id(p) not in known], sel["go"], 10)
             if not go:
                 res["결과"] = "[결제진행] 을 찾지 못했습니다 — 사람이 이어서 하세요"
             else:
@@ -222,5 +242,5 @@ def finish(ctx, page, no, amount, mode, real, unattended=False, wait_min=10):
         except Exception:
             pass
         time.sleep(3)
-    res["결과"] = f"{wait_min}분 안에 완료 화면을 확인하지 못했습니다 — 옥션 주문내역에서 결제됐는지 먼저 확인하세요"
+    res["결과"] = f"{wait_min}분 안에 완료 화면을 확인하지 못했습니다 — 옥션 주문내역에서 결제됐는지 먼저 확인하세요 (확인 전에는 이 건을 다시 결제하지 않습니다)"
     return res

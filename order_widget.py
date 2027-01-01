@@ -304,7 +304,7 @@ def _read_guard_readonly():
                 "ok": True,
                 "pending_nos": set(),
                 "approved_waiting": [],
-                "today_consumed_nos": set(),
+                "today_unconfirmed": set(),
                 "has_approved_history": False,
             }
         with order_guard._state_lock():
@@ -321,18 +321,19 @@ def _read_guard_readonly():
                 {"no": str(a.get("no") or ""), "mall": a.get("mall", "11st"), "amount": int(a.get("amount") or 0)}
                 for a in order_guard._valid_approvals(s, c, now, None)
             ]
-            today_consumed_nos = {
-                str(a.get("no") or "")
+            today_consumed = {                 # 결제를 «시작» 한 건. 끝났는지는 장부로 확인한다
+                (str(a["no"]), a.get("mall") or "11st")
                 for a in (s.get("approved") or [])
                 if a.get("consumed") and str(a.get("consumed_iso") or a.get("time_iso") or "").startswith(today_iso)
                 and a.get("no")
             }
+            docs_sent = {(str(no), m) for no, d in (s.get("done_malls") or {}).items() for m in d}
             has_history = bool(s.get("approved"))
         return {
             "ok": True,
             "pending_nos": pending_nos,
             "approved_waiting": approved_waiting,
-            "today_consumed_nos": today_consumed_nos,
+            "today_unconfirmed": today_consumed - docs_sent,
             "has_approved_history": has_history,
         }
     except Exception:
@@ -340,9 +341,22 @@ def _read_guard_readonly():
             "ok": False,
             "pending_nos": set(),
             "approved_waiting": [],
-            "today_consumed_nos": set(),
+            "today_unconfirmed": set(),
             "has_approved_history": False,
         }
+
+
+def _today_paid(ledger_rows, started, today_iso):
+    """(오늘 결제가 끝난 접수 수, 결제를 시작했지만 끝났는지 모르는 접수 수) — 끝난 것은 장부의 «결제완료» 로만 센다."""
+    names = {"11st": "11번가", "auction": "옥션"}
+    done, paid = set(), set()
+    for no, row in (ledger_rows or {}).items():
+        for mall, p in (row.get("pay") or {}).items():
+            if isinstance(p, dict) and p.get("stage") in ("결제완료", "서류발송"):
+                paid.add((str(no), mall))
+                if str(p.get("paid_at") or p.get("at") or "").startswith(today_iso):
+                    done.add(str(no))
+    return len(done), len({no for no, m in (started or ()) if (no, names.get(m, m)) not in paid})
 
 
 def _read_ledger_readonly():
@@ -1556,6 +1570,14 @@ class Widget:
         self._auto_note()
         self.msg.config(text="")
 
+    @staticmethod
+    def _same_name(name):
+        try:
+            import order_notify
+            return order_notify._cool_modules()[1].same_name(name)
+        except (Exception, SystemExit):      # 쿨메신저가 없는 PC 에서는 건너뛴다
+            return False
+
     def _save_core(self, *, require_approver=False):
         c = order_guard._cfg()
         try:
@@ -1603,10 +1625,19 @@ class Widget:
                     parent=self.root,
                 )
                 return False
+        for k in ("approver", "approver2"):
+            if c[k] and c[k] != order_guard._cfg().get(k) and self._same_name(c[k]):
+                messagebox.showwarning(
+                    "같은 이름 확인",
+                    "쿨메신저에 같은 이름인데 내선번호가 다른 분이 보입니다.\n"
+                    "저장은 하지만, 첫 승인 요청은 [요청 쪽지 쓰기 (보내지 않음)] 로 만들어 받는 분이 맞는지 꼭 확인해 주세요.",
+                    parent=self.root,
+                )
         c["require_amount_retype"] = self.retype.get()
         c["requester_mode"] = "org" if self.org_only.get() else "free"
         c["paused"] = self.paused.get()
         c["approver_away"] = bool(self.away.get() and c["approver2"])
+        self.away.set(c["approver_away"])      # 제2 담당자가 없어 켜지지 않았으면 화면의 체크도 푼다
         before = order_guard._cfg().get("requester_mode", "free")
         order_guard.save_cfg(c)
         daily_note = ""
@@ -2037,6 +2068,33 @@ class Widget:
             creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0),
         )
 
+    def _look_first(self, no):
+        """중복 의심·결재 확인이 안 된 건이면 결제 확인 창 맨 위에 적을 말."""
+        import order_autopay
+        why = order_autopay._look_first(no)
+        return f"⚠ 먼저 확인해 주세요: {why}\n\n" if why else ""
+
+    def _may_pay(self, no, mall, parent=None):
+        """결제를 시작했거나 직접 결제로 넘긴 건이면 쇼핑몰 주문내역을 확인했는지 먼저 묻는다. 진행해도 되면 True."""
+        st, name = order_guard.pay_state(no, mall), "옥션" if mall == "auction" else "11번가"
+        if st is None:
+            return True
+        if st == "paid":
+            messagebox.showinfo("이미 결제한 건", f"접수 {no} · {name}\n이미 결제가 끝난 건입니다. 다시 결제하지 마세요.\n\n"
+                                "취소하고 다시 사는 건이면 쇼핑몰에서 직접 결제해 주세요.", parent=parent or self.root)
+            return False
+        if not messagebox.askyesno(
+            "결제됐는지 먼저 확인",
+            f"접수 {no} · {name}\n"
+            + ("전에 결제를 시작했는데 끝났는지 확인되지 않았습니다." if st == "started" else "전에 직접 결제하도록 주문서를 열어 드린 건입니다.")
+            + f"\n\n{name} 주문내역을 열어 보셨고, 이 물품이 «결제되지 않은 것» 을 확인하셨나요?\n"
+            "확인하지 않고 진행하면 두 번 결제될 수 있습니다.",
+            default="no", icon="warning", parent=parent or self.root,
+        ):
+            return False
+        order_guard.clear_unpaid(no, mall)
+        return True
+
     def start_checkout(self):
         a = order_guard.latest_approval(mall="11st")
         if not a:
@@ -2047,11 +2105,13 @@ class Widget:
                 parent=self.root,
             )
             return
+        if not self._may_pay(a["no"], "11st"):
+            return
         c = order_guard._cfg()
         real = c["allow_real_pay"] and not c["paused"]
         if not messagebox.askyesno(
             "결제 진행",
-            f"11번가 · {a['amount']:,}원\n결제 방식: "
+            self._look_first(a["no"]) + f"11번가 · {a['amount']:,}원\n결제 방식: "
             f"{'직접 입력' if c['pay_mode'] == 'manual' else '자동 입력'}\n"
             + ("★ 진짜 결제로 진행합니다.\n결제가 끝나면 품의서·견적서·영수증 3종을 결제 담당자에게 «자동으로 보냅니다»."
                if real else "연습 모드입니다 (실제로 돈이 나가지 않습니다).")
@@ -2087,11 +2147,13 @@ class Widget:
                 parent=self.root,
             )
             return
+        if not self._may_pay(a["no"], "auction"):
+            return
         c = order_guard._cfg()
         real = c["allow_real_pay"] and not c["paused"]
         if not messagebox.askyesno(
             "옥션 결제 진행",
-            f"옥션 · {a['amount']:,}원\n결제 방식: {'직접 입력' if c['pay_mode'] == 'manual' else '자동 입력'}\n"
+            self._look_first(a["no"]) + f"옥션 · {a['amount']:,}원\n결제 방식: {'직접 입력' if c['pay_mode'] == 'manual' else '자동 입력'}\n"
             + ("★ 진짜 결제로 진행합니다." if real else "연습 모드입니다 (실제로 돈이 나가지 않습니다).")
             + "\n\n옥션 전용 크롬 창에서 장바구니의 견적서 물품만 골라 주문서를 열고 결제 단계로 이어 갑니다.\n"
             "진행 상황을 보여 주는 검은 창을 열까요?",
@@ -2139,6 +2201,7 @@ class Widget:
         form.pack(fill="x", padx=14)
         first = next((n for n in malls if waiting[n]), "11번가")
         mall_v, no_v, order_v, file_v = (tk.StringVar(value=first), tk.StringVar(), tk.StringVar(), tk.StringVar())
+        amt_v, day_v = tk.StringVar(), tk.StringVar()
         tk.Label(form, text="쇼핑몰", font=f, bg=BG).grid(row=0, column=0, sticky="w", pady=2)
         mall_box = ttk.Combobox(form, textvariable=mall_v, values=list(malls), state="readonly", font=f, width=20)
         mall_box.grid(row=0, column=1, sticky="w", padx=6, pady=2)
@@ -2159,6 +2222,14 @@ class Widget:
                 file_v.set(p)
 
         tk.Button(file_f, text="찾기", command=pick, font=f, relief="flat", bg=BTN_BG, padx=8).pack(side="left", padx=(4, 0))
+        tk.Label(form, text="실제 결제 금액", font=f, bg=BG).grid(row=3, column=0, sticky="w", pady=2)
+        tk.Entry(form, textvariable=amt_v, font=f, width=22).grid(row=3, column=1, sticky="w", padx=6, pady=2)
+        tk.Label(form, text="결제한 날", font=f, bg=BG).grid(row=4, column=0, sticky="w", pady=2)
+        tk.Entry(form, textvariable=day_v, font=f, width=22).grid(row=4, column=1, sticky="w", padx=6, pady=2)
+        tk.Label(
+            win, text="실제 결제 금액·결제한 날(예 2026-12-20)은 11번가·옥션에서 직접 결제한 건만 적습니다.\n비워 두면 프로그램이 아는 금액으로 적고, 모르면 카드 사용 기록에 «확인 필요» 로 남깁니다.",
+            font=self._f(9), bg=BG, fg=MUTED, justify="left", anchor="w",
+        ).pack(fill="x", padx=14, pady=(4, 0))
         hint = tk.Label(win, font=self._f(9), bg=BG, fg=MUTED, justify="left", anchor="w")
         hint.pack(fill="x", padx=14, pady=(4, 0))
 
@@ -2178,7 +2249,7 @@ class Widget:
             hint.config(text=tip)
 
         mall_box.bind("<<ComboboxSelected>>", mall_changed)
-        no_v.trace_add("write", lambda *_: (order_v.set(""), file_v.set("")))     # 접수번호를 바꾸면 앞 건의 영수증 값은 지운다
+        no_v.trace_add("write", lambda *_: [v.set("") for v in (order_v, file_v, amt_v, day_v)])     # 접수번호를 바꾸면 앞 건의 영수증 값은 지운다
         mall_changed()
 
         def run(send):
@@ -2199,6 +2270,19 @@ class Widget:
                     messagebox.showinfo("입력 확인", "옥션 결제영수증 PDF 파일을 골라 주세요.", parent=win)
                     return
                 cmd += ["--영수증파일", os.path.abspath(path)]
+            amt, day = re.sub(r"[,\s원]", "", amt_v.get()), day_v.get().strip()
+            if amt and not (amt.isdigit() and int(amt) > 0):
+                messagebox.showinfo("입력 확인", "실제 결제 금액은 숫자로 적거나 비워 두세요.", parent=win)
+                return
+            if day:
+                try:
+                    ok = datetime.strptime(day, "%Y-%m-%d").date() <= date.today() and len(day) == 10
+                except ValueError:
+                    ok = False
+                if not ok:
+                    messagebox.showinfo("입력 확인", "결제한 날은 2026-12-20 처럼 오늘까지의 날짜로 적거나 비워 두세요.", parent=win)
+                    return
+            cmd += (["--결제금액", amt] if amt else []) + (["--결제일", day] if day else [])
             if send and not messagebox.askyesno(
                 "보내기 확인",
                 f"접수 {no} · {mall_v.get()}\n서류 3종을 결제 담당자에게 «바로 보냅니다».\n계속할까요?",
@@ -2348,7 +2432,7 @@ class Widget:
 
         def request(send):
             a = args()
-            if not a:
+            if not a or not self._may_pay(a[0], a[2], win):
                 return
             if send and not messagebox.askyesno(
                 "보내기 확인",
@@ -2361,6 +2445,15 @@ class Widget:
 
         def check():
             import order_notify
+            if self._is_autopay_active():             # 여기서 먼저 읽으면 도우미가 그 답장을 놓쳐 결제하지 않는다
+                messagebox.showinfo(
+                    "«진행» 답장 확인",
+                    "자동 결제 도우미가 켜져 있습니다.\n도우미가 20초마다 «진행» 답장을 스스로 확인하니 누르지 않으셔도 됩니다.\n\n"
+                    "결과는 도우미의 검은 창과 위젯의 «결제 대기» 숫자에서 보세요.",
+                    parent=win,
+                )
+                self.refresh()
+                return
             try:
                 approved, rejected = order_notify.check()
             except BaseException:
@@ -2521,8 +2614,13 @@ class Widget:
         def refresh_states():
             if not win.winfo_exists():
                 return
-            for mall, lab in labels.items():
-                lab.config(text=order_account.mall_state(mall))
+
+            def show_states(got, _err):
+                if got and win.winfo_exists():
+                    for mall, lab in labels.items():
+                        lab.config(text=got[mall])
+
+            self._background(lambda: {m: order_account.mall_state(m) for m in labels}, show_states)      # 크롬이 꺼져 있으면 1초쯤 걸려 화면이 멈칫한다
             win.after(4000, refresh_states)
 
         refresh_states()
@@ -2658,18 +2756,9 @@ class Widget:
         # 2) ✅ 오늘 완료 (로컬 장부 오늘 결제완료/서류발송 + order_guard 오늘 소비)
         today_iso = date.today().isoformat()
         if ledger_ok or guard_info.get("ok"):
-            done_nos = set(guard_info.get("today_consumed_nos") or set())
-            for no, row in (ledger_rows or {}).items():
-                pay = row.get("pay") or {}
-                for p in pay.values():
-                    if not isinstance(p, dict):
-                        continue
-                    if p.get("stage") in ("결제완료", "서류발송"):
-                        paid_at = str(p.get("paid_at") or p.get("at") or "")
-                        if paid_at.startswith(today_iso) or str(row.get("date") or "").startswith(today_iso):
-                            done_nos.add(str(no))
-            n_done = len(done_nos)
-            self._set_tile("done", f"{n_done}건", fg=GREEN_INK if n_done > 0 else INK, sub="오늘 결제 끝")
+            n_done, n_check = _today_paid(ledger_rows, guard_info.get("today_unconfirmed"), today_iso)
+            self._set_tile("done", f"{n_done}건", fg=AMBER if n_check else GREEN_INK if n_done > 0 else INK,
+                           sub=f"{n_check}건 결제됐는지 확인" if n_check else "오늘 결제 끝")
         else:
             self._set_tile("done", "–", fg=MUTED, sub="기록 확인 불가")
 

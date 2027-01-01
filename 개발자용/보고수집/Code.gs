@@ -32,11 +32,12 @@ function doPost(e) {
       var props = PropertiesService.getScriptProperties();
       var day = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyyMMdd');
       var count = JSON.parse(props.getProperty('COUNT') || '{}');
-      if (count.day !== day) count = { day: day, n: 0 };
+      if (count.day !== day) { count = { day: day, n: 0 }; sweep_(props, day); }
       if (count.n >= PER_DAY) return reply_(false, 'limit');
 
       var key = 'H_' + hash_(stage + '|' + text);
-      var number = props.getProperty(key);
+      var number = (props.getProperty(key) || '').split('|')[0];      // «이슈번호|마지막 날짜»
+      if (number && github_(props, '/issues/' + number).state !== 'open') number = '';      // 고쳐서 닫은 문제가 또 나면 새 글로 올린다
       if (number) {
         github_(props, '/issues/' + number + '/comments', { body: '또 났습니다. 키트 ' + ver });
       } else {
@@ -44,8 +45,9 @@ function doPost(e) {
           title: '[' + stage + '] ' + text.slice(0, 70),
           body: '키트: ' + ver + '\n단계: ' + stage + '\n종류: ' + kind + '\n\n' + text
         });
-        props.setProperty(key, String(issue.number));
+        number = String(issue.number);
       }
+      props.setProperty(key, number + '|' + day);
       count.n += 1;
       props.setProperty('COUNT', JSON.stringify(count));
     } finally {
@@ -56,6 +58,19 @@ function doPost(e) {
     console.error(err);
     return reply_(false, 'error');
   }
+}
+
+/** 하루 한 번: 석 달 동안 다시 나지 않은 문제의 기억을 지운다 (스크립트 속성은 모두 합쳐 500KB 까지). 날짜가 없는 예전 기억에는 오늘 날짜를 붙인다 */
+function sweep_(props, day) {
+  var old = Utilities.formatDate(new Date(Date.now() - 90 * 86400000), 'Asia/Seoul', 'yyyyMMdd');
+  var all = props.getProperties(), keep = [];
+  Object.keys(all).forEach(function (k) {
+    if (k.indexOf('H_') !== 0) return;
+    var at = all[k].split('|')[1];
+    if (!at) { at = day; props.setProperty(k, all[k] + '|' + day); }
+    if (at < old) props.deleteProperty(k); else keep.push([at, k]);
+  });
+  keep.sort().slice(0, Math.max(0, keep.length - 2000)).forEach(function (x) { props.deleteProperty(x[1]); });
 }
 
 /** 한 줄로 만들고, 사람을 부르는 @ 는 전각으로 바꾸고, 메일·전화·긴 숫자는 한 번 더 가린다 */
@@ -82,13 +97,9 @@ function github_(props, path, payload) {
   var repo = props.getProperty('GITHUB_REPO') || REPO;
   var token = props.getProperty('GITHUB_TOKEN');
   if (!token) throw new Error('스크립트 속성 GITHUB_TOKEN 이 없습니다');
-  var res = UrlFetchApp.fetch('https://api.github.com/repos/' + repo + path, {
-    method: 'post',
-    contentType: 'application/json',
-    headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' },
-    payload: JSON.stringify(payload),
-    muteHttpExceptions: true
-  });
+  var opt = { method: payload ? 'post' : 'get', headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' }, muteHttpExceptions: true };
+  if (payload) { opt.contentType = 'application/json'; opt.payload = JSON.stringify(payload); }
+  var res = UrlFetchApp.fetch('https://api.github.com/repos/' + repo + path, opt);
   if (res.getResponseCode() >= 300) throw new Error('GitHub ' + res.getResponseCode());
   return JSON.parse(res.getContentText());
 }

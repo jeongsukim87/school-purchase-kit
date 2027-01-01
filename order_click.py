@@ -63,7 +63,7 @@ def next_button(names, title, settings=False):
     if not title:
         return
     app = re.compile(r"(?<!\w)" + re.escape(title) + r"(?=에서|이[가 ]|[이가은는을를]\s|\W|$)", re.I)
-    if not any(app.search(n) for _, n in names):
+    if not settings and not any(app.search(n) for _, n in names):      # 설정 화면에는 앱 이름이 없다 (주소는 trusted 가 그 화면 하나로 좁힌다)
         return
     if len({m.lower() for _, n in names for m in re.findall(r"[\w.+-]+@[\w.-]+", n)}) > 1:
         return
@@ -167,7 +167,7 @@ def watching(title):
 
 
 def enable_api(title):
-    print("Apps Script API 설정을 엽니다. 앱 이름이 안 보이면 직접 스위치를 켜세요. 1분 안에 다시 확인합니다.", flush=True)
+    print("Apps Script API 설정을 엽니다. 저절로 켜지지 않으면 직접 스위치를 켜세요. 1분 안에 다시 확인합니다.", flush=True)
     if open_window(SETTINGS):
         approve(title, threading.Event(), settings=True)
         time.sleep(2)

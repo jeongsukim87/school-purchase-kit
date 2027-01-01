@@ -61,9 +61,9 @@ def match_rows(quote_lines, rows):
     for ln in quote_lines:
         base = ln["이름"].split(" / ")[0]
         cand = [r for r in rows if norm(r["title"]) == norm(base) and r["id"] not in [p["id"] for p in picked]]
-        options = [norm(o) for o in ln.get("옵션", ln["이름"].split(" / ")[1:]) if norm(o)]
+        options = [o for o in ln.get("옵션", ln["이름"].split(" / ")[1:]) if norm(o)]
         if options:
-            cand = [r for r in cand if all(any(o in norm(x) for x in r["options"]) for o in options)]
+            cand = [r for r in cand if all(any(order_pay.has_option(o, x) for x in r["options"]) for o in options)]
         if len(cand) != 1:
             problems.append(f"견적 {ln['번호']}번: 장바구니에서 {'찾지 못했습니다' if not cand else '같은 물품이 여러 줄이라 고르지 못했습니다'} ({base[:20]}…)")
             continue
@@ -181,6 +181,8 @@ def prepare(quote_xls, cap, practice, no=None, go_pay=False, mode="manual", real
             elif not order_guard.consume_approval(no, total, mall="auction"):
                 print("옥션 승인을 다시 확인해 주세요.")
                 return 1
+            else:
+                order_guard.set_pay_state(no, "auction", "handoff")   # 사람이 직접 결제할 수 있으니, 새 승인으로 또 결제하지 않게 적어 둔다
             try:
                 import order_report
                 order_report.record_pay(no, "auction", "주문서준비", total)
@@ -201,6 +203,7 @@ def prepare(quote_xls, cap, practice, no=None, go_pay=False, mode="manual", real
                 print(r["결과"])
                 if r["결과"].startswith("결제 완료"):
                     try:
+                        order_guard.set_pay_state(no, "auction", "paid")
                         import order_report
                         order_report.record_pay(no, "auction", "결제완료", r["금액"])
                     except Exception:

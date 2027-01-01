@@ -351,9 +351,9 @@ def evaluate_stage(row, sheet_item, sheet_ok, guard_state):
             return {
                 "step": 4,
                 "tone": "progress",
-                "badge": "④ 결제 완료",
-                "desc": "접수함에서 처리가 끝났어요. 증빙 서류를 확인해 주세요.",
-                "is_paid": True,
+                "badge": "처리 끝남",
+                "desc": "접수함에서 처리가 끝난 건이에요. 이 컴퓨터에는 결제 기록이 없으니, 결제완료인지 반려인지는 접수 시트에서 확인해 주세요.",
+                "is_paid": False,
                 "needs_check": False,
             }
         return {

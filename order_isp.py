@@ -73,24 +73,30 @@ def filled_len(info):
 
 def ink(info):
     """칸 그림에서 «글자가 찍힌 점» 의 수 — 칸 모양만 보고 값은 읽지 않는다. 터미널 창이 위에 겹쳐 있어도 되도록 창 자체를 그려 온다(PrintWindow).
-    비었을 때보다 늘었으면 칸에 뭔가 써진 것이다."""
+    비었을 때보다 늘었으면 칸에 뭔가 써진 것이다. 창을 그려 오지 못하면 -1."""
     import win32ui
     from PIL import Image
     h = info["top"]
     l, t, r, b = win32gui.GetWindowRect(h)
     el, et, er, eb = win32gui.GetWindowRect(info["edit"])
     w, hh = r - l, b - t
+    if w <= 0 or hh <= 0 or win32gui.IsIconic(h):
+        return -1
     dc = win32gui.GetWindowDC(h)
     src = win32ui.CreateDCFromHandle(dc)
     mem = src.CreateCompatibleDC()
     bmp = win32ui.CreateBitmap()
-    bmp.CreateCompatibleBitmap(src, w, hh)
-    mem.SelectObject(bmp)
-    ctypes_ok = __import__("ctypes").windll.user32.PrintWindow(h, mem.GetSafeHdc(), 2)      # 2 = PW_RENDERFULLCONTENT
-    info_ = bmp.GetInfo()
-    raw = bmp.GetBitmapBits(True)
-    im = Image.frombuffer("RGB", (info_["bmWidth"], info_["bmHeight"]), raw, "raw", "BGRX", 0, 1)
-    mem.DeleteDC(); src.DeleteDC(); win32gui.ReleaseDC(h, dc); win32gui.DeleteObject(bmp.GetHandle())
+    try:
+        bmp.CreateCompatibleBitmap(src, w, hh)
+        mem.SelectObject(bmp)
+        ctypes_ok = __import__("ctypes").windll.user32.PrintWindow(h, mem.GetSafeHdc(), 2)      # 2 = PW_RENDERFULLCONTENT
+        info_ = bmp.GetInfo()
+        raw = bmp.GetBitmapBits(True)
+        im = Image.frombuffer("RGB", (info_["bmWidth"], info_["bmHeight"]), raw, "raw", "BGRX", 0, 1)
+    finally:
+        mem.DeleteDC(); src.DeleteDC(); win32gui.ReleaseDC(h, dc)
+        if bmp.GetHandle():
+            win32gui.DeleteObject(bmp.GetHandle())
     box = (el - l + 3, et - t + 3, er - l - 3, eb - t - 3)
     return sum(im.crop(box).convert("L").histogram()[:110]) if ctypes_ok else -1
 
@@ -107,6 +113,8 @@ def fill(info, pw):
     """비밀번호 칸을 비우고 한 글자씩 넣는다. 들어간 글자 수가 같으면 True (글자 내용은 읽지 않는다)."""
     _clear(info)
     base = ink(info)
+    if base < 0:                       # 칸을 볼 수 없으면 들어갔는지 확인할 수 없으니 넣지 않는다
+        return False
     for ch in pw:
         win32gui.SendMessage(info["edit"], win32con.WM_CHAR, ord(ch), 0)
         time.sleep(0.08)

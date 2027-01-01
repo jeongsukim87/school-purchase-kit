@@ -23,26 +23,36 @@ import order_report
 TASK = "품의결제_카드사용기록"
 
 
-def day_rows(day, ledger=None):
-    """그날(YYYY-MM-DD) 결제 완료된 건 [(시각, 사용내역, 금액, 쇼핑몰, 접수번호)] — 시각순."""
-    rows = []
-    for no, r in (ledger if ledger is not None else order_report._read()).items():
-        for mall, p in (r.get("pay") or {}).items():
-            at = p.get("paid_at") or ""
-            if p.get("stage") in ("결제완료", "서류발송") and at[:10] == day and p.get("amount"):
-                rows.append((at[11:16], r.get("title") or f"(품의명 없음 · 접수 {no})", int(p["amount"]), mall, no))
-    return sorted(rows)
-
-
-def month_rows(day, ledger=None):
-    ym = day[:7]
+def _rows(prefix, when, ledger, guess):
     out = []
     for no, r in (ledger if ledger is not None else order_report._read()).items():
         for mall, p in (r.get("pay") or {}).items():
-            at = p.get("paid_at") or ""
-            if p.get("stage") in ("결제완료", "서류발송") and at[:7] == ym and p.get("amount"):
-                out.append((at[:10], r.get("title") or f"(품의명 없음 · 접수 {no})", int(p["amount"]), mall, no))
+            at, unsure = p.get("paid_at") or "", bool(p.get("guess")) or not p.get("amount")
+            if p.get("stage") in ("결제완료", "서류발송") and at.startswith(prefix) and unsure == guess:
+                out.append((when(at), r.get("title") or f"(품의명 없음 · 접수 {no})", int(p.get("amount") or 0), mall, no))
     return sorted(out)
+
+
+def day_rows(day, ledger=None, guess=False):
+    """그날(YYYY-MM-DD) 결제 완료된 건 [(시각, 사용내역, 금액, 쇼핑몰, 접수번호)] — 시각순.
+    guess=True 면 실제 결제 금액을 확인하지 못한 건만 (금액은 견적 금액이라 합계에 넣지 않는다)."""
+    return _rows(day, lambda at: at[11:16], ledger, guess)
+
+
+def month_rows(day, ledger=None, guess=False):
+    return _rows(day[:7], lambda at: at[:10], ledger, guess)
+
+
+def _add_unsure(ws, rows, when):
+    """합계 아래에 «금액 확인 필요» 건을 따로 적는다 (금액 칸은 비운다)."""
+    if not rows:
+        return
+    from openpyxl.styles import Font
+    ws.append([])
+    ws.append([f"금액 확인 필요 {len(rows)}건 — 위 합계에 들어 있지 않습니다. 결제영수증을 보고 위젯 «서류 3종 보내기» 에 실제 결제 금액을 적어 주세요."])
+    ws.cell(ws.max_row, 1).font = Font(bold=True, color="C00000")
+    for t, title, amt, mall, no in rows:
+        ws.append([when(t), title + (f" (견적 금액 {amt:,}원)" if amt else ""), "확인 필요", mall, no])
 
 
 def make_xlsx(day, out_dir=None, ledger=None):
@@ -60,10 +70,11 @@ def make_xlsx(day, out_dir=None, ledger=None):
         c.font, c.fill = bold, head
     today = day_rows(day, ledger)
     for t, title, amt, mall, no in today:
-        ws.append([f"{day} {t}", title, amt, mall, no])
+        ws.append([f"{day} {t}".strip(), title, amt, mall, no])
     ws.append(["합계", f"{len(today)}건", sum(r[2] for r in today), "", ""])
     for c in ws[ws.max_row]:
         c.font = bold
+    _add_unsure(ws, day_rows(day, ledger, True), lambda t: f"{day} {t}".strip())
     for r in ws.iter_rows(min_row=2, min_col=3, max_col=3):
         r[0].number_format = "#,##0"
     for col, w in zip("ABCDE", (18, 46, 14, 10, 14)):
@@ -78,6 +89,7 @@ def make_xlsx(day, out_dir=None, ledger=None):
     ws2.append(["이달 합계", f"{len(month)}건", sum(r[2] for r in month), "", ""])
     for c in ws2[ws2.max_row]:
         c.font = bold
+    _add_unsure(ws2, month_rows(day, ledger, True), lambda t: t)
     for r in ws2.iter_rows(min_row=2, min_col=3, max_col=3):
         r[0].number_format = "#,##0"
     for col, w in zip("ABCDE", (14, 46, 14, 10, 14)):
@@ -92,7 +104,7 @@ def make_xlsx(day, out_dir=None, ledger=None):
     return p
 
 
-def build_message(day, rows):
+def build_message(day, rows, unsure=()):
     total = sum(r[2] for r in rows)
     title = f"[카드 사용 기록] {day} {len(rows)}건 {total:,}원"
     lines = [title, "첨부: 오늘 카드 사용 기록(엑셀) — 일자·사용내역·금액. 둘째 시트는 이달 누계입니다.", ""]
@@ -101,6 +113,9 @@ def build_message(day, rows):
     if len(rows) > 10:
         lines.append(f"… 외 {len(rows) - 10}건 (엑셀 참고)")
     lines.append(f"합계 {total:,}원")
+    if unsure:
+        lines.append(f"! 실제 결제 금액을 확인하지 못해 합계에서 뺀 건 {len(unsure)}건: "
+                     + ", ".join(f"접수 {r[4]} ({r[3]})" for r in unsure[:5]) + (" …" if len(unsure) > 5 else ""))
     lines.append("카드 사용 기록란과 맞는지 확인해 주세요.")
     return title, "\n".join(lines)
 
@@ -108,10 +123,10 @@ def build_message(day, rows):
 def send(day=None, draft=False, even_empty=False, cool=None, ledger=None, out_dir=None):
     """엑셀을 만들어 지금 받을 담당자에게 보낸다. 보냈거나(초안 포함) 보낼 게 없어 건너뛰면 True."""
     day = day or date.today().isoformat()
-    rows = day_rows(day, ledger)
+    rows, unsure = day_rows(day, ledger), day_rows(day, ledger, True)
     c = order_guard._cfg()
     to = order_guard.active_approver(c)
-    if not rows and not even_empty:
+    if not rows and not unsure and not even_empty:
         print(f"{day} 결제한 건이 없어 보내지 않았습니다.")
         return True
     if not to:
@@ -122,9 +137,9 @@ def send(day=None, draft=False, even_empty=False, cool=None, ledger=None, out_di
     if bad:
         print(f"결제 담당자 칸을 다시 확인해 주세요 — {bad}.")
         return False
-    if rows:
+    if rows or unsure:
         xlsx = make_xlsx(day, out_dir, ledger)
-        title, body = build_message(day, rows)
+        title, body = build_message(day, rows, unsure)
         files = [str(xlsx)]
     else:
         title, body, files = f"[카드 사용 기록] {day} 결제 없음", f"{day} 에는 카드로 결제한 건이 없습니다.", None
@@ -157,7 +172,7 @@ def _run(args):
 def schedule(hhmm=None):
     hhmm = hhmm or order_guard._cfg().get("daily_time", "16:00")
     try:
-        datetime.strptime(hhmm, "%H:%M")
+        hhmm = datetime.strptime(hhmm, "%H:%M").strftime("%H:%M")      # «9:00» → «09:00» (윈도우 예약은 두 자리만 받는다)
     except ValueError:
         print("시각은 16:00 처럼 적어 주세요.")
         return 1
@@ -197,6 +212,11 @@ def selftest():
         ws = wb.worksheets[0]
         assert ws.max_row == 4 and ws.cell(4, 3).value == 55350, [[c.value for c in r] for r in ws.iter_rows()]
         assert wb.worksheets[1].cell(wb.worksheets[1].max_row, 3).value == 55350 + 999
+        led2 = {**led, "261220-005": {"no": "261220-005", "title": "직접 결제", "pay": {"옥션": {"stage": "서류발송", "amount": 5000, "guess": True, "paid_at": "2026-12-20"}}}}
+        assert day_rows("2026-12-20", led2) == rows and [r[4] for r in day_rows("2026-12-20", led2, True)] == ["261220-005"]
+        ws = load_workbook(make_xlsx("2026-12-20", d, led2)).worksheets[0]
+        assert ws.cell(4, 3).value == 55350 and ws.cell(7, 3).value == "확인 필요" and "5,000" in ws.cell(7, 2).value
+        assert "합계 55,350원" in build_message("2026-12-20", rows, day_rows("2026-12-20", led2, True))[1]
         sent = []
 
         class Fake:
@@ -247,7 +267,13 @@ def main():
         return 0
     if a.cmd == "보내기":
         try:
-            ok, err = bool(send(a.날짜, a.초안, a.없어도)), ""
+            import contextlib
+            import io
+            said = io.StringIO()
+            with contextlib.redirect_stdout(said):
+                ok = bool(send(a.날짜, a.초안, a.없어도))
+            err = (said.getvalue().strip().splitlines() or ["이유를 알 수 없음"])[-1]
+            print(said.getvalue(), end="")
         except Exception as e:
             ok, err = False, type(e).__name__
         try:                                     # 예약(창 없음)으로 돌 때 실패를 나중에 볼 수 있게
