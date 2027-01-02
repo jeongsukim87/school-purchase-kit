@@ -152,6 +152,9 @@ def reject(no, reason, unpaid=False):
     if not row or row["status"] not in ("접수", "검증통과", "확인필요"):
         print("접수·검증통과·확인필요 상태인 접수만 반려할 수 있습니다.")
         return 1
+    if "paid" in [order_guard.pay_state(no, m) for m in ("11st", "auction")]:      # 다른 쇼핑몰의 «결과 모름» 표시를 지우기 전에 멈춘다
+        print("이미 결제한 물품이 있어 반려할 수 없습니다.")
+        return 1
     if unpaid:                 # 선생님이 쇼핑몰 주문내역에서 «결제 안 됨» 을 확인했다고 말한 건
         for mall in ("11st", "auction"):
             order_guard.clear_unpaid(no, mall)

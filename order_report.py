@@ -104,6 +104,7 @@ def record(no, result, punui, quote, now=None):
 
 PAY_STAGES = ["주문서준비", "결제완료", "서류발송"]       # 쇼핑몰마다 이 순서로 한 단계씩 앞으로만 간다
 MALL_NAMES = {"11st": "11번가", "auction": "옥션"}
+NO_RECORD = "검증 기록 없음"                            # 다른 PC 에서 검증해 어느 쇼핑몰 견적인지 이 PC 가 모르는 건
 
 
 def record_rejected(no):
@@ -147,7 +148,9 @@ def record_pay(no, mall, stage, amount=None, now=None, fallback=False, paid_at=N
             if stage == "주문서준비":
                 return False
             row = rows[str(no)] = {"no": str(no), "date": now.strftime("%Y-%m-%d"), "mall": mall, "cap": None, "total": None,
-                                   "verdict": "검증 기록 없음", "kinds": [], "pages": None, "signed": False, "title": None}
+                                   "verdict": NO_RECORD, "kinds": [], "pages": None, "signed": False, "title": None}
+        if row["verdict"] == NO_RECORD and mall not in row["mall"].split("+"):
+            row["mall"] += "+" + mall      # 나머지 쇼핑몰도 결제해서 알게 됐다
         pay = row.setdefault("pay", {})
         old = pay.get(mall)
         if old and PAY_STAGES.index(old["stage"]) >= PAY_STAGES.index(stage):
@@ -236,7 +239,8 @@ def candidates(rows, open_status=None, now=None):
     out, checked = [], _read_checked()
     for no in sorted(nos, reverse=True):
         row = rows.get(no, {})
-        for name in (row.get("mall") or ("11번가" if row else "11번가+옥션")).split("+"):      # 다른 PC 에서 검증한 건은 몰을 몰라 둘 다
+        known = row and row.get("verdict") != NO_RECORD
+        for name in ((row.get("mall") or "11번가") if known else "11번가+옥션").split("+"):      # 다른 PC 에서 검증한 건은 몰을 몰라 둘 다
             pay = (row.get("pay") or {}).get(name) or {}
             if pay.get("stage") in ("결제완료", "서류발송"):
                 continue

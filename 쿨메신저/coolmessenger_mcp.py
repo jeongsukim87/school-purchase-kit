@@ -375,7 +375,7 @@ def _chip_is(name: str, chip: str) -> bool:
     """받는 사람 칩 «이름(내선)업무(로그인명)» 이 이 사람인가. 이름이 처음부터 끝까지 같아야 한다 («김민» 은 «김민수(104)» 가 아니다)."""
     import re
     n, c = "".join((name or "").split()), "".join((chip or "").split())
-    return bool(n) and c.startswith(n) and not re.match(r"[가-힣A-Za-z0-9]", c[len(n):])
+    return bool(n) and c.startswith(n) and (n.endswith(")") or not re.match(r"[가-힣A-Za-z0-9]", c[len(n):]))      # «김철수(104)» 처럼 내선까지 적으면 바로 뒤에 업무가 붙는다
 
 
 def fg_guard():
@@ -2175,7 +2175,7 @@ def _send_coolmessenger_message(recipients: list, title: str, body: str,
             # (앞으로 꺼내기는 키 입력 직전에 require_front 가 한다 — 여기서 미리 기다리면 시간만 버린다)
             # 칩은 창보다 늦게 생긴다 (2026-09-11 실측: 뜬 직후 0개, 보통 1.3초 안팎, 숨은 창을 되살린 직후엔 1.5초를 넘었다)
             got = _wait_for(lambda: get_dialog_recipients(send_hwnd), 3.0, 0.05) or []
-            if any(recipients[0] in g for g in got):
+            if any(_chip_is(recipients[0], g) for g in got):
                 break
             # 엉뚱한 사람이 잡혔으면 창을 닫고, 트리가 원래대로 돌아온 걸 확인한 뒤 검색부터 한 번만 다시 한다
             closed = close_send_dialog(send_hwnd, pid)
@@ -2191,7 +2191,7 @@ def _send_coolmessenger_message(recipients: list, title: str, body: str,
             # 0.5초에 끈 것이 그 뒤 앱 초기화로 다시 켜져 10분 예약으로 나갔다). 체크 상태가 1초 동안 그대로일 때까지 기다린다
             _settle_checks(send_hwnd)
         quiet_self = (QUIET and len(recipients) == 1 and recipients[0] == _owner_name()
-                      and any(recipients[0] in c for c in get_dialog_chips(send_hwnd)["to"]))
+                      and any(_chip_is(recipients[0], c) for c in get_dialog_chips(send_hwnd)["to"]))
         # 나에게 보낼 때는 예약전송을 건드리지 않는다 — 끄면 받는사람(나)이 지워지고, 「나에게 보내기」를 켜면
         # 예약전송이 다시 켜진다 (2026-11-12 실측, 순환). 켜진 채로 보내면 약 10분 뒤 도착한다 — 결과에 적는다
         wiped = False if quiet_self else ensure_not_scheduled(send_hwnd)
@@ -2293,6 +2293,8 @@ def _send_coolmessenger_message(recipients: list, title: str, body: str,
     if not body_ok:
         summary += "  ⚠️ 본문이 입력되지 않았습니다"
 
+    if not send and (missing or unexpected):
+        return "[확인 필요] 쪽지는 작성했지만 받는 사람이 요청과 다릅니다. 보내지 말고 전송창을 확인해 주세요. " + summary
     if not send:
         return "[작성 완료 / 보내지 않음] " + summary + ". 내용 확인 후 보내기를 눌러주세요."
 

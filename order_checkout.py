@@ -110,8 +110,6 @@ def prepare_order_page(no):
     state = _open_sheet(no)
     if state == "reuse":
         _step("이미 열려 있는 이 접수의 주문서를 씁니다")
-        if order_guard.pay_state(no, "11st") == "handoff":      # 결제 전 주문서가 그대로 열려 있으니 아직 결제하지 않은 건이다
-            order_guard.clear_unpaid(no, "11st")
         return True
     if state == "busy":
         _step("결제창(ISP)이 떠 있습니다. 그 창을 끝내거나 닫은 뒤 다시 눌러 주세요")
@@ -184,6 +182,8 @@ def checkout(no, amount, mode, real, wait_min=10, unattended=False):
         pay.wait_for_load_state("domcontentloaded")
         for label, key in (("기타 결제", "other_pay"), ("인증서 등록/결제", "cert_pay")):
             el = None if pay.is_closed() else _frames_find(pay, sel[key], 30)
+            if not el and pay.is_closed():      # 팝업이 먼저 닫히며 ISP 창으로 넘어갔다 — 아래 ISP 입력으로 이어 간다
+                break
             if not el:                  # 끝내지 않고 아래에서 기다린다 — 사람이 마저 결제해도 기록·서류 발송이 이어지게
                 _step(f"«{label}» 를 찾지 못했습니다 — 지금 화면에서 사람이 이어서 하세요 (기다리는 중)")
                 pw, mode = None, "done"
@@ -266,6 +266,10 @@ def main():
     if not (a.접수번호 and a.금액):
         ap.error("--최근승인 또는 --접수번호 와 --금액 이 필요합니다")
     mode = a.방식 or order_guard._cfg()["pay_mode"]
+    st = order_guard.pay_state(a.접수번호, "11st") if a.실결제 else None
+    if st:                                     # 결제됐는지 사람이 확인하기 전에는 주문서도 새로 열지 않는다
+        print("결제하지 않았습니다. " + order_guard.PAY_WHY[st])
+        return 1
     with order_pay.checkout_lock() as free:
         if not free:
             print(order_pay.BUSY)
