@@ -174,12 +174,16 @@ def set_pay_state(no, mall, state):
 
 
 def clear_unpaid(no, mall):
-    """사람이 쇼핑몰 주문내역에서 «결제 안 됨» 을 확인한 건을 다시 진행할 수 있게 한다. 결제가 끝난 건은 풀지 않는다."""
+    """사람이 쇼핑몰 주문내역에서 «결제 안 됨» 을 확인한 건을 다시 진행할 수 있게 한다. 결제가 끝난 건은 풀지 않는다.
+    돈이 나가지 않았으니 그때 쓴 승인은 하루 한도에서도 뺀다."""
     with _state_lock():
         s = _load()
         if _pay_state(s, no, mall) not in ("started", "handoff"):
             return False
         del s["pay"][no][mall]
+        a = _last_approval(s, no, mall)
+        if a and a.get("consumed"):
+            a["unpaid"] = True
         _save(s)
         return True
 
@@ -200,11 +204,15 @@ def _save(s):
     _write_json(_paths()[1], s)
 
 
+def _last_approval(s, no, mall):
+    return next((x for x in reversed(s["approved"]) if x["no"] == no and x.get("mall", "11st") == mall), None)
+
+
 def _today(s, now, ttl_minutes):
-    """오늘 한도에 넣을 승인: 오늘 결제에 쓴 것 + 오늘 승인돼 아직 쓸 수 있는 것. 못 쓰고 만료된 승인은 세지 않는다."""
+    """오늘 한도에 넣을 승인: 오늘 결제에 쓴 것 + 오늘 승인돼 아직 쓸 수 있는 것. 못 쓰고 만료된 승인과 «결제 안 됨» 을 확인한 승인은 세지 않는다."""
     day, ttl = now.date().isoformat(), timedelta(minutes=ttl_minutes)
-    t = [a for a in s["approved"]
-         if ((a.get("consumed_iso") or a["time_iso"])[:10] == day if a.get("consumed")
+    t = [a for a in s["approved"] if not a.get("unpaid")
+         and ((a.get("consumed_iso") or a["time_iso"])[:10] == day if a.get("consumed")
              else a["time_iso"][:10] == day and now - datetime.fromisoformat(a["time_iso"]) <= ttl)]
     return len(t), sum(a["amount"] for a in t)
 
@@ -325,14 +333,14 @@ def _valid_approvals(s, c, now, mall):
 
 
 def latest_approval(now=None, *, mall=None):
-    """아직 쓰지 않은 승인 중 유효한 가장 최근 승인을 돌려줍니다."""
+    """아직 쓰지 않은 승인 중 유효한 가장 최근 승인을 돌려줍니다. 직접 결제로 넘긴 건은 다른 승인이 없을 때만 돌려줍니다."""
     with _state_lock():
         now = now or datetime.now()
         s = _load(now)
-        for a in _valid_approvals(s, _cfg(), now, mall):
-            if _pay_state(s, a["no"], a.get("mall", "11st")) != "paid":
-                return {"no": a["no"], "amount": a["amount"], "mall": a.get("mall", "11st")}
-        return None
+        found = [(_pay_state(s, a["no"], a.get("mall", "11st")), a) for a in _valid_approvals(s, _cfg(), now, mall)]
+        found = [x for x in found if x[0] != "paid"]
+        a = next((a for st, a in found if st is None), found[0][1] if found else None)
+        return a and {"no": a["no"], "amount": a["amount"], "mall": a.get("mall", "11st")}
 
 
 def limit_ok(amount, *, _snapshot=None):
@@ -343,7 +351,7 @@ def limit_ok(amount, *, _snapshot=None):
             return limit_ok(amount, _snapshot=(_load(now), _cfg(), now))
     s, c, now = _snapshot
     today = now.date().isoformat()
-    used = [a for a in s["approved"] if a.get("consumed")
+    used = [a for a in s["approved"] if a.get("consumed") and not a.get("unpaid")
             and (a.get("consumed_iso") or a["time_iso"])[:10] == today]
     return _limit_error(c, int(amount), len(used), sum(a["amount"] for a in used)) is None
 
@@ -387,7 +395,10 @@ def settle(no, mall):
     """사람이 직접 결제해 서류까지 보낸 건: 남은 승인을 «사용» 으로 적는다 (하루 한도에 남고, 같은 승인으로 다시 결제되지 않는다)."""
     with _state_lock():
         s = _load()
-        a = next((x for x in reversed(s["approved"]) if x["no"] == no and x.get("mall", "11st") == mall), None)
+        a = _last_approval(s, no, mall)
+        if a and a.pop("unpaid", None):          # «결제 안 됨» 으로 풀었다가 그 승인으로 직접 결제한 건이다 — 한도에 다시 넣는다
+            _save(s)
+            return True
         if a is None or a.get("consumed"):       # 최근 승인이 이미 쓰였으면 그 결제는 적혀 있다. 그 전의 안 쓴 승인은 건드리지 않는다
             return False
         a["consumed"], a["consumed_iso"] = True, a["time_iso"]
@@ -621,6 +632,7 @@ def _run_selftest():
     chk("결과 모르는 건은 반려도 미룬다", drop_for_reject(no) == {"11st": "started"})
     chk("다른 쇼핑몰은 그대로 진행", approve("auction") and peek_approval(no, 1000, "auction"))
     chk("결제 안 됨을 확인하면 다시 진행", clear_unpaid(no, "11st") and approve() and consume_approval(no, 1000, "11st", require_real_pay=True))
+    chk("결제 안 된 승인은 하루 한도에서 뺀다", status()["오늘_승인합계"] == 2000)      # 11번가 새 승인 + 옥션. 풀어 준 첫 승인은 세지 않는다
     set_pay_state(no, "11st", "paid")
     chk("끝난 건은 풀리지 않는다", not clear_unpaid(no, "11st") and "이미 결제" in ask(no, 1000)["error"])
     (CONFIG_DIR / "order_ledger.jsonl").write_text(json.dumps({"no": no, "pay": {"옥션": {"stage": "결제완료"}}}, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -629,6 +641,24 @@ def _run_selftest():
     approve()
     set_pay_state(no, "11st", "handoff")
     chk("직접 결제로 넘긴 건은 주문서만 다시 열 수 있다", peek_approval(no, 1000, "11st") and not consume_approval(no, 1000, "11st", require_real_pay=True))
+    no = "261218-074"
+    approve()
+    set_pay_state(no, "11st", "handoff")
+    chk("직접 결제로 넘긴 건만 있으면 그 건을 준다", latest_approval(mall="11st")["no"] == no)
+    no = "261218-075"
+    approve()
+    set_pay_state("261218-076", "11st", "handoff")
+    no = "261218-076"
+    s = _load()
+    s["approved"].append({**s["approved"][-1], "no": no, "time_iso": datetime.now().isoformat()})
+    _save(s)
+    chk("직접 결제로 넘긴 건이 다른 건의 결제를 막지 않는다", latest_approval(mall="11st")["no"] == "261218-075")
+    reset(allow_real_pay=True)
+    no = "261218-077"
+    approve()
+    consume_approval(no, 1000, "11st", require_real_pay=True)
+    clear_unpaid(no, "11st")
+    chk("풀었다가 직접 결제한 건은 한도에 다시 넣는다", status()["오늘_승인합계"] == 0 and settle(no, "11st") and status()["오늘_승인합계"] == 1000)
     no = "261218-072"
     chk("반려하면 안 쓴 승인이 사라진다", approve() and drop_for_reject(no) == {} and not consume_approval(no, 1000, "11st", require_real_pay=True))
     past = datetime.now() - timedelta(minutes=10)

@@ -32,12 +32,12 @@ function doPost(e) {
       var props = PropertiesService.getScriptProperties();
       var day = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyyMMdd');
       var count = JSON.parse(props.getProperty('COUNT') || '{}');
-      if (count.day !== day) { count = { day: day, n: 0 }; sweep_(props, day); }
+      if (count.day !== day) { count = { day: day, n: 0 }; sweep_(props, day); props.setProperty('COUNT', JSON.stringify(count)); }
       if (count.n >= PER_DAY) return reply_(false, 'limit');
 
       var key = 'H_' + hash_(stage + '|' + text);
       var number = (props.getProperty(key) || '').split('|')[0];      // «이슈번호|마지막 날짜»
-      if (number && github_(props, '/issues/' + number).state !== 'open') number = '';      // 고쳐서 닫은 문제가 또 나면 새 글로 올린다
+      if (number && !isOpen_(props, number)) number = '';      // 고쳐서 닫았거나 지운 문제가 또 나면 새 글로 올린다
       if (number) {
         github_(props, '/issues/' + number + '/comments', { body: '또 났습니다. 키트 ' + ver });
       } else {
@@ -57,6 +57,15 @@ function doPost(e) {
   } catch (err) {
     console.error(err);
     return reply_(false, 'error');
+  }
+}
+
+function isOpen_(props, number) {
+  try {
+    return github_(props, '/issues/' + number).state === 'open';
+  } catch (err) {
+    if (/GitHub (404|410)$/.test(err.message)) return false;      // 깃허브에서 지운 글
+    throw err;
   }
 }
 

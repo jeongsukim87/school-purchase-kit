@@ -293,7 +293,12 @@ function _cleanup() {
   rows.forEach(function (r, i) {
     if (!r[COL.PUNUI - 1] && !r[COL.QUOTE - 1] && !r[COL.QUOTE2 - 1] && !r[COL.PHONE - 1]) return;   // 이미 지움
     var st = r[COL.STATUS - 1], done = r[COL.DONE - 1];
-    var finished = (st === '결제완료' || st === '반려') && done;      // 끝난 건은 «끝난 날부터 7일», 안 끝난 건만 «접수한 날부터 30일»
+    var finished = st === '결제완료' || st === '반려';
+    if (finished && !done) {                                         // 시트에서 손으로 끝냈다고 바꾼 건: 오늘을 끝난 날로 적고 7일을 센다
+      done = new Date(now);
+      sh.getRange(i + 2, COL.DONE).setValue(done);
+    }
+    // 끝난 건은 «끝난 날부터 7일», 안 끝난 건만 «접수한 날부터 30일»
     var old = finished && now - new Date(done).getTime() > KEEP_DAYS * day;
     var stale = !finished && now - new Date(r[COL.TIME - 1]).getTime() > STALE_DAYS * day;
     var retry = r[COL.NAME - 1] === '(삭제됨)';                      // 지난번에 파일을 못 지운 건
